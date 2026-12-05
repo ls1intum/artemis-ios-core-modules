@@ -17,11 +17,33 @@ public struct RemovedFromChannelNotification: CourseBaseNotification {
 
 extension RemovedFromChannelNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.artemisAppSingleUserNotificationTitleRemoveUserChannel()
+        switch MembershipConversation(name: channelName) {
+        case .channel:
+            R.string.localizable.artemisAppSingleUserNotificationTitleRemoveUserChannel()
+        case .groupChat:
+            R.string.localizable.artemisAppSingleUserNotificationTitleRemoveUserGroupChat()
+        }
     }
 
     public var body: String? {
-        guard let channelName, let channelModerator else { return nil }
-        return R.string.localizable.artemisAppSingleUserNotificationTextRemoveUserChannel(channelName, channelModerator)
+        switch MembershipConversation(name: channelName) {
+        case .channel(let name):
+            guard let moderator = channelModerator.nonBlank else {
+                return R.string.localizable.artemisAppSingleUserNotificationTextRemoveUserChannelWithoutActor(name)
+            }
+            return R.string.localizable.artemisAppSingleUserNotificationTextRemoveUserChannel(name, moderator)
+        case .groupChat:
+            guard let course = courseTitle.nonBlank, let moderator = channelModerator.nonBlank else {
+                return R.string.localizable.artemisAppSingleUserNotificationTextRemoveUserGroupChatWithoutDetails()
+            }
+            return R.string.localizable.artemisAppSingleUserNotificationTextRemoveUserGroupChat(course, moderator)
+        }
+    }
+}
+
+extension RemovedFromChannelNotification: NavigatableNotification {
+    /// The conversation is no longer accessible, so this opens the conversation list of the course.
+    public var relativePath: String? {
+        communicationPath(courseId: courseId)
     }
 }
