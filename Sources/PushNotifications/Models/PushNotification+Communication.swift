@@ -18,6 +18,7 @@ extension CoursePushNotification {
                                                      courseId: notification.courseId ?? 0,
                                                      channelId: notification.channelId ?? 0,
                                                      messageId: notification.postId ?? 0,
+                                                     postId: notification.postId,
                                                      profilePicUrl: notification.authorImageUrl,
                                                      messageContent: notification.postMarkdownContent?.replacingMarkdownImages() ?? "",
                                                      isReply: false)
@@ -29,6 +30,7 @@ extension CoursePushNotification {
                                                      courseId: notification.courseId ?? 0,
                                                      channelId: notification.channelId ?? 0,
                                                      messageId: notification.replyId ?? 0,
+                                                     postId: notification.postId,
                                                      profilePicUrl: notification.replyImageUrl,
                                                      messageContent: notification.replyMarkdownContent?.replacingMarkdownImages() ?? "",
                                                      isReply: true)
@@ -42,6 +44,7 @@ extension CoursePushNotification {
                                                      courseId: notification.courseId ?? 0,
                                                      channelId: notification.channelId ?? 0,
                                                      messageId: (isReply ? notification.replyId : notification.postId) ?? 0,
+                                                     postId: notification.postId,
                                                      profilePicUrl: notification.replyImageUrl,
                                                      messageContent: (notification.replyMarkdownContent ?? notification.postMarkdownContent)?.replacingMarkdownImages() ?? "",
                                                      isReply: isReply)
@@ -53,6 +56,7 @@ extension CoursePushNotification {
                                                      courseId: notification.courseId ?? 0,
                                                      channelId: notification.channelId ?? 0,
                                                      messageId: notification.postId ?? 0,
+                                                     postId: notification.postId,
                                                      profilePicUrl: notification.authorImageUrl,
                                                      messageContent: notification.postMarkdownContent?.replacingMarkdownImages() ?? "",
                                                      isReply: false)
@@ -69,7 +73,10 @@ public struct PushNotificationCommunicationInfo: Codable {
     let userId: Int
     public let courseId: Int
     public let channelId: Int
+    /// The notified message: the post itself, or the answer for replies.
     public let messageId: Int
+    /// The root post of the thread. Optional, because notifications delivered by older versions lack it.
+    public let postId: Int?
     let profilePicUrl: String?
     let messageContent: String
     public let isReply: Bool
@@ -82,5 +89,11 @@ public extension PushNotificationCommunicationInfo {
 
     init(with data: Data) throws {
         self = try JSONDecoder().decode(Self.self, from: data)
+    }
+
+    /// Groups answers by the thread they belong to and other messages by their conversation.
+    /// The prefixes keep post ids and conversation ids apart.
+    internal var threadIdentifier: String {
+        isReply ? "thread-\(postId ?? messageId)" : "conversation-\(channelId)"
     }
 }
