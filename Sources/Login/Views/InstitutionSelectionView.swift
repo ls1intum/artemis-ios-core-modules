@@ -96,7 +96,7 @@ private struct CustomInstanceCell: View {
 
     @MainActor
     func select() {
-        guard let url = URL(string: customUrl) else {
+        guard let url = CustomInstanceURL.normalized(customUrl) else {
             showErrorAlert = true
             return
         }
