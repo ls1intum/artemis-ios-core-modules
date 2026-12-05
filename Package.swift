@@ -220,6 +220,9 @@ let package = Package(
             name: "DesignLibraryTests",
             dependencies: ["DesignLibrary", "Kingfisher"]),
         .testTarget(
+            name: "LoginTests",
+            dependencies: ["Login"]),
+        .testTarget(
             name: "PushNotificationsTests",
             dependencies: ["PushNotifications"])
     ],
