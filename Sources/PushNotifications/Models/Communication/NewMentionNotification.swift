@@ -30,7 +30,7 @@ extension NewMentionNotification: DisplayableNotification {
     }
 
     public var body: String? {
-        replyMarkdownContent ?? postMarkdownContent
+        (replyMarkdownContent ?? postMarkdownContent)?.notificationPreviewText()
     }
 }
 

@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 11.12.24.
 //
 
+import ArtemisMarkdown
 import Foundation
 
 extension CoursePushNotification {
@@ -19,7 +20,7 @@ extension CoursePushNotification {
                                                      channelId: notification.channelId ?? 0,
                                                      messageId: notification.postId ?? 0,
                                                      profilePicUrl: notification.authorImageUrl,
-                                                     messageContent: notification.postMarkdownContent?.replacingMarkdownImages() ?? "",
+                                                     messageContent: notification.previewText,
                                                      isReply: false)
         case .newAnswer(let notification):
             return PushNotificationCommunicationInfo(author: R.string.localizable.repliedTo(notification.replyAuthorName ?? "", notification.postAuthorName ?? ""),
@@ -30,7 +31,7 @@ extension CoursePushNotification {
                                                      channelId: notification.channelId ?? 0,
                                                      messageId: notification.replyId ?? 0,
                                                      profilePicUrl: notification.replyImageUrl,
-                                                     messageContent: notification.replyMarkdownContent?.replacingMarkdownImages() ?? "",
+                                                     messageContent: notification.replyMarkdownContent?.notificationPreviewText() ?? "",
                                                      isReply: true)
         case .newMention(let notification):
             let isReply = notification.replyId != nil
@@ -43,7 +44,7 @@ extension CoursePushNotification {
                                                      channelId: notification.channelId ?? 0,
                                                      messageId: (isReply ? notification.replyId : notification.postId) ?? 0,
                                                      profilePicUrl: notification.replyImageUrl,
-                                                     messageContent: (notification.replyMarkdownContent ?? notification.postMarkdownContent)?.replacingMarkdownImages() ?? "",
+                                                     messageContent: (notification.replyMarkdownContent ?? notification.postMarkdownContent)?.notificationPreviewText() ?? "",
                                                      isReply: isReply)
         case .newPost(let notification):
             return PushNotificationCommunicationInfo(author: notification.authorName ?? "",
@@ -54,7 +55,7 @@ extension CoursePushNotification {
                                                      channelId: notification.channelId ?? 0,
                                                      messageId: notification.postId ?? 0,
                                                      profilePicUrl: notification.authorImageUrl,
-                                                     messageContent: notification.postMarkdownContent?.replacingMarkdownImages() ?? "",
+                                                     messageContent: notification.postMarkdownContent?.notificationPreviewText() ?? "",
                                                      isReply: false)
         default:
             return nil
