@@ -33,7 +33,7 @@ public extension PushNotificationHandler {
         content.subtitle = intent.speakableGroupName?.spokenPhrase ?? info.channel
         content.body = info.messageContent
 
-        content.threadIdentifier = info.isReply ? "\(info.messageId)" : "\(info.channelId)"
+        content.threadIdentifier = info.threadIdentifier
 
         return intent
     }
