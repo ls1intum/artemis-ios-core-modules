@@ -19,13 +19,26 @@ public struct NewAnnouncementNotification: CourseBaseNotification {
     public var channelId: Int?
 }
 
+extension NewAnnouncementNotification {
+    /// Title and text of the announcement as plain text, without an empty first line when there is no title.
+    var previewText: String {
+        let title = postTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
+        // The body keeps its whitespace, e.g. the indentation of code.
+        let body = postMarkdownContent?.notificationPreviewText()
+        return [title, body]
+            .compactMap { $0 }
+            .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .joined(separator: "\n")
+    }
+}
+
 extension NewAnnouncementNotification: DisplayableNotification {
     public var title: String {
         R.string.localizable.newAnnouncementSettingsName()
     }
 
     public var body: String? {
-        postMarkdownContent
+        previewText
     }
 }
 

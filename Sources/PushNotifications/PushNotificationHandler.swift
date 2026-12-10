@@ -61,7 +61,7 @@ public class PushNotificationHandler {
         }
     }
 
-    private static func prepareNotification(_ notification: PushNotification) async -> UNMutableNotificationContent? {
+    static func prepareNotification(_ notification: PushNotification) async -> UNMutableNotificationContent? {
         guard let notificationDto = notification.courseNotificationDTO,
               let displayable = notificationDto.displayable else { return nil }
 
@@ -79,6 +79,7 @@ public class PushNotificationHandler {
         }
         if let communicationInfo = notificationDto.communicationInfo {
             content.userInfo[PushNotificationUserInfoKeys.communicationInfo] = communicationInfo.asData
+            content.threadIdentifier = communicationInfo.threadIdentifier
             content.categoryIdentifier = PushNotificationActionIdentifiers.communication
         }
 

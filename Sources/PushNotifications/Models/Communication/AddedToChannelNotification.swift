@@ -17,12 +17,27 @@ public struct AddedToChannelNotification: CourseBaseNotification {
 
 extension AddedToChannelNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.artemisAppSingleUserNotificationTitleAddUserChannel()
+        switch MembershipConversation(name: channelName) {
+        case .channel:
+            R.string.localizable.artemisAppSingleUserNotificationTitleAddUserChannel()
+        case .groupChat:
+            R.string.localizable.artemisAppSingleUserNotificationTitleAddUserGroupChat()
+        }
     }
 
     public var body: String? {
-        guard let channelName, let channelModerator else { return nil }
-        return R.string.localizable.artemisAppSingleUserNotificationTextAddUserChannel(channelName, channelModerator)
+        switch MembershipConversation(name: channelName) {
+        case .channel(let name):
+            guard let moderator = channelModerator.nonBlank else {
+                return R.string.localizable.artemisAppSingleUserNotificationTextAddUserChannelWithoutActor(name)
+            }
+            return R.string.localizable.artemisAppSingleUserNotificationTextAddUserChannel(name, moderator)
+        case .groupChat:
+            guard let course = courseTitle.nonBlank, let moderator = channelModerator.nonBlank else {
+                return R.string.localizable.artemisAppSingleUserNotificationTextAddUserGroupChatWithoutDetails()
+            }
+            return R.string.localizable.artemisAppSingleUserNotificationTextAddUserGroupChat(course, moderator)
+        }
     }
 }
 
