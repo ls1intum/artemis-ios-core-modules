@@ -147,6 +147,10 @@ public final class APIClient {
                 let rawData = String(decoding: data, as: UTF8.self)
                 return .success((RawResponse(rawData: rawData) as! T.Response, response.statusCode))
             }
+            // Binary payloads such as files must not pass through a String.
+            if T.Response.self is DataResponse.Type {
+                return .success((DataResponse(data: data) as! T.Response, response.statusCode))
+            }
             do {
                 let decoder = JSONDecoder()
                 decoder.dateDecodingStrategy = .customISO8601
