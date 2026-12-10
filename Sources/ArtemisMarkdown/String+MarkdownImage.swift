@@ -16,17 +16,9 @@ public extension String {
     }
 
     /**
-     Replaces markdown images with a placeholder: [image 🏞️]
-     Used for notification previews.
+     Surrounds images in Markdown text with newlines, except in code blocks, references and styled text.
      */
-    func replacingMarkdownImages() -> String {
-        modifyingMarkdownImagesOutsideStyledBlocks(replaceWith: "[image 🏞️]")
-    }
-
-    /**
-     Either replaces images in Markdown text with a given placeholder or surrounds them with newlines if no placeholder is given
-     */
-    private func modifyingMarkdownImagesOutsideStyledBlocks(replaceWith: String? = nil) -> String {
+    private func modifyingMarkdownImagesOutsideStyledBlocks() -> String {
         // Regex for code blocks, references and images outside styled blocks
         let codeBlockPattern = #"(```[\s\S]*?```|(?: {4}|\t)[^\n]*\n?)"#
         let referencePattern = #"(?m)(^> ?[^\n]+\n*)+"#
@@ -71,10 +63,9 @@ public extension String {
         referenceRegex.replaceMatches(in: mutable, range: range, withTemplate: referencePlaceholder)
         withoutBlocks = String(mutable)
 
-        // Surround images with newlines or replace them
+        // Surround images with newlines
         range = NSRange(withoutBlocks.startIndex..<withoutBlocks.endIndex, in: withoutBlocks)
-        let replacementPattern = replaceWith ?? "\n\n$1\n\n"
-        withoutBlocks = imageRegex.stringByReplacingMatches(in: withoutBlocks, options: [], range: range, withTemplate: replacementPattern)
+        withoutBlocks = imageRegex.stringByReplacingMatches(in: withoutBlocks, options: [], range: range, withTemplate: "\n\n$1\n\n")
 
         // Restore the code blocks in the processed text
         var result = withoutBlocks
