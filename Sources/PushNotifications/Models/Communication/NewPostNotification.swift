@@ -30,7 +30,7 @@ extension NewPostNotification: DisplayableNotification {
     }
 
     public var body: String? {
-        postMarkdownContent
+        postMarkdownContent?.notificationPreviewText()
     }
 }
 

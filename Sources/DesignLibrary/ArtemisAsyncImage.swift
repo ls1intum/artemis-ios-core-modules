@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Kingfisher
+import UserStore
 
 public struct ArtemisAsyncImage<Content: View>: View {
 
@@ -17,14 +18,6 @@ public struct ArtemisAsyncImage<Content: View>: View {
     private let onSuccess: ((RetrieveImageResult) -> Void)?
 
     @State private var imageLoadingError = false
-
-    var requestModifier = AnyModifier { request in
-        var newRequest = request
-        if let cookies = URLSession.shared.authenticationCookie {
-            newRequest.allHTTPHeaderFields = HTTPCookie.requestHeaderFields(with: cookies)
-        }
-        return newRequest
-    }
 
     public init(imageURL: URL?,
                 onFailure: ((KingfisherError) -> Void)? = nil,
@@ -42,8 +35,11 @@ public struct ArtemisAsyncImage<Content: View>: View {
         if imageLoadingError {
             errorPlaceholder()
         } else {
+            // Read once on the main actor, so both hooks use the same immutable server URL.
+            let serverURL = UserSessionFactory.shared.institution?.baseURL
             KFImage.url(imageURL)
-                .requestModifier(requestModifier)
+                .requestModifier(ImageRequestCookieScope.requestModifier(serverURL: serverURL))
+                .redirectHandler(ImageRequestCookieScope.redirectHandler(serverURL: serverURL))
                 .placeholder {
                     ProgressView()
                         .frame(width: 200, height: 200)

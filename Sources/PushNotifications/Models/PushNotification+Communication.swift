@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 11.12.24.
 //
 
+import ArtemisMarkdown
 import Foundation
 
 extension CoursePushNotification {
@@ -18,8 +19,9 @@ extension CoursePushNotification {
                                                      courseId: notification.courseId ?? 0,
                                                      channelId: notification.channelId ?? 0,
                                                      messageId: notification.postId ?? 0,
+                                                     postId: notification.postId,
                                                      profilePicUrl: notification.authorImageUrl,
-                                                     messageContent: notification.postMarkdownContent?.replacingMarkdownImages() ?? "",
+                                                     messageContent: notification.previewText,
                                                      isReply: false)
         case .newAnswer(let notification):
             return PushNotificationCommunicationInfo(author: R.string.localizable.repliedTo(notification.replyAuthorName ?? "", notification.postAuthorName ?? ""),
@@ -29,8 +31,9 @@ extension CoursePushNotification {
                                                      courseId: notification.courseId ?? 0,
                                                      channelId: notification.channelId ?? 0,
                                                      messageId: notification.replyId ?? 0,
+                                                     postId: notification.postId,
                                                      profilePicUrl: notification.replyImageUrl,
-                                                     messageContent: notification.replyMarkdownContent?.replacingMarkdownImages() ?? "",
+                                                     messageContent: notification.replyMarkdownContent?.notificationPreviewText() ?? "",
                                                      isReply: true)
         case .newMention(let notification):
             let isReply = notification.replyId != nil
@@ -42,8 +45,9 @@ extension CoursePushNotification {
                                                      courseId: notification.courseId ?? 0,
                                                      channelId: notification.channelId ?? 0,
                                                      messageId: (isReply ? notification.replyId : notification.postId) ?? 0,
+                                                     postId: notification.postId,
                                                      profilePicUrl: notification.replyImageUrl,
-                                                     messageContent: (notification.replyMarkdownContent ?? notification.postMarkdownContent)?.replacingMarkdownImages() ?? "",
+                                                     messageContent: (notification.replyMarkdownContent ?? notification.postMarkdownContent)?.notificationPreviewText() ?? "",
                                                      isReply: isReply)
         case .newPost(let notification):
             return PushNotificationCommunicationInfo(author: notification.authorName ?? "",
@@ -53,8 +57,9 @@ extension CoursePushNotification {
                                                      courseId: notification.courseId ?? 0,
                                                      channelId: notification.channelId ?? 0,
                                                      messageId: notification.postId ?? 0,
+                                                     postId: notification.postId,
                                                      profilePicUrl: notification.authorImageUrl,
-                                                     messageContent: notification.postMarkdownContent?.replacingMarkdownImages() ?? "",
+                                                     messageContent: notification.postMarkdownContent?.notificationPreviewText() ?? "",
                                                      isReply: false)
         default:
             return nil
@@ -69,7 +74,10 @@ public struct PushNotificationCommunicationInfo: Codable {
     let userId: Int
     public let courseId: Int
     public let channelId: Int
+    /// The notified message: the post itself, or the answer for replies.
     public let messageId: Int
+    /// The root post of the thread. Optional, because notifications delivered by older versions lack it.
+    public let postId: Int?
     let profilePicUrl: String?
     let messageContent: String
     public let isReply: Bool
@@ -82,5 +90,11 @@ public extension PushNotificationCommunicationInfo {
 
     init(with data: Data) throws {
         self = try JSONDecoder().decode(Self.self, from: data)
+    }
+
+    /// Groups answers by the thread they belong to and other messages by their conversation.
+    /// The prefixes keep post ids and conversation ids apart.
+    internal var threadIdentifier: String {
+        isReply ? "thread-\(postId ?? messageId)" : "conversation-\(channelId)"
     }
 }

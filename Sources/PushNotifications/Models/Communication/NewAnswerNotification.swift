@@ -34,7 +34,7 @@ extension NewAnswerNotification: DisplayableNotification {
     }
 
     public var body: String? {
-        replyMarkdownContent
+        replyMarkdownContent?.notificationPreviewText()
     }
 }
 

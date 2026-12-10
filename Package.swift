@@ -217,6 +217,12 @@ let package = Package(
             name: "ArtemisMarkdownTests",
             dependencies: ["ArtemisMarkdown"]),
         .testTarget(
+            name: "DesignLibraryTests",
+            dependencies: ["DesignLibrary", "Kingfisher"]),
+        .testTarget(
+            name: "LoginTests",
+            dependencies: ["Login"]),
+        .testTarget(
             name: "PushNotificationsTests",
             dependencies: ["PushNotifications"])
     ],
