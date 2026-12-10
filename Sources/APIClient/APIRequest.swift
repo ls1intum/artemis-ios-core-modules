@@ -88,6 +88,12 @@ public struct RawResponse: Decodable {
     public let rawData: String
 }
 
+/// Response type for endpoints that return bytes, for example files, images or PDFs.
+/// Specify it as `Response` of a request to receive the body unchanged.
+public struct DataResponse: Decodable {
+    public let data: Data
+}
+
 extension NSMutableData {
     func append(_ string: String) {
         if let data = string.data(using: .utf8) {
