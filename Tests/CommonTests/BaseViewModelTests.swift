@@ -1,4 +1,5 @@
 import Observation
+import os
 import XCTest
 @testable import Common
 
@@ -31,10 +32,10 @@ final class BaseViewModelTests: XCTestCase {
 
     func testViewsAreToldAboutChangesOfTheBaseAndTheSubclass() {
         let viewModel = ExampleViewModel()
-        var changes = 0
+        let changes = OSAllocatedUnfairLock(initialState: 0)
 
         func track(_ read: @escaping () -> Void) {
-            withObservationTracking(read) { changes += 1 }
+            withObservationTracking(read) { changes.withLock { $0 += 1 } }
         }
         track { _ = viewModel.isLoading }
         track { _ = viewModel.showError }
@@ -44,6 +45,6 @@ final class BaseViewModelTests: XCTestCase {
         viewModel.presentError(userFacingError: UserFacingError(title: "Failed"))
         viewModel.title = "Changed"
 
-        XCTAssertEqual(changes, 3)
+        XCTAssertEqual(changes.withLock { $0 }, 3)
     }
 }
