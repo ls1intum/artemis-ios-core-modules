@@ -10,7 +10,7 @@ import DesignLibrary
 
 public struct PushNotificationSetupView: View {
 
-    @StateObject private var viewModel = PushNotificationSetupViewModel()
+    @State private var viewModel = PushNotificationSetupViewModel()
 
     @Environment(\.dismiss) var dismiss
 

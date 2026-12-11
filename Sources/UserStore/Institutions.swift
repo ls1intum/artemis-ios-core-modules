@@ -105,4 +105,6 @@ public enum InstitutionIdentifier: CaseIterable, Identifiable {
 
 extension InstitutionIdentifier: Equatable { }
 
+extension InstitutionIdentifier: Sendable { }
+
 extension InstitutionIdentifier: Codable { }

@@ -5,31 +5,27 @@
 //  Created by Sven Andabaka on 09.01.23.
 //
 
-import Combine
 import Foundation
 import Common
+import Observation
 
-public class UserSession: ObservableObject {
+@Observable
+public class UserSession {
 
     // Login Data
-    @Published public internal(set) var isLoggedIn = false
-    @Published public internal(set) var username: String?
-    @Published public internal(set) var password: String?
-    @Published public internal(set) var tokenExpired = false
+    public internal(set) var isLoggedIn = false
+    public internal(set) var username: String?
+    public internal(set) var password: String?
+    public internal(set) var tokenExpired = false
     /// Temporarily save login method to recommend passkeys
-    @Published public var didLogInWithPassword = false
+    public var didLogInWithPassword = false
 
     // Push Notifications
-    @Published internal var notificationDeviceConfigurations: [NotificationDeviceConfiguration] = []
-    @Published public var notificationSetupError: UserFacingError?
-    public var notificationChangePublisher: NotificationChangePublisher {
-        $notificationDeviceConfigurations.map { configs in
-            configs.first(where: { $0.username == self.username && $0.institutionIdentifier == self.institution })
-        }
-    }
+    internal var notificationDeviceConfigurations: [NotificationDeviceConfiguration] = []
+    public var notificationSetupError: UserFacingError?
 
     // Institution Selection
-    @Published public internal(set) var institution: InstitutionIdentifier?
+    public internal(set) var institution: InstitutionIdentifier?
 
     internal init() {
         setupInstitutionSelection()
@@ -198,6 +194,3 @@ fileprivate extension String {
     static let isLoggedInKey = "LoginStatus"
     static let jwtKey = "jwt"
 }
-
-// This is super ugly, yet the cleanest way
-public typealias NotificationChangePublisher = Publishers.Map<Published<[NotificationDeviceConfiguration]>.Publisher, NotificationDeviceConfiguration?>
