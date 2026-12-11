@@ -8,14 +8,15 @@
 import Foundation
 import Common
 import UserStore
+import Observation
 import UIKit
-import Combine
 
+@Observable
 @MainActor
-class PushNotificationSetupViewModel: ObservableObject {
+class PushNotificationSetupViewModel {
 
-    @Published var isLoading = false
-    @Published var error: UserFacingError? {
+    var isLoading = false
+    var error: UserFacingError? {
         didSet {
             showError = error != nil
             if showError {
@@ -23,18 +24,25 @@ class PushNotificationSetupViewModel: ObservableObject {
             }
         }
     }
-    @Published var showError = false
+    var showError = false
 
-    private var cancellables: Set<AnyCancellable> = Set()
+    @ObservationIgnored private var sessionTask: Task<Void, Never>?
 
     init() {
-        UserSessionFactory.shared.objectWillChange.sink { [weak self] in
-            DispatchQueue.main.async { [weak self] in
-                self?.updateFromUserSession()
-            }
-        }.store(in: &cancellables)
-
         updateFromUserSession()
+        let updates = Observations { UserSessionFactory.shared.notificationSetupError }
+        sessionTask = Task { [weak self] in
+            for await error in updates {
+                guard let self else {
+                    return
+                }
+                self.error = error
+            }
+        }
+    }
+
+    deinit {
+        sessionTask?.cancel()
     }
 
     private func updateFromUserSession() {

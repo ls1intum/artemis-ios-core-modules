@@ -10,7 +10,7 @@ public struct LoginView: View {
     }
 
     @Environment(\.authorizationController) var authorizationController
-    @StateObject private var viewModel = LoginViewModel()
+    @State private var viewModel = LoginViewModel()
 
     @State private var isSAML2Presented = false
     @State private var isInstitutionSelectionPresented = false

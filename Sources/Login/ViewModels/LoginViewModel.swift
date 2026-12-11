@@ -1,41 +1,42 @@
 import APIClient
 import AuthenticationServices
-import Combine
 import Common
 import Foundation
+import Observation
 import ProfileInfo
 import SharedModels
 import UserStore
 
+@Observable
 @MainActor
-open class LoginViewModel: NSObject, ObservableObject {
-    @Published public var username: String = "" {
+open class LoginViewModel: NSObject {
+    public var username: String = "" {
         didSet {
             usernameValidation()
         }
     }
-    @Published public var password: String = ""
-    @Published public var rememberMe = true
+    public var password: String = ""
+    public var rememberMe = true
 
-    @Published public var error: UserFacingError? {
+    public var error: UserFacingError? {
         didSet {
             showError = error != nil
         }
     }
-    @Published public var showError = false
-    @Published public var isLoading = false
+    public var showError = false
+    public var isLoading = false
 
-    @Published public var loginExpired = false
-    @Published public var captchaRequired = false
+    public var loginExpired = false
+    public var captchaRequired = false
 
-    @Published public var saml2: Saml2?
-    @Published public var oidc: Oidc?
-    @Published public var externalUserManagementUrl: DataState<URL> = .loading
-    @Published public var externalUserManagementName: DataState<String> = .loading
-    @Published public var externalPasswordResetLink: DataState<URL> = .loading
-    @Published public var usernamePattern: String?
-    @Published public var showUsernameWarning = false
-    @Published public var activeProfiles: [String] = []
+    public var saml2: Saml2?
+    public var oidc: Oidc?
+    public var externalUserManagementUrl: DataState<URL> = .loading
+    public var externalUserManagementName: DataState<String> = .loading
+    public var externalPasswordResetLink: DataState<URL> = .loading
+    public var usernamePattern: String?
+    public var showUsernameWarning = false
+    public var activeProfiles: [String] = []
 
     public var isPasswordLoginDisabled: Bool {
         saml2?.passwordLoginDisabled ?? false
@@ -61,34 +62,58 @@ open class LoginViewModel: NSObject, ObservableObject {
         return nil
     }
 
-    @Published public var institution: InstitutionIdentifier = .tum
+    public var institution: InstitutionIdentifier = .tum
     public enum AuthenticationPhase {
         case username
         case credentials
     }
 
-    @Published public var authenticationPhase: AuthenticationPhase = .username
-    @Published public var loginOptions: LoginOptionsDTO?
+    public var authenticationPhase: AuthenticationPhase = .username
+    public var loginOptions: LoginOptionsDTO?
 
-    private var cancellables: Set<AnyCancellable> = Set()
+    @ObservationIgnored private var sessionTask: Task<Void, Never>?
     internal let service = LoginServiceFactory.shared
+
+    /// The values of the user session that the login form shows.
+    private struct SessionState: Sendable {
+        let username: String
+        let password: String
+        let tokenExpired: Bool
+        let institution: InstitutionIdentifier
+
+        init() {
+            let session = UserSessionFactory.shared
+            username = session.username ?? ""
+            password = session.password ?? ""
+            tokenExpired = session.tokenExpired
+            institution = session.institution ?? .tum
+        }
+    }
 
     override public init() {
         super.init()
 
-        UserSessionFactory.shared.objectWillChange.sink { [weak self] in
-            DispatchQueue.main.async { [weak self] in
-                self?.username = UserSessionFactory.shared.username ?? ""
-                self?.password = UserSessionFactory.shared.password ?? ""
-                self?.loginExpired = UserSessionFactory.shared.tokenExpired
-                self?.institution = UserSessionFactory.shared.institution ?? .tum
+        show(SessionState())
+        let updates = Observations { SessionState() }
+        sessionTask = Task { [weak self] in
+            for await state in updates {
+                guard let self else {
+                    return
+                }
+                show(state)
             }
-        }.store(in: &cancellables)
+        }
+    }
 
-        username = UserSessionFactory.shared.username ?? ""
-        password = UserSessionFactory.shared.password ?? ""
-        loginExpired = UserSessionFactory.shared.tokenExpired
-        institution = UserSessionFactory.shared.institution ?? .tum
+    deinit {
+        sessionTask?.cancel()
+    }
+
+    private func show(_ state: SessionState) {
+        username = state.username
+        password = state.password
+        loginExpired = state.tokenExpired
+        institution = state.institution
     }
 
     public func fetchLoginOptions() async {
