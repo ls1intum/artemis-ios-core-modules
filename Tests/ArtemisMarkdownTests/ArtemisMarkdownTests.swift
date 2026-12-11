@@ -68,4 +68,41 @@ final class ArtemisMarkdownTests: XCTestCase {
         RegexReplacementVisitors.visitAll(input: &rendered)
         XCTAssertEqual(rendered, "![Slide](local://fa-file) [Polymorphism Slide 1](mention://slide/attachment-unit/10/slide/1)")
     }
+
+    func testValidReferencesOnSeveralLinesRender() {
+        var rendered = "[user]Full Name(login)[/user] in [channel]general(12)[/channel] and [user]B(b)[/user]\r\n"
+            + "<ins>new</ins> see #13\n"
+            + "[attachment]uml(lecture/3/a.png)[/attachment] [lecture-unit]Part (1)(attachment-unit/7/b.pdf)[/lecture-unit]"
+        RegexReplacementVisitors.visitAll(input: &rendered)
+        XCTAssertEqual(rendered, "[@Full Name](mention://member/login) in [#general](mention://channel/12) and [@B](mention://member/b)\r\n"
+            + "new see ![Message](local://fa-message) [#13](mention://message/13)\n"
+            + "![Attachment](local://fa-file) [uml](mention://attachment/lecture/3/a.png) "
+            + "![Lecture unit](local://fa-file) [Part (1)](mention://lecture-unit/attachment-unit/7/b.pdf)")
+    }
+
+    func testCourseReferencesRender() {
+        var rendered = "[quiz]Q(/courses/1/exercises/3)[/quiz] [lecture]L(/courses/1/lectures/2)[/lecture] [faq]F(/courses/1/faq?faqId=5)[/faq]"
+        RegexReplacementVisitors.visitAll(input: &rendered)
+        XCTAssertEqual(rendered, "![Quiz](local://fa-check-double) [Q](mention://exercise/3) "
+            + "![Lecture](local://fa-chalkboard-user) [L](mention://lecture/2) "
+            + "![FAQ](local://fa-question) [F](mention://faq/faqId=5)")
+    }
+
+    func testExerciseReferenceAfterMarkdownLinkRenders() {
+        var rendered = "See [docs](https://example.org) and [programming]Sorting(/courses/1/exercises/2)[/programming]"
+        RegexReplacementVisitors.visitAll(input: &rendered)
+        XCTAssertEqual(rendered, "See [docs](https://example.org) and ![Programming](local://fa-keyboard) [Sorting](mention://exercise/2)")
+    }
+
+    func testSlideAfterMalformedSlideOnSameLineRenders() {
+        var rendered = "[slide]a(b)[/slide] [slide]Intro(#42)[/slide]"
+        RegexReplacementVisitors.visitAll(input: &rendered)
+        XCTAssertEqual(rendered, "[slide]a(b)[/slide] ![Intro](/api/core/files/slides/42)")
+    }
+
+    func testAttachmentAfterMalformedAttachmentOnSameLineRenders() {
+        var rendered = "[attachment]a(b)[/attachment] [attachment]uml(lecture/3/a.png)[/attachment]"
+        RegexReplacementVisitors.visitAll(input: &rendered)
+        XCTAssertEqual(rendered, "[attachment]a(b)[/attachment] ![Attachment](local://fa-file) [uml](mention://attachment/lecture/3/a.png)")
+    }
 }
