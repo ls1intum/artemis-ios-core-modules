@@ -212,7 +212,7 @@ open class LoginViewModel: NSObject, ObservableObject {
         if let externalUserManagementName = profileInfo?.externalUserManagementName {
             self.externalUserManagementName = .done(response: externalUserManagementName)
         } else {
-            self.externalUserManagementUrl = .loading
+            self.externalUserManagementName = .loading
         }
         if let allowedLdapUsernamePattern = profileInfo?.allowedLdapUsernamePattern,
            profileInfo?.accountName == "TUM" {
