@@ -11,7 +11,6 @@ import WebKit
 
 @Observable
 @MainActor
-@available(iOS 26, *)
 class SAML2LoginViewModel {
     let page: WebPage
     let config: WebPage.Configuration
@@ -43,7 +42,6 @@ class SAML2LoginViewModel {
 }
 
 /// Allows all navigation, but intercepts redirect to base URL and calls `login()` instead
-@available(iOS 26, *)
 private class NavDecider: WebPage.NavigationDeciding {
     let config: WebPage.Configuration
     var login: (([HTTPCookie]) async -> Void)?

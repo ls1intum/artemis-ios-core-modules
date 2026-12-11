@@ -68,7 +68,7 @@ public struct ArtemisWebView: UIViewRepresentable {
         config.userContentController.add(context.coordinator, name: Self.scriptMessageHandlerName)
 
         // set up WKWebView
-        let webView = WKWebView(frame: UIScreen.main.bounds, configuration: config)
+        let webView = WKWebView(frame: .zero, configuration: config)
         webView.scrollView.isScrollEnabled = isScrollEnabled
         webView.scrollView.showsHorizontalScrollIndicator = false
         webView.navigationDelegate = context.coordinator

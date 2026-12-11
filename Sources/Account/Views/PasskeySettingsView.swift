@@ -26,7 +26,7 @@ struct PasskeySettingsView: View {
                             .font(.headline)
 
                         Group {
-                            Text("Created at ") + Text(passkey.created, style: .date)
+                            Text("Created at \(Text(passkey.created, style: .date))")
                         }
                         .font(.footnote)
                     }
