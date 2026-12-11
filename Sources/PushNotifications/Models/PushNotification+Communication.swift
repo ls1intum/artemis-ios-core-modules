@@ -36,7 +36,7 @@ extension CoursePushNotification {
                                                      messageContent: notification.replyMarkdownContent?.notificationPreviewText() ?? "",
                                                      isReply: true)
         case .newMention(let notification):
-            let isReply = notification.replyId != nil
+            let isReply = notification.isInAnswer
             let authorName = notification.replyAuthorName ?? notification.postAuthorName
             return PushNotificationCommunicationInfo(author: authorName ?? "",
                                                      channel: notification.channelName ?? "",
