@@ -15,7 +15,6 @@ public struct ArtemisButton: ButtonStyle {
 
     @Environment(\.isEnabled) var isEnabled
 
-    var width: CGFloat = UIScreen.main.bounds.size.width
     var verticalInlinePadding: CGFloat = .m
     var horizontalInlinePadding: CGFloat = .l
     var buttonColor = Color.Artemis.primaryButtonColor

@@ -8,7 +8,6 @@
 import SwiftUI
 import WebKit
 
-@available(iOS 26, *)
 struct SAML2LoginView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel = SAML2LoginViewModel()
