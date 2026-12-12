@@ -194,14 +194,12 @@ public final class APIClient {
 
     public func performLogout() {
         log.debug("Logging user out")
-        DispatchQueue.main.async {
-            Task {
-                await URLSession.shared.reset()
-            }
+        Task { @MainActor in
             UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
             UserSessionFactory.shared.savePassword(password: nil)
             UserSessionFactory.shared.saveUsername(username: nil)
             UserSessionFactory.shared.saveToken(nil)
+            await URLSession.shared.reset()
         }
         // Remove notification about being logged out
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
