@@ -7,6 +7,7 @@
 
 import Foundation
 import Gzip
+import os
 import SwiftStomp
 import UserStore
 import Common
@@ -20,6 +21,7 @@ public class ArtemisStompClient {
     private var stompClient: SwiftStomp?
     private var topics: [String: SubscribeStatus] = [:]
     private var continuations: [String: AsyncStream<Any?>.Continuation] = [:]
+    private let connectionContinuations = OSAllocatedUnfairLock(initialState: [UUID: AsyncStream<ArtemisStompConnectionEvent>.Continuation]())
 
     private let queue = DispatchQueue(label: "thread-safe-socket")
 
@@ -102,6 +104,32 @@ public class ArtemisStompClient {
         topics.keys.contains(topic)
     }
 
+    /// The connection events of the websocket. Every call returns a stream of its own.
+    ///
+    /// The stream is registered when this method returns, so no later event is missed.
+    /// It is removed again when the task that reads it ends or is cancelled.
+    public func connectionEvents() -> AsyncStream<ArtemisStompConnectionEvent> {
+        let id = UUID()
+        let (stream, continuation) = AsyncStream.makeStream(of: ArtemisStompConnectionEvent.self)
+        continuation.onTermination = { [connectionContinuations] _ in
+            connectionContinuations.withLock { $0[id] = nil }
+        }
+        connectionContinuations.withLock { $0[id] = continuation }
+        return stream
+    }
+
+    /// The number of connection event streams that are still registered.
+    var connectionEventSubscriberCount: Int {
+        connectionContinuations.withLock { $0.count }
+    }
+
+    /// Call on `queue`, which keeps the events in order.
+    private func publish(_ event: ArtemisStompConnectionEvent) {
+        // Yield outside of the lock, because a continuation can run its termination handler while it yields.
+        let receivers = connectionContinuations.withLock { Array($0.values) }
+        receivers.forEach { $0.yield(event) }
+    }
+
     private func setTopic(_ topic: String, status: SubscribeStatus) {
         queue.async { [weak self] in
             self?.topics[topic] = status
@@ -134,6 +162,10 @@ extension ArtemisStompClient: SwiftStompDelegate {
             topicKeys?.forEach { topic in
                 self?.subscribeWithoutStream(to: topic)
             }
+            // Only the STOMP session can deliver messages, the socket alone cannot.
+            if connectType == .toStomp {
+                self?.publish(.connected)
+            }
         }
     }
 
@@ -141,6 +173,7 @@ extension ArtemisStompClient: SwiftStompDelegate {
         log.debug("Stomp: Disconnect")
         stompClient = nil
         queue.async { [weak self] in
+            self?.publish(.disconnected)
             if self?.topics.isEmpty == false {
                 self?.setup()
             }
