@@ -18,7 +18,8 @@ struct ZoomableImagePreview: UIViewRepresentable {
         guard let page = PDFPage(image: image) else { return view }
         view.document?.insert(page, at: 0)
         view.autoScales = true
-        DispatchQueue.main.async {
+        // The fit-to-size scale factor is only known after the first layout pass.
+        Task { @MainActor in
             view.minScaleFactor = max(view.scaleFactorForSizeToFit * 0.8, 0)
             view.maxScaleFactor = view.minScaleFactor + 5
         }

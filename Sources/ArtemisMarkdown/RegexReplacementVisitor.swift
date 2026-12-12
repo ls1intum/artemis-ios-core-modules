@@ -10,32 +10,63 @@ import UserStore
 
 struct RegexReplacementVisitor<Output> {
     let regex: Regex<Output>
+    /// The tags around the references of this visitor. Empty for patterns without tags.
+    var delimiters: [ReferenceDelimiters] = []
     let replacement: (Regex<Output>.Match) -> String
 
     func visit(input: inout String) {
-        input.replace(regex, with: replacement)
+        guard !delimiters.isEmpty else {
+            input.replace(regex, with: replacement)
+            return
+        }
+        // Matching the whole message retries the pattern from every opening tag, and its lazy groups scan to the end
+        // of the line on each try. Crafted messages froze the app for minutes that way. A candidate ends at its only
+        // closing tag, so the pattern scans each candidate once.
+        var output = ""
+        var copied = input.startIndex
+        for candidate in ReferenceDelimiters.candidates(in: input, delimiters: delimiters) {
+            output += input[copied..<candidate.lowerBound]
+            if let match = input[candidate].wholeMatch(of: regex) {
+                output += replacement(match)
+            } else {
+                output += input[candidate]
+            }
+            copied = candidate.upperBound
+        }
+        output += input[copied...]
+        input = output
     }
 }
 
 enum RegexReplacementVisitors {
 
+    /// Replaces the institution of the signed-in user, so that tests do not depend on the keychain.
+    @TaskLocal static var baseURLOverride: URL?
+
+    private static var institutionBaseURL: URL? {
+        baseURLOverride ?? UserSessionFactory.shared.institution?.baseURL
+    }
+
     // (?<ATTACHMENT>\[attachment].*?\[\/attachment])
     static let attachments = RegexReplacementVisitor(
-        regex: #/\[attachment\](?<name>.*?)\((?<path>lecture/\d+/.*?)\)\[/attachment\]/#
+        regex: #/\[attachment\](?<name>.*?)\((?<path>lecture/\d+/.*?)\)\[/attachment\]/#,
+        delimiters: [.tag("attachment")]
     ) { match in
         "![Attachment](local://fa-file) [\(match.name)](mention://attachment/\(match.path))"
     }
 
     // (?<ATTACHMENT_UNITS>\[lecture-unit].*?\[\/lecture-unit])
     static let attachmentUnits = RegexReplacementVisitor(
-        regex: #/\[lecture-unit\](?<name>.*?)\((?<path>attachment-unit/\d+/.*?)\)\[/lecture-unit\]/#
+        regex: #/\[lecture-unit\](?<name>.*?)\((?<path>attachment-unit/\d+/.*?)\)\[/lecture-unit\]/#,
+        delimiters: [.tag("lecture-unit")]
     ) { match in
         "![Lecture unit](local://fa-file) [\(match.name)](mention://lecture-unit/\(match.path))"
     }
 
     // (?<CHANNEL>\[channel].*?\[\/channel])
     static let channels = RegexReplacementVisitor(
-        regex: #/\[channel\](?<name>.*?)\((?<id>.*?)\)\[/channel\]/#
+        regex: #/\[channel\](?<name>.*?)\((?<id>.*?)\)\[/channel\]/#,
+        delimiters: [.tag("channel")]
     ) { match in
         "[#\(match.name)](mention://channel/\(match.id))"
     }
@@ -46,26 +77,31 @@ enum RegexReplacementVisitors {
     // (?<TEXT>\[text].*?\[\/text])|
     // (?<FILE_UPLOAD>\[file-upload].*?\[\/file-upload])
     static let exercises = RegexReplacementVisitor(
-        regex: #/\[(?<start>[\w-]*?)\](?<name>.*?)\((?<path>/courses/\d+/exercises/\d+)\)\[/(?<stop>[\w-]*?)\]/#
+        regex: #/\[(?<start>[\w-]*?)\](?<name>.*?)\((?<path>/courses/\d+/exercises/\d+)\)\[/(?<stop>[\w-]*?)\]/#,
+        delimiters: Exercise.allCases.map { .tag($0.rawValue) }
     ) { match in
         guard match.start == match.stop,
               let exercise = Exercise.allCases.first(where: { $0.rawValue == match.start }),
-              let baseURL = UserSessionFactory.shared.institution?.baseURL,
+              let baseURL = RegexReplacementVisitors.institutionBaseURL,
               let url = URL(string: String(match.path), relativeTo: baseURL) else {
             return String(match.0)
         }
         return "![\(exercise.title)](local://\(exercise.icon)) [\(match.name)](mention://exercise/\(url.lastPathComponent))"
     }
 
-    static let ins = RegexReplacementVisitor(regex: #/<ins>(?<ins>.*?)</ins>/#) { match in
+    static let ins = RegexReplacementVisitor(
+        regex: #/<ins>(?<ins>.*?)</ins>/#,
+        delimiters: [ReferenceDelimiters(opening: "<ins>", closing: "</ins>")]
+    ) { match in
         String(match.ins)
     }
 
     // (?<LECTURE>\[lecture].*?\[\/lecture])
     static let lectures = RegexReplacementVisitor(
-        regex: #/\[lecture\](?<name>.*?)\((?<path>/courses/\d+/lectures/\d+)\)\[/lecture\]/#
+        regex: #/\[lecture\](?<name>.*?)\((?<path>/courses/\d+/lectures/\d+)\)\[/lecture\]/#,
+        delimiters: [.tag("lecture")]
     ) { match in
-        guard let baseURL = UserSessionFactory.shared.institution?.baseURL,
+        guard let baseURL = RegexReplacementVisitors.institutionBaseURL,
               let url = URL(string: String(match.path), relativeTo: baseURL) else {
             return String(match.0)
         }
@@ -73,7 +109,10 @@ enum RegexReplacementVisitors {
     }
 
     // (?<USER>\[user].*?\[\/user])
-    static let members = RegexReplacementVisitor(regex: #/\[user\](?<name>.*?)\((?<login>.*?)\)\[/user\]/#) { match in
+    static let members = RegexReplacementVisitor(
+        regex: #/\[user\](?<name>.*?)\((?<login>.*?)\)\[/user\]/#,
+        delimiters: [.tag("user")]
+    ) { match in
         "[@\(match.name)](mention://member/\(match.login))"
     }
 
@@ -84,9 +123,10 @@ enum RegexReplacementVisitors {
 
     // (?<FAQ>\[faq].*?\[\/faq]
     static let faqs = RegexReplacementVisitor(
-        regex: #/\[faq\](?<name>.*?)\((?<path>/courses/\d+/faq\?faqId=\d+)\)\[/faq\]/#
+        regex: #/\[faq\](?<name>.*?)\((?<path>/courses/\d+/faq\?faqId=\d+)\)\[/faq\]/#,
+        delimiters: [.tag("faq")]
     ) { match in
-        guard let baseURL = UserSessionFactory.shared.institution?.baseURL,
+        guard let baseURL = RegexReplacementVisitors.institutionBaseURL,
               let url = URL(string: String(match.path), relativeTo: baseURL) else {
             return String(match.0)
         }
@@ -95,13 +135,15 @@ enum RegexReplacementVisitors {
 
     // (?<SLIDE>\[slide].*?\[\/slide])
     static let slidesLegacy = RegexReplacementVisitor(
-        regex: #/\[slide\](?<name>.*?)\((?<path>attachment-unit/\d+/slide/\d+)\)\[/slide\]/#
+        regex: #/\[slide\](?<name>.*?)\((?<path>attachment-unit/\d+/slide/\d+)\)\[/slide\]/#,
+        delimiters: [.tag("slide")]
     ) { match in
         "![Slide](local://fa-file) [\(match.name)](mention://slide/\(match.path))"
     }
 
     static let slides = RegexReplacementVisitor(
-        regex: #/\[slide\](?<name>.*?)\(\#(?<path>\d+)\)\[/slide\]/#
+        regex: #/\[slide\](?<name>.*?)\(\#(?<path>\d+)\)\[/slide\]/#,
+        delimiters: [.tag("slide")]
     ) { match in
         "![\(match.name)](/api/core/files/slides/\(match.path))"
     }

@@ -40,19 +40,19 @@ class AccountNavigationBarMenuViewModel {
         guard Bundle.main.bundleIdentifier == "de.tum.cit.ase.artemis" else { return }
         // Wait for view re-renderings before checking
         // Re-renders change identity and interferes with showing the sheet
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            guard let self else { return }
-            if UserSessionFactory.shared.didLogInWithPassword {
-                Task { [weak self] in
-                    guard let self else { return }
-                    // Recommend only if there are no passkeys for this user
-                    if let passkeys = await PasskeyServiceFactory.shared.getPasskeys().value,
-                       passkeys.isEmpty {
-                        recommendPasskey = true
-                    }
-                    UserSessionFactory.shared.didLogInWithPassword = false
-                }
+        Task { [weak self] in
+            do {
+                try await Task.sleep(for: .seconds(1))
+            } catch {
+                return // Cancelled
             }
+            guard let self, UserSessionFactory.shared.didLogInWithPassword else { return }
+            // Recommend only if there are no passkeys for this user
+            if let passkeys = await PasskeyServiceFactory.shared.getPasskeys().value,
+               passkeys.isEmpty {
+                recommendPasskey = true
+            }
+            UserSessionFactory.shared.didLogInWithPassword = false
         }
     }
 

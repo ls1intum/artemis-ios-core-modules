@@ -124,6 +124,12 @@ public enum CoursePushNotification: Codable {
         case .tutorialDeleted(let notification): notification
         case .tutorialUnassigned(let notification): notification
         case .irisResponse(let notification): notification
+        case .duplicateTestCase(let notification): notification
+        case .newCpcPlagiarismCase(let notification): notification
+        case .newPlagiarismCase(let notification): notification
+        case .plagiarismCaseVerdict(let notification): notification
+        case .programmingBuildRunUpdate(let notification): notification
+        case .programmingTestCasesChanged(let notification): notification
         default:
             nil
         }

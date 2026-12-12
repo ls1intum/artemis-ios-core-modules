@@ -29,3 +29,13 @@ extension AttachmentChangedNotification: DisplayableNotification {
         R.string.localizable.attatchmentChangedBody(attachmentName ?? "attachment")
     }
 }
+
+extension AttachmentChangedNotification: NavigatableNotification {
+    /// The same precedence as the server: the exercise, else the lecture, else the course.
+    public var relativePath: String? {
+        if exerciseId != nil {
+            return exercisePath(courseId: courseId, exerciseId: exerciseId)
+        }
+        return lecturePath(courseId: courseId, lectureId: lectureId)
+    }
+}
