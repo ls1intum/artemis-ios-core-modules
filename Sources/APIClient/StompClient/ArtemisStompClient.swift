@@ -7,6 +7,7 @@
 
 import Foundation
 import Gzip
+import Synchronization
 import SwiftStomp
 import UserStore
 import Common
@@ -17,17 +18,19 @@ public class ArtemisStompClient {
         case subscribed, pending
     }
 
-    private var stompClient: SwiftStomp?
-    private var topics: [String: SubscribeStatus] = [:]
-    private var continuations: [String: AsyncStream<Any?>.Continuation] = [:]
+    private struct State {
+        var client: SwiftStomp?
+        var topics: [String: SubscribeStatus] = [:]
+        var continuations: [String: AsyncStream<Any?>.Continuation] = [:]
+    }
 
-    private let queue = DispatchQueue(label: "thread-safe-socket")
+    /// The socket calls its delegate from its own threads and the app subscribes from the main actor, so every read and write goes through this lock.
+    /// The lock is not reentrant: never call into `SwiftStomp` or release a continuation (its termination handler calls `unsubscribe`) while holding it.
+    private let state = Mutex(State())
 
     public static let shared = ArtemisStompClient()
 
-    private init() {
-        stompClient = nil
-    }
+    private init() {}
 
     static func webSocketURL(for baseURL: URL) -> URL? {
         guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false),
@@ -63,15 +66,16 @@ public class ArtemisStompClient {
             "protocols": "['v12.stomp']"
         ]
 
-        stompClient = SwiftStomp(host: stompUrl, headers: headers)
-        stompClient?.delegate = self
-        stompClient?.enableAutoPing()
-        stompClient?.autoReconnect = true
-        stompClient?.connect()
+        let client = SwiftStomp(host: stompUrl, headers: headers)
+        client.delegate = self
+        client.enableAutoPing()
+        client.autoReconnect = true
+        state.withLock { $0.client = client }
+        client.connect()
     }
 
     public func subscribe(to topic: String) -> AsyncStream<Any?> {
-        if stompClient == nil {
+        if state.withLock({ $0.client }) == nil {
             setup()
         }
 
@@ -88,37 +92,35 @@ public class ArtemisStompClient {
 
     public func unsubscribe(from topic: String) {
         log.debug("Stomp Unsubscribe: \(topic)")
-        stompClient?.unsubscribe(from: topic)
-        queue.async { [weak self] in
-            self?.continuations.removeValue(forKey: topic)
-            self?.topics.removeValue(forKey: topic)
-            if self?.topics.isEmpty ?? false {
-                self?.stompClient?.disconnect()
-            }
+        state.withLock({ $0.client })?.unsubscribe(from: topic)
+        let (removed, clientToDisconnect) = state.withLock { current -> (AsyncStream<Any?>.Continuation?, SwiftStomp?) in
+            let removed = current.continuations.removeValue(forKey: topic)
+            current.topics.removeValue(forKey: topic)
+            return (removed, current.topics.isEmpty ? current.client : nil)
         }
+        withExtendedLifetime(removed) {}
+        clientToDisconnect?.disconnect()
     }
 
     public func didSubscribeTopic(_ topic: String) -> Bool {
-        topics.keys.contains(topic)
+        state.withLock { $0.topics.keys.contains(topic) }
     }
 
     private func setTopic(_ topic: String, status: SubscribeStatus) {
-        queue.async { [weak self] in
-            self?.topics[topic] = status
-        }
+        state.withLock { $0.topics[topic] = status }
     }
 
     private func setContinuation(_ topic: String, continuation: AsyncStream<Any?>.Continuation) {
-        queue.async { [weak self] in
-            self?.continuations[topic] = continuation
-        }
+        let replaced = state.withLock { $0.continuations.updateValue(continuation, forKey: topic) }
+        withExtendedLifetime(replaced) {}
     }
 }
 
 extension ArtemisStompClient: SwiftStompDelegate {
     private func subscribeWithoutStream(to topic: String) {
-        if stompClient?.connectionStatus == .fullyConnected {
-            stompClient?.subscribe(to: topic)
+        let client = state.withLock { $0.client }
+        if client?.connectionStatus == .fullyConnected {
+            client?.subscribe(to: topic)
             log.debug("Stomp Subscribe: \(topic)")
             setTopic(topic, status: .subscribed)
         } else {
@@ -129,27 +131,24 @@ extension ArtemisStompClient: SwiftStompDelegate {
 
     public func onConnect(swiftStomp: SwiftStomp, connectType: StompConnectType) {
         log.debug("Stomp: Connect")
-        queue.async { [weak self] in
-            let topicKeys = self?.topics.keys
-            topicKeys?.forEach { topic in
-                self?.subscribeWithoutStream(to: topic)
-            }
-        }
+        let topicKeys = state.withLock { Array($0.topics.keys) }
+        topicKeys.forEach { subscribeWithoutStream(to: $0) }
     }
 
     public func onDisconnect(swiftStomp: SwiftStomp, disconnectType: StompDisconnectType) {
         log.debug("Stomp: Disconnect")
-        stompClient = nil
-        queue.async { [weak self] in
-            if self?.topics.isEmpty == false {
-                self?.setup()
-            }
+        let hasTopics = state.withLock { current -> Bool in
+            current.client = nil
+            return !current.topics.isEmpty
+        }
+        if hasTopics {
+            setup()
         }
     }
 
     public func onMessageReceived(swiftStomp: SwiftStomp, message: Any?, messageId: String, destination: String, headers: [String: String]) {
         log.debug("Stomp: MessageReceived")
-        let continuation = continuations[destination]
+        let continuation = state.withLock { $0.continuations[destination] }
 
         if headers["X-Compressed"] == "true" {
             if let message = message as? String,
@@ -173,10 +172,10 @@ extension ArtemisStompClient: SwiftStompDelegate {
 
     public func onSocketEvent(eventName: String, description: String) {
         log.debug("Event Name: \(eventName), Description: \(description)")
-        if eventName == "cancelled",
-           !topics.isEmpty,
-           !(stompClient?.isConnected ?? false) {
-            stompClient?.connect()
+        guard eventName == "cancelled" else { return }
+        let client = state.withLock { $0.topics.isEmpty ? nil : $0.client }
+        if let client, !client.isConnected {
+            client.connect()
         }
     }
 }
