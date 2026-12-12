@@ -14,4 +14,21 @@ public struct NewCpcPlagiarismCaseNotification: CourseBaseNotification {
     public var exerciseTitle: String?
     public var exerciseType: String?
     public var postMarkdownContent: String?
+    public var examId: Int?
+}
+
+extension NewCpcPlagiarismCaseNotification: DisplayableNotification {
+    public var title: String {
+        R.string.localizable.newCpcPlagiarismCaseTitle()
+    }
+
+    public var body: String? {
+        R.string.localizable.newCpcPlagiarismCaseBody(exerciseType ?? "", exerciseTitle ?? "")
+    }
+}
+
+extension NewCpcPlagiarismCaseNotification: NavigatableNotification {
+    public var relativePath: String? {
+        exerciseOrCoursePath(courseId: courseId, exerciseId: exerciseId, examId: examId)
+    }
 }

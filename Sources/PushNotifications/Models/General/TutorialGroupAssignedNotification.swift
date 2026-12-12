@@ -24,3 +24,9 @@ extension TutorialGroupAssignedNotification: DisplayableNotification {
         R.string.localizable.artemisAppSingleUserNotificationTextTutorialGroupAssigned(groupTitle ?? "", moderatorName ?? "")
     }
 }
+
+extension TutorialGroupAssignedNotification: NavigatableNotification {
+    public var relativePath: String? {
+        coursePath(courseId: courseId)
+    }
+}

@@ -24,3 +24,9 @@ extension RegisteredToTutorialGroupNotification: DisplayableNotification {
         R.string.localizable.artemisAppSingleUserNotificationTextTutorialGroupRegistrationStudent(groupTitle ?? "", moderatorName ?? "user")
     }
 }
+
+extension RegisteredToTutorialGroupNotification: NavigatableNotification {
+    public var relativePath: String? {
+        coursePath(courseId: courseId)
+    }
+}
