@@ -82,7 +82,9 @@ final class ArtemisMarkdownTests: XCTestCase {
 
     func testCourseReferencesRender() {
         var rendered = "[quiz]Q(/courses/1/exercises/3)[/quiz] [lecture]L(/courses/1/lectures/2)[/lecture] [faq]F(/courses/1/faq?faqId=5)[/faq]"
-        RegexReplacementVisitors.visitAll(input: &rendered)
+        RegexReplacementVisitors.$baseURLOverride.withValue(URL(string: "https://artemis.example.org")) {
+            RegexReplacementVisitors.visitAll(input: &rendered)
+        }
         XCTAssertEqual(rendered, "![Quiz](local://fa-check-double) [Q](mention://exercise/3) "
             + "![Lecture](local://fa-chalkboard-user) [L](mention://lecture/2) "
             + "![FAQ](local://fa-question) [F](mention://faq/faqId=5)")
@@ -90,7 +92,9 @@ final class ArtemisMarkdownTests: XCTestCase {
 
     func testExerciseReferenceAfterMarkdownLinkRenders() {
         var rendered = "See [docs](https://example.org) and [programming]Sorting(/courses/1/exercises/2)[/programming]"
-        RegexReplacementVisitors.visitAll(input: &rendered)
+        RegexReplacementVisitors.$baseURLOverride.withValue(URL(string: "https://artemis.example.org")) {
+            RegexReplacementVisitors.visitAll(input: &rendered)
+        }
         XCTAssertEqual(rendered, "See [docs](https://example.org) and ![Programming](local://fa-keyboard) [Sorting](mention://exercise/2)")
     }
 

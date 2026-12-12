@@ -40,6 +40,13 @@ struct RegexReplacementVisitor<Output> {
 
 enum RegexReplacementVisitors {
 
+    /// Replaces the institution of the signed-in user, so that tests do not depend on the keychain.
+    @TaskLocal static var baseURLOverride: URL?
+
+    private static var institutionBaseURL: URL? {
+        baseURLOverride ?? UserSessionFactory.shared.institution?.baseURL
+    }
+
     // (?<ATTACHMENT>\[attachment].*?\[\/attachment])
     static let attachments = RegexReplacementVisitor(
         regex: #/\[attachment\](?<name>.*?)\((?<path>lecture/\d+/.*?)\)\[/attachment\]/#,
@@ -75,7 +82,7 @@ enum RegexReplacementVisitors {
     ) { match in
         guard match.start == match.stop,
               let exercise = Exercise.allCases.first(where: { $0.rawValue == match.start }),
-              let baseURL = UserSessionFactory.shared.institution?.baseURL,
+              let baseURL = RegexReplacementVisitors.institutionBaseURL,
               let url = URL(string: String(match.path), relativeTo: baseURL) else {
             return String(match.0)
         }
@@ -94,7 +101,7 @@ enum RegexReplacementVisitors {
         regex: #/\[lecture\](?<name>.*?)\((?<path>/courses/\d+/lectures/\d+)\)\[/lecture\]/#,
         delimiters: [.tag("lecture")]
     ) { match in
-        guard let baseURL = UserSessionFactory.shared.institution?.baseURL,
+        guard let baseURL = RegexReplacementVisitors.institutionBaseURL,
               let url = URL(string: String(match.path), relativeTo: baseURL) else {
             return String(match.0)
         }
@@ -119,7 +126,7 @@ enum RegexReplacementVisitors {
         regex: #/\[faq\](?<name>.*?)\((?<path>/courses/\d+/faq\?faqId=\d+)\)\[/faq\]/#,
         delimiters: [.tag("faq")]
     ) { match in
-        guard let baseURL = UserSessionFactory.shared.institution?.baseURL,
+        guard let baseURL = RegexReplacementVisitors.institutionBaseURL,
               let url = URL(string: String(match.path), relativeTo: baseURL) else {
             return String(match.0)
         }
