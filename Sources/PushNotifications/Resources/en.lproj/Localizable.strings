@@ -81,6 +81,10 @@
 
 "artemisApp.groupNotification.title.exerciseUpdated" = "Exercise updated";
 "artemisApp.groupNotification.title.programmingTestCasesChanged" = "Test cases for programming exercise changed";
+"plagiarismCaseVerdictTitle" = "Verdict for your plagiarism case";
+"newPlagiarismCaseTitle" = "New plagiarism case";
+"newCpcPlagiarismCaseTitle" = "New similarity";
+"programmingBuildRunUpdateTitle" = "Build update";
 
 "artemisApp.singleUserNotification.title.tutorialGroupRegistrationStudent" = "You have been registered to a tutorial group";
 "artemisApp.singleUserNotification.title.tutorialGroupDeregistrationStudent" = "You have been deregistered from a tutorial group";
@@ -114,6 +118,11 @@
 "attatchmentChangedBody" = "The attachment %1$@ was updated.";
 "submissionAssessedBody" = "Your submission for the %1$@ exercise %2$@ was assessed.";
 "exerciseUpdatedBody" = "The exercise %1$@ was updated.";
+"plagiarismCaseVerdictBody" = "Your plagiarism case concerning the %1$@ exercise \"%2$@\" has a verdict.";
+"newPlagiarismCaseBody" = "New plagiarism case concerning the %1$@ exercise \"%2$@\".";
+"newCpcPlagiarismCaseBody" = "New similarity concerning the %1$@ exercise \"%2$@\".";
+"programmingBuildRunUpdateBody" = "There is a new update in a build in %1$@.";
+"duplicateTestCaseBody" = "There is a duplicate test in %1$@.";
 "manualFeedbackRequestBody" = "The programming exercise %1$@ has a new manual feedback request. Please assess the feedback before the deadline.";
 
 "artemisApp.singleUserNotification.text.tutorialGroupRegistrationStudent" = "You have been registered to the tutorial group %1$@ by %2$@.";

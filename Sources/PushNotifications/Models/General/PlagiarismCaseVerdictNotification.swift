@@ -14,4 +14,21 @@ public struct PlagiarismCaseVerdictNotification: CourseBaseNotification {
     public var exerciseTitle: String?
     public var exerciseType: String?
     public var verdict: String?
+    public var examId: Int?
+}
+
+extension PlagiarismCaseVerdictNotification: DisplayableNotification {
+    public var title: String {
+        R.string.localizable.plagiarismCaseVerdictTitle()
+    }
+
+    public var body: String? {
+        R.string.localizable.plagiarismCaseVerdictBody(exerciseType ?? "", exerciseTitle ?? "")
+    }
+}
+
+extension PlagiarismCaseVerdictNotification: NavigatableNotification {
+    public var relativePath: String? {
+        exerciseOrCoursePath(courseId: courseId, exerciseId: exerciseId, examId: examId)
+    }
 }

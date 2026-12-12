@@ -24,3 +24,9 @@ extension TutorialGroupDeletedNotification: DisplayableNotification {
         R.string.localizable.artemisAppTutorialGroupNotificationTextTutorialGroupDeleted(groupTitle ?? "")
     }
 }
+
+extension TutorialGroupDeletedNotification: NavigatableNotification {
+    public var relativePath: String? {
+        coursePath(courseId: courseId)
+    }
+}

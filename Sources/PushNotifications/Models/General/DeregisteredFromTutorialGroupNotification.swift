@@ -25,3 +25,9 @@ extension DeregisteredFromTutorialGroupNotification: DisplayableNotification {
         R.string.localizable.artemisAppSingleUserNotificationTextTutorialGroupDeregistrationStudent(groupTitle ?? "", moderatorName ?? "user")
     }
 }
+
+extension DeregisteredFromTutorialGroupNotification: NavigatableNotification {
+    public var relativePath: String? {
+        coursePath(courseId: courseId)
+    }
+}
