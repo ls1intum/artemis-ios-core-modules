@@ -61,7 +61,7 @@ public struct AiExperienceSettingsView: View {
                         .font(.footnote)
                     }
                     if let timestamp = viewModel.selectionTimestamp {
-                        Text(R.string.localizable.aiLastChangedLabel()) + Text(" ") + Text(timestamp, style: .date)
+                        Text("\(R.string.localizable.aiLastChangedLabel()) \(Text(timestamp, style: .date))")
                     }
                 }
             }

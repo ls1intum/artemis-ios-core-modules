@@ -10,7 +10,7 @@ public struct LoginView: View {
     }
 
     @Environment(\.authorizationController) var authorizationController
-    @StateObject private var viewModel = LoginViewModel()
+    @State private var viewModel = LoginViewModel()
 
     @State private var isSAML2Presented = false
     @State private var isInstitutionSelectionPresented = false
@@ -67,7 +67,7 @@ public struct LoginView: View {
                                     // note: this case is only possible if university artemis instance does not have /login-options ednpoint yet
                                     // otherwise options.loginMethod would be .saml2
                                     // so this case is used only for availability of old instances
-                                    if let saml2 = viewModel.saml2, #available(iOS 26.0, *) {
+                                    if let saml2 = viewModel.saml2 {
                                         orSplitter
 
                                         Button(saml2.buttonLabel) {
@@ -145,16 +145,6 @@ public struct LoginView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .toolbar {
-            if #unavailable(iOS 26) {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button(R.string.localizable.done()) {
-                        focusedField = nil
-                    }
-                }
-            }
-        }
         .loadingIndicator(isLoading: $viewModel.isLoading)
         .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
         .alert(isPresented: $viewModel.loginExpired) {
@@ -170,9 +160,7 @@ public struct LoginView: View {
         }
         // open sheet if ssoType is not nil
         .sheet(isPresented: $isSAML2Presented) {
-            if #available(iOS 26.0, *) {
-                SAML2LoginView()
-            }
+            SAML2LoginView()
         }
         .task {
             await viewModel.getProfileInfo()
