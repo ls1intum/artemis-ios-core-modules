@@ -20,9 +20,7 @@ public struct ArtemisHintBox: View {
 
     public var body: some View {
         Group {
-            Text(hintType.icon)
-            +
-            Text(" " + text)
+            Text("\(hintType.icon) \(text)")
                 .font(.body)
         }
         .foregroundColor(hintType.textColor)

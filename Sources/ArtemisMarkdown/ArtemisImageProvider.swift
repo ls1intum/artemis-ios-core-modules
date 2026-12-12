@@ -20,18 +20,11 @@ struct ArtemisImageProvider: ImageProvider {
         if url?.absoluteString.contains("local://") == true {
             Self.assetProvider.makeImage(url: url)
         } else {
-            if #available(iOS 18.0, *) {
-                ImagePreview(url: url)
-            } else {
-                ArtemisAsyncImage(imageURL: url) {}
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: 400, alignment: .leading)
-            }
+            ImagePreview(url: url)
         }
     }
 }
 
-@available(iOS 18.0, *)
 private struct ImagePreview: View {
     @Namespace private var namespace
     @Environment(\.imagePreviewsEnabled) private var enabled
