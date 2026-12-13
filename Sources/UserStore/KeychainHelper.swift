@@ -7,10 +7,11 @@
 
 import Foundation
 
-final class KeychainHelper {
+class KeychainHelper {
 
-    static let shared = KeychainHelper()
-    private init() {}
+    /// Replaceable because package tests have no keychain access.
+    nonisolated(unsafe) static var shared = KeychainHelper()
+    init() {}
 
     func save(_ data: Data, service: String, account: String) {
 

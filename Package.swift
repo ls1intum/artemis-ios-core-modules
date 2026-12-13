@@ -212,7 +212,7 @@ let package = Package(
         ),
         .testTarget(
             name: "APIClientTests",
-            dependencies: ["APIClient"]),
+            dependencies: ["APIClient", "UserStore"]),
         .testTarget(
             name: "ArtemisMarkdownTests",
             dependencies: ["ArtemisMarkdown"]),
@@ -224,7 +224,10 @@ let package = Package(
             dependencies: ["Login"]),
         .testTarget(
             name: "PushNotificationsTests",
-            dependencies: ["PushNotifications"])
+            dependencies: ["PushNotifications"]),
+        .testTarget(
+            name: "UserStoreTests",
+            dependencies: ["UserStore"])
     ],
     swiftLanguageModes: [.v5]
 )
