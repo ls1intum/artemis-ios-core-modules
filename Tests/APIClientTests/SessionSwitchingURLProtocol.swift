@@ -7,6 +7,7 @@ final class SessionSwitchingURLProtocol: URLProtocol {
     struct Stub {
         var statusCode: Int
         var body: Data
+        var headers: [String: String]?
         var beforeResponse: () -> Void = {}
     }
 
@@ -47,7 +48,7 @@ final class SessionSwitchingURLProtocol: URLProtocol {
             return state.stub
         }
         guard let stub, let url = request.url,
-              let response = HTTPURLResponse(url: url, statusCode: stub.statusCode, httpVersion: nil, headerFields: nil) else {
+              let response = HTTPURLResponse(url: url, statusCode: stub.statusCode, httpVersion: nil, headerFields: stub.headers) else {
             client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
             return
         }

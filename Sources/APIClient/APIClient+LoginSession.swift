@@ -29,7 +29,8 @@ extension APIClient {
     }
 
     /// The `Cookie` header of a request to `url` for `loginSession`, or `nil` if that session has ended. A request of
-    /// no session gets the stored cookies; one of a session gets the session's token as its `jwt` cookie.
+    /// no session gets the stored cookies; one of a session gets the session's token as its `jwt` cookie, but only
+    /// if it goes to the server of the session.
     static func cookieHeader(for url: URL, loginSession: RequiredLoginSession?) -> String? {
         let storage = HTTPCookieStorage.shared
         let header = { (cookies: [HTTPCookie]) in cookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; ") }
@@ -39,6 +40,10 @@ extension APIClient {
         let userSession = UserSessionFactory.shared
         return userSession.performIfCurrent(loginSession.sessionID) {
             let cookies = storage.cookies(for: url) ?? []
+            let server = userSession.institution?.baseURL
+            guard url.scheme == server?.scheme, url.host() == server?.host(), url.port == server?.port else {
+                return header(cookies.filter { $0.name != "jwt" })
+            }
             let token = userSession.getToken() ?? cookies.first { $0.name == "jwt" }?.value
             let jwt = token.flatMap { HTTPCookie(properties: [.name: "jwt", .value: $0, .domain: url.host() ?? "", .path: "/"]) }
             return header(cookies.filter { $0.name != "jwt" } + [jwt].compactMap { $0 })
@@ -84,14 +89,16 @@ struct LoginSessionMiddleware: ClientMiddleware {
                    baseURL: URL,
                    operationID: String,
                    next: (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?)) async throws -> (HTTPResponse, HTTPBody?) {
-        guard let cookies = APIClient.cookieHeader(for: baseURL, loginSession: loginSession) else {
+        // The URL the transport sends to, so that cookies scoped to a path below the base URL apply.
+        let url = URL(string: baseURL.absoluteString + (request.path ?? "")) ?? baseURL
+        guard let cookies = APIClient.cookieHeader(for: url, loginSession: loginSession) else {
             throw APIClientError.sessionEnded
         }
         var request = request
         request.headerFields[.cookie] = cookies.isEmpty ? nil : cookies
         let (response, responseBody) = try await next(request, body, baseURL)
         let cookiesOfResponse = response.headerFields[values: .setCookie].flatMap {
-            HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": $0], for: baseURL)
+            HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": $0], for: url)
         }
         APIClient.store(cookiesOfResponse, for: loginSession)
         return (response, responseBody)

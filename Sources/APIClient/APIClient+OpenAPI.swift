@@ -46,6 +46,10 @@ extension APIClient {
             let res = try await operation(generated(for: loginSession))
             return .done(response: res)
         } catch {
+            // The runtime wraps an error of a middleware, such as a request of an ended login session.
+            if let apiClientError = (error as? ClientError)?.underlyingError as? APIClientError {
+                return DataState(error: apiClientError)
+            }
             let string = String(describing: error)
 
             // Retry if unauthorized, same behavior as in APIClient.swift
