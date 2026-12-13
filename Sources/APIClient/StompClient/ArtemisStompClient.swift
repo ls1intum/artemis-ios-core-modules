@@ -79,16 +79,14 @@ public class ArtemisStompClient {
             setup()
         }
 
-        let key = state.withLock { $0.subscriptions.add(topic: topic) }
-
-        return AsyncStream { continuation in
-            continuation.onTermination = { [weak self] _ in
-                self?.unsubscribe(key)
-            }
-
-            state.withLock { $0.subscriptions.setContinuation(continuation, for: key) }
-            subscribeIfConnected(key)
+        // The stream is registered together with the subscriber, so that no message for it can arrive before there is a stream to receive it.
+        let (stream, continuation) = AsyncStream.makeStream(of: Any?.self)
+        let key = state.withLock { $0.subscriptions.add(topic: topic, continuation: continuation) }
+        continuation.onTermination = { [weak self] _ in
+            self?.unsubscribe(key)
         }
+        subscribeIfConnected(key)
+        return stream
     }
 
     /// Ends every subscription to the topic.

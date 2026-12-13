@@ -37,15 +37,11 @@ struct StompSubscriptions {
         subscriptions.values.contains { $0.topic == topic }
     }
 
-    /// Adds a subscriber of the topic and returns the key that identifies it.
-    mutating func add(topic: String) -> Int {
+    /// Adds a subscriber of the topic with the stream that receives its messages, and returns the key that identifies it.
+    mutating func add(topic: String, continuation: AsyncStream<Any?>.Continuation? = nil) -> Int {
         lastSubscriptionKey += 1
-        subscriptions[lastSubscriptionKey] = Subscription(topic: topic)
+        subscriptions[lastSubscriptionKey] = Subscription(topic: topic, continuation: continuation)
         return lastSubscriptionKey
-    }
-
-    mutating func setContinuation(_ continuation: AsyncStream<Any?>.Continuation, for key: Int) {
-        subscriptions[key]?.continuation = continuation
     }
 
     /// The frame that subscribes the subscriber on the current connection, or nil if it was already sent on it or the subscriber is gone.

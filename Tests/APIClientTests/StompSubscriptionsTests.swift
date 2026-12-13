@@ -75,12 +75,10 @@ final class StompSubscriptionsTests: XCTestCase {
 
     func testAMessageReachesOnlyTheSubscriptionItWasSentFor() async throws {
         var subscriptions = StompSubscriptions()
-        let first = subscriptions.add(topic: topic)
-        let second = subscriptions.add(topic: topic)
         let (firstStream, firstContinuation) = AsyncStream<Any?>.makeStream()
         let (secondStream, secondContinuation) = AsyncStream<Any?>.makeStream()
-        subscriptions.setContinuation(firstContinuation, for: first)
-        subscriptions.setContinuation(secondContinuation, for: second)
+        let first = subscriptions.add(topic: topic, continuation: firstContinuation)
+        let second = subscriptions.add(topic: topic, continuation: secondContinuation)
         let firstFrame = try XCTUnwrap(subscriptions.subscribeFrame(for: first))
         let secondFrame = try XCTUnwrap(subscriptions.subscribeFrame(for: second))
 
@@ -97,9 +95,8 @@ final class StompSubscriptionsTests: XCTestCase {
 
     func testAMessageForAReplacedIdIsNotDeliveredTwice() throws {
         var subscriptions = StompSubscriptions()
-        let key = subscriptions.add(topic: topic)
         let (_, continuation) = AsyncStream<Any?>.makeStream()
-        subscriptions.setContinuation(continuation, for: key)
+        let key = subscriptions.add(topic: topic, continuation: continuation)
         let early = try XCTUnwrap(subscriptions.subscribeFrame(for: key))
         let current = try XCTUnwrap(subscriptions.subscribeFramesForNewSession().first)
 
@@ -109,11 +106,8 @@ final class StompSubscriptionsTests: XCTestCase {
 
     func testAMessageWithoutSubscriptionHeaderReachesEverySubscriberOfTheDestination() {
         var subscriptions = StompSubscriptions()
-        let first = subscriptions.add(topic: topic)
-        let second = subscriptions.add(topic: topic)
-        let other = subscriptions.add(topic: "/topic/other")
-        for key in [first, second, other] {
-            subscriptions.setContinuation(AsyncStream<Any?>.makeStream().continuation, for: key)
+        for subscribedTopic in [topic, topic, "/topic/other"] {
+            _ = subscriptions.add(topic: subscribedTopic, continuation: AsyncStream<Any?>.makeStream().continuation)
         }
 
         XCTAssertEqual(subscriptions.continuations(forMessageTo: topic, subscriptionId: nil).count, 2)
