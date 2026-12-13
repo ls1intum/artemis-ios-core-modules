@@ -30,8 +30,7 @@ final class StaleSessionResponseTests: XCTestCase {
         originalOpenAPISession = APIClient.openAPISession
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [SessionSwitchingURLProtocol.self]
-        configuration.httpCookieStorage = nil
-        APIClient.openAPISession = URLSession(configuration: configuration)
+        APIClient.openAPISession = APIClient.makeOpenAPISession(configuration: configuration)
         UserDefaults.standard.removeObject(forKey: UserSession.cachedAccountKey)
         UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
         UserSessionFactory.shared.setTokenExpired(expired: false)

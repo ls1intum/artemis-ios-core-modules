@@ -85,12 +85,17 @@ extension APIClient {
 
     /// The session of the generated client. It handles no cookies itself, `LoginSessionMiddleware` does.
     /// Replaceable so that tests can answer its requests.
-    nonisolated(unsafe) static var openAPISession: URLSession = {
-        let configuration = URLSessionConfiguration.default
+    nonisolated(unsafe) static var openAPISession = makeOpenAPISession(configuration: .default)
+
+    /// A session for the generated client. It does not follow a redirect to another origin, because the middleware
+    /// only sees the URL it sent to, and would take cookies of the other origin as cookies of the server.
+    static func makeOpenAPISession(configuration: URLSessionConfiguration) -> URLSession {
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
-        return URLSession(configuration: configuration, delegate: CrossOriginRedirectCookieRemover(), delegateQueue: nil)
-    }()
+        return URLSession(configuration: configuration,
+                          delegate: CrossOriginRedirectCookieRemover(followsCrossOriginRedirects: false),
+                          delegateQueue: nil)
+    }
 }
 
 /// Checks right before every request of the generated client, retries included, that its login session is current,
@@ -120,14 +125,23 @@ struct LoginSessionMiddleware: ClientMiddleware {
 }
 
 /// Removes the `Cookie` header that `APIClient` added to a request when a redirect leads to another origin, so that
-/// the credentials of a login session only go to the server they were added for.
+/// the credentials of a login session only go to the server they were added for, or does not follow such a redirect.
 final class CrossOriginRedirectCookieRemover: NSObject, URLSessionTaskDelegate {
+    private let followsCrossOriginRedirects: Bool
+
+    init(followsCrossOriginRedirects: Bool = true) {
+        self.followsCrossOriginRedirects = followsCrossOriginRedirects
+    }
+
     func urlSession(_ session: URLSession,
                     task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest) async -> URLRequest? {
         guard let from = task.originalRequest?.url, let to = request.url,
               APIClient.origin(of: from) != nil, APIClient.origin(of: from) == APIClient.origin(of: to) else {
+            guard followsCrossOriginRedirects else {
+                return nil
+            }
             var request = request
             request.setValue(nil, forHTTPHeaderField: "Cookie")
             return request

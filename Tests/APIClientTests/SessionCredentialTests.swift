@@ -38,8 +38,7 @@ final class SessionCredentialTests: XCTestCase {
         originalOpenAPISession = APIClient.openAPISession
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [SessionSwitchingURLProtocol.self]
-        configuration.httpCookieStorage = nil
-        APIClient.openAPISession = URLSession(configuration: configuration)
+        APIClient.openAPISession = APIClient.makeOpenAPISession(configuration: configuration)
         UserDefaults.standard.removeObject(forKey: UserSession.cachedAccountKey)
         UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
         UserSessionFactory.shared.setTokenExpired(expired: false)
@@ -182,5 +181,19 @@ final class SessionCredentialTests: XCTestCase {
         }
 
         XCTAssertEqual(SessionSwitchingURLProtocol.cookieHeaders, ["jwt=token-a", nil])
+    }
+
+    func testOpenAPICallDoesNotTakeCookiesOfAnotherServerAsThoseOfItsServer() async throws {
+        let foreignURL = try XCTUnwrap(URL(string: "https://other-server.example/landing"))
+        SessionSwitchingURLProtocol.install(.init(statusCode: 200, body: Data(), headers: ["Set-Cookie": "jwt=foreign; Path=/"], redirect: foreignURL))
+        _ = try logIn()
+        UserSessionFactory.shared.saveToken("token-a")
+
+        _ = await APIClient().call { client in
+            try await client.getCalendarEventSubscriptionToken().ok
+        }
+
+        XCTAssertEqual(UserSessionFactory.shared.getToken(), "token-a")
+        XCTAssertEqual(SessionSwitchingURLProtocol.cookieHeaders, ["jwt=token-a"], "The redirect to another server must not be followed")
     }
 }

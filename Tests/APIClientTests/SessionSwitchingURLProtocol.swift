@@ -59,6 +59,9 @@ final class SessionSwitchingURLProtocol: URLProtocol {
             redirected.url = redirect
             let redirectResponse = HTTPURLResponse(url: url, statusCode: 302, httpVersion: nil, headerFields: ["Location": redirect.absoluteString])
             client?.urlProtocol(self, wasRedirectedTo: redirected, redirectResponse: redirectResponse ?? response)
+            // Ends the load if the redirect is not followed.
+            client?.urlProtocol(self, didReceive: redirectResponse ?? response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocolDidFinishLoading(self)
             return
         }
         stub.beforeResponse()
