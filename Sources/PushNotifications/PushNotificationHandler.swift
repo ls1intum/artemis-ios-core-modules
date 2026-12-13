@@ -9,35 +9,36 @@
 import Foundation
 import Common
 import UserNotifications
+import UserStore
 
 public class PushNotificationHandler {
 
     public static func extractNotification(from payload: String, iv: String) async -> UNMutableNotificationContent? {
         log.verbose("Notification received with payload: \(payload)")
 
-        guard let notification = PushNotificationCipher.decrypt(payload: payload, iv: iv) else {
+        guard let decrypted = PushNotificationCipher.decrypt(payload: payload, iv: iv) else {
             log.verbose("Notification could not be decrypted.")
             return nil
         }
 
-        return await prepareNotification(notification)
+        return await prepareNotification(decrypted.notification, sessionID: decrypted.sessionID)
     }
 
     public static func handle(payload: String, iv: String) {
         log.verbose("Notification received with payload: \(payload)")
 
-        guard let notification = PushNotificationCipher.decrypt(payload: payload, iv: iv) else {
+        guard let decrypted = PushNotificationCipher.decrypt(payload: payload, iv: iv) else {
             log.verbose("Notification could not be decrypted.")
             return
         }
 
-        dispatchNotification(notification)
+        dispatchNotification(decrypted.notification, sessionID: decrypted.sessionID)
 
         // post local notification
         NotificationCenter.default.post(name: Notification.Name("receivedNewNotification"), object: nil)
     }
 
-    private static func dispatchNotification(_ notification: PushNotification) {
+    private static func dispatchNotification(_ notification: PushNotification, sessionID: UUID) {
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             if settings.authorizationStatus != .authorized {
                 log.error("Notifications are not allowed")
@@ -46,7 +47,7 @@ public class PushNotificationHandler {
         }
 
         Task {
-            guard let notification = await prepareNotification(notification)  else {
+            guard let notification = await prepareNotification(notification, sessionID: sessionID)  else {
                 log.debug("NotificationType does not support displaying notifications.")
                 return
             }
@@ -61,7 +62,9 @@ public class PushNotificationHandler {
         }
     }
 
-    static func prepareNotification(_ notification: PushNotification) async -> UNMutableNotificationContent? {
+    /// Builds the content of a notification. It carries `sessionID`, the login session it belongs to, so that taps
+    /// and actions on it can be ignored once that session ended.
+    static func prepareNotification(_ notification: PushNotification, sessionID: UUID? = nil) async -> UNMutableNotificationContent? {
         guard let notificationDto = notification.courseNotificationDTO,
               let displayable = notificationDto.displayable else { return nil }
 
@@ -76,6 +79,9 @@ public class PushNotificationHandler {
 
         if let target = (displayable as? NavigatableNotification)?.relativePath {
             content.userInfo[PushNotificationUserInfoKeys.target] = target
+        }
+        if let sessionID {
+            content.userInfo[PushNotificationUserInfoKeys.sessionID] = sessionID.uuidString
         }
         if let communicationInfo = notificationDto.communicationInfo {
             content.userInfo[PushNotificationUserInfoKeys.communicationInfo] = communicationInfo.asData
@@ -130,6 +136,9 @@ public class PushNotificationHandler {
             let content = UNMutableNotificationContent()
             content.title = R.string.localizable.sessionExpiredTitle()
             content.body = R.string.localizable.sessionExpiredBody()
+            if let sessionID = UserSessionFactory.shared.sessionID {
+                content.userInfo[PushNotificationUserInfoKeys.sessionID] = sessionID.uuidString
+            }
 
             let notification = UNNotificationRequest(identifier: LocalNotificationIdentifiers.sessionExpired,
                                                      content: content,
@@ -149,6 +158,7 @@ public class PushNotificationActionIdentifiers {
 public class PushNotificationUserInfoKeys {
     static var target = "target"
     static var communicationInfo = "communicationInfo"
+    static var sessionID = "sessionID"
 }
 
 public class LocalNotificationIdentifiers {

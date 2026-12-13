@@ -263,7 +263,8 @@ public class UserSession {
                                                                                   username: username,
                                                                                   skippedNotifications: skippedNotifications,
                                                                                   apnsDeviceToken: token,
-                                                                                  notificationsEncryptionKey: encryptionKey)
+                                                                                  notificationsEncryptionKey: encryptionKey,
+                                                                                  sessionID: state.sessionID)
 
             if let index = state.notificationDeviceConfigurations.firstIndex(where: { $0.institutionIdentifier == institution && $0.username == username }) {
                 state.notificationDeviceConfigurations[index] = notificationDeviceConfiguration
@@ -291,15 +292,24 @@ public class UserSession {
     }
 
     /// Gets the currently active key for decrypting notifications.
-    /// This reads the latest keychain data because the notification extension can outlive the app, thus the key may
-    /// have changed while the UserSession is still in memory. It reads into a snapshot and leaves this session as it
-    /// is. A key is only active while a login session is stored, so the key of an ended session never decrypts.
     public func getCurrentNotificationEncryptionKey() -> Data? {
+        getCurrentNotificationDecryptionKey()?.key
+    }
+
+    /// Gets the currently active key for decrypting notifications together with the login session that stored it,
+    /// read in one go, so that a notification is attributed to the session whose key decrypted it and not to the
+    /// session this process happens to hold. This reads the latest keychain data because the notification extension
+    /// can outlive the app, thus the key may have changed while the UserSession is still in memory. It reads into a
+    /// snapshot and leaves this session as it is. A key only decrypts while the session that stored it is stored as
+    /// the current one, so the key of an ended session never decrypts.
+    public func getCurrentNotificationDecryptionKey() -> (key: Data, sessionID: UUID)? {
         transaction { _ in
             guard Self.readString(.isLoggedInKey) == "true",
                   Self.readString(.endingSessionKey) == nil else {
                 return nil
             }
+            // Until the app migrated a login of a version without login sessions, it has no stored identifier.
+            let storedSessionID = Self.readString(.sessionIDKey).flatMap(UUID.init(uuidString:)) ?? Self.legacySessionID
             let username = Self.readString(.usernameKey)
             let institution = KeychainHelper.shared.read(service: .institutionKey, account: "Artemis")
                 .map { InstitutionIdentifier(value: String(bytes: $0, encoding: .utf8)) } ?? .tum
@@ -309,7 +319,12 @@ public class UserSession {
                   let keyAsData = Data(base64Encoded: key) else {
                 return nil
             }
-            return keyAsData
+            // A key stored by a version without login sessions belongs to the login that version stored.
+            let keySessionID = config.sessionID ?? Self.legacySessionID
+            guard keySessionID == storedSessionID else {
+                return nil
+            }
+            return (keyAsData, keySessionID)
         }
     }
 
@@ -369,4 +384,6 @@ public struct NotificationDeviceConfiguration: Codable {
     public var skippedNotifications: Bool
     public var apnsDeviceToken: String?
     public var notificationsEncryptionKey: String?
+    /// The login session that stored the key, `nil` for keys stored by versions without login sessions.
+    var sessionID: UUID?
 }
