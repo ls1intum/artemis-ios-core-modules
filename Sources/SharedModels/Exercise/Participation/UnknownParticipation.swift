@@ -1,6 +1,6 @@
 import Foundation
 
-public struct UnknownParticipation: BaseParticipation {
+public struct UnknownParticipation: BaseParticipation, Sendable {
     public static var type: String {
         "unknown"
     }

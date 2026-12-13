@@ -10,6 +10,7 @@ import Common
 import os
 import SwiftUI
 
+@MainActor
 @Observable
 class PasskeySettingsViewModel: NSObject, ASAuthorizationControllerDelegate {
     private let service = PasskeyServiceFactory.shared

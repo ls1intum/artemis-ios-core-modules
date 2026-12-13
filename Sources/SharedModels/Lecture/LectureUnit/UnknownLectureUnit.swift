@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-public struct UnknownLectureUnit: BaseLectureUnit {
+public struct UnknownLectureUnit: BaseLectureUnit, Sendable {
     public static var type: String {
         "unknown"
     }

@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ProgrammingExercise: BaseExercise {
+public struct ProgrammingExercise: BaseExercise, Sendable {
     public typealias SelfType = ProgrammingExercise
 
     public static var type: String {
@@ -92,7 +92,7 @@ public extension ProgrammingExercise {
     )
 }
 
-public enum ProgrammingLanguage: String, ConstantsEnum {
+public enum ProgrammingLanguage: String, ConstantsEnum, Sendable {
     case java = "JAVA"
     case javascript = "JAVASCRIPT"
     case typescript = "TYPESCRIPT"

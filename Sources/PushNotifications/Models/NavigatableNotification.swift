@@ -5,7 +5,7 @@
 //  Created by Anian Schleyer on 05.07.25.
 //
 
-public protocol NavigatableNotification {
+public protocol NavigatableNotification: Sendable {
     var relativePath: String? { get }
 }
 

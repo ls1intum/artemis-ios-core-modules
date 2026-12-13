@@ -75,8 +75,8 @@ final class StompSubscriptionsTests: XCTestCase {
 
     func testAMessageReachesOnlyTheSubscriptionItWasSentFor() async throws {
         var subscriptions = StompSubscriptions()
-        let (firstStream, firstContinuation) = AsyncStream<Any?>.makeStream()
-        let (secondStream, secondContinuation) = AsyncStream<Any?>.makeStream()
+        let (firstStream, firstContinuation) = AsyncStream<(any Sendable)?>.makeStream()
+        let (secondStream, secondContinuation) = AsyncStream<(any Sendable)?>.makeStream()
         let first = subscriptions.add(topic: topic, continuation: firstContinuation)
         let second = subscriptions.add(topic: topic, continuation: secondContinuation)
         let firstFrame = try XCTUnwrap(subscriptions.subscribeFrame(for: first))
@@ -95,7 +95,7 @@ final class StompSubscriptionsTests: XCTestCase {
 
     func testAMessageForAReplacedIdIsNotDeliveredTwice() throws {
         var subscriptions = StompSubscriptions()
-        let (_, continuation) = AsyncStream<Any?>.makeStream()
+        let (_, continuation) = AsyncStream<(any Sendable)?>.makeStream()
         let key = subscriptions.add(topic: topic, continuation: continuation)
         let early = try XCTUnwrap(subscriptions.subscribeFrame(for: key))
         let current = try XCTUnwrap(subscriptions.subscribeFramesForNewSession().first)
@@ -107,7 +107,7 @@ final class StompSubscriptionsTests: XCTestCase {
     func testAMessageWithoutSubscriptionHeaderReachesEverySubscriberOfTheDestination() {
         var subscriptions = StompSubscriptions()
         for subscribedTopic in [topic, topic, "/topic/other"] {
-            _ = subscriptions.add(topic: subscribedTopic, continuation: AsyncStream<Any?>.makeStream().continuation)
+            _ = subscriptions.add(topic: subscribedTopic, continuation: AsyncStream<(any Sendable)?>.makeStream().continuation)
         }
 
         XCTAssertEqual(subscriptions.continuations(forMessageTo: topic, subscriptionId: nil).count, 2)

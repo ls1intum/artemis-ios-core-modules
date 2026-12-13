@@ -1,6 +1,6 @@
 import Foundation
 
-public struct UnknownExercise: BaseExercise {
+public struct UnknownExercise: BaseExercise, Sendable {
 
     public typealias SelfType = UnknownExercise
 

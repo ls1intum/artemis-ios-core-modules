@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Attachment: Codable {
+public struct Attachment: Codable, Sendable {
     public var id: Int
     public var name: String?
     public var visibleToStudents: Bool?

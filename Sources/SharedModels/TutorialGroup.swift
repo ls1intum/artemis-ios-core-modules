@@ -7,6 +7,6 @@
 
 import Foundation
 
-public struct TutorialGroup: Identifiable, Codable {
+public struct TutorialGroup: Identifiable, Codable, Sendable {
     public let id: Int64
 }

@@ -5,7 +5,7 @@
 //  Created by Anian Schleyer on 28.03.25.
 //
 
-public struct NewAnswerNotification: CourseBaseNotification {
+public struct NewAnswerNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
     public var courseIconUrl: String?

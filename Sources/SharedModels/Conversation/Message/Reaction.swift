@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct Reaction: Codable {
+public struct Reaction: Codable, Sendable {
     public var id: Int64
     public var user: ConversationUser?
     public var creationDate: Date?

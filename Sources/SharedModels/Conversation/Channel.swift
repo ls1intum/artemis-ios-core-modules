@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-public struct Channel: BaseConversation {
+public struct Channel: BaseConversation, Sendable {
     public var type: ConversationType
     public var id: Int64
     public var creationDate: Date?
@@ -46,7 +46,7 @@ public struct Channel: BaseConversation {
         return name ?? ""
     }
 
-    public var icon: AnyView? {
+    @MainActor public var icon: AnyView? {
         if isArchived ?? false {
             return AnyView(Image(systemName: "archivebox.fill").resizable())
         }
@@ -87,7 +87,7 @@ public extension Channel {
     }
 }
 
-public enum ChannelSubType: String, RawRepresentable, Codable {
+public enum ChannelSubType: String, RawRepresentable, Codable, Sendable {
     case general
     case exercise
     case lecture

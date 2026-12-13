@@ -147,8 +147,8 @@ public class PushNotificationActionIdentifiers {
 }
 
 public class PushNotificationUserInfoKeys {
-    static var target = "target"
-    static var communicationInfo = "communicationInfo"
+    static let target = "target"
+    static let communicationInfo = "communicationInfo"
 }
 
 public class LocalNotificationIdentifiers {

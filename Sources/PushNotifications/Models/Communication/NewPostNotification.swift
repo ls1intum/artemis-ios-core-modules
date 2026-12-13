@@ -5,7 +5,7 @@
 //  Created by Anian Schleyer on 23.03.25.
 //
 
-public class NewPostNotification: CourseBaseNotification {
+public struct NewPostNotification: CourseBaseNotification {
     public var courseId: Int?
     public var courseTitle: String?
     public var courseIconUrl: String?

@@ -3,7 +3,7 @@ import Foundation
 /**
  * Wrapper around network responses. Used to propagate failures correctly.
  */
-public enum NetworkResponse {
+public enum NetworkResponse: Sendable {
     case notStarted
     case loading
     case success

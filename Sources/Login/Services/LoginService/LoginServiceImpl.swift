@@ -14,7 +14,7 @@ import SharedServices
 import UserStore
 import WebKit
 
-class LoginServiceImpl: LoginService {
+final class LoginServiceImpl: LoginService {
     private let client = APIClient()
 
     struct LoginUser: APIRequest {

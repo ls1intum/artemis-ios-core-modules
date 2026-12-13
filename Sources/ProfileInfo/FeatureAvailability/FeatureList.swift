@@ -8,6 +8,7 @@
 import Common
 import Foundation
 
+@MainActor
 @Observable
 public class FeatureList {
     public static let shared = FeatureList()
