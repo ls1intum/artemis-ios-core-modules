@@ -44,7 +44,8 @@ class PushNotificationServiceImpl: PushNotificationService {
     }
 
     func unregister() async -> NetworkResponse {
-        guard let sessionID = session.sessionID else {
+        // A task already bound to a session, for example by a notification action, keeps that session.
+        guard let sessionID = UserSession.sessionOfNewRequest(in: session)?.sessionID else {
             return .failure(error: APIClientError.sessionEnded)
         }
         return await registrationQueue.run(.unregister(sessionID: sessionID)) {
@@ -98,7 +99,8 @@ class PushNotificationServiceImpl: PushNotificationService {
     }
 
     func register(deviceToken: String) async -> NetworkResponse {
-        guard let sessionID = session.sessionID else {
+        // A task already bound to a session, for example by a notification action, keeps that session.
+        guard let sessionID = UserSession.sessionOfNewRequest(in: session)?.sessionID else {
             return .failure(error: APIClientError.sessionEnded)
         }
         return await registrationQueue.run(.register(deviceToken: deviceToken, sessionID: sessionID)) {

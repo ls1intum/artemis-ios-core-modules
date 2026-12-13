@@ -181,6 +181,26 @@ final class PushNotificationServiceRegistrationTests: XCTestCase {
         assertSessionEnded(result)
     }
 
+    func testRegistrationOfWorkBoundToAnEndedSessionIsNotSent() async throws {
+        let endedSessionID = try XCTUnwrap(session.sessionID)
+        logOutAndIn()
+        let session = session!
+        let service = PushNotificationServiceImpl(session: session,
+                                                  registrationQueue: PushRegistrationQueue { session.sessionID },
+                                                  sendRegisterRequest: { _ in
+                                                      XCTFail("Work of an ended session must not register for the next one")
+                                                      return self.keyResponse
+                                                  })
+
+        let result = await UserSession.withRequiredSession(endedSessionID) {
+            await service.register(deviceToken: "token")
+        }
+
+        assertSessionEnded(result)
+        XCTAssertNil(session.getCurrentNotificationDeviceConfiguration())
+        XCTAssertNil(session.notificationSetupError)
+    }
+
     func testKeyIsWrittenOffTheMainThread() async {
         _ = await registerAcrossSessionChange(response: keyResponse) {}
 
