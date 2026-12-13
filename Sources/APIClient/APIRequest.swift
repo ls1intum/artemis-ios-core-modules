@@ -9,7 +9,7 @@ import Foundation
 import Common
 import UserStore
 
-public protocol APIRequest: Encodable {
+public protocol APIRequest: Encodable, Sendable {
     associatedtype Response: Decodable
 
     var resourceName: String { get }
@@ -24,9 +24,9 @@ public extension APIRequest {
     var body: Encodable? { nil }
 }
 
-public struct MultipartFormDataRequest {
+public struct MultipartFormDataRequest: Sendable {
     private let boundary: String = UUID().uuidString
-    private var httpBody = NSMutableData()
+    private var httpBody = Data()
     let url: URL
 
     public init(path: String) {
@@ -37,7 +37,7 @@ public struct MultipartFormDataRequest {
         self.url = url
     }
 
-    public func addTextField(named name: String, value: String) {
+    public mutating func addTextField(named name: String, value: String) {
         httpBody.append(textFormField(named: name, value: value))
     }
 
@@ -52,7 +52,7 @@ public struct MultipartFormDataRequest {
         return fieldString
     }
 
-    public func addDataField(named name: String, filename: String?, data: Data, mimeType: String) {
+    public mutating func addDataField(named name: String, filename: String?, data: Data, mimeType: String) {
         httpBody.append(dataFormField(named: name, filename: filename, data: data, mimeType: mimeType))
     }
 
@@ -78,19 +78,21 @@ public struct MultipartFormDataRequest {
         request.httpMethod = "POST"
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
 
-        httpBody.append("--\(boundary)--")
-        request.httpBody = httpBody as Data
+        // Closing the body on a copy keeps the request reusable, a retry would otherwise send the trailer twice.
+        var body = httpBody
+        body.append("--\(boundary)--")
+        request.httpBody = body
         return request
     }
 }
 
-public struct RawResponse: Decodable {
+public struct RawResponse: Decodable, Sendable {
     public let rawData: String
 }
 
 /// Response type for endpoints that return bytes, for example files, images or PDFs.
 /// Specify it as `Response` of a request to receive the body unchanged.
-public struct DataResponse: Decodable {
+public struct DataResponse: Decodable, Sendable {
     public let data: Data
 }
 
@@ -99,5 +101,11 @@ extension NSMutableData {
         if let data = string.data(using: .utf8) {
             self.append(data)
         }
+    }
+}
+
+extension Data {
+    mutating func append(_ string: String) {
+        append(Data(string.utf8))
     }
 }

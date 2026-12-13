@@ -1,4 +1,4 @@
 import Foundation
 
-public struct Team: Codable {
+public struct Team: Codable, Sendable {
 }

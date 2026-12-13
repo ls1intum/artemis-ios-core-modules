@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct FileUploadSubmission: BaseSubmission {
+public struct FileUploadSubmission: BaseSubmission, Sendable {
     public static var type: String {
         "file-upload"
     }

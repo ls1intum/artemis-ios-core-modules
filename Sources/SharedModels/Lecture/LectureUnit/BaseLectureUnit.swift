@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-public protocol BaseLectureUnit: Codable {
+public protocol BaseLectureUnit: Codable, Sendable {
 
     static var type: String { get }
 
@@ -24,7 +24,7 @@ public protocol BaseLectureUnit: Codable {
     var image: Image { get }
 }
 
-public enum LectureUnit: Codable {
+public enum LectureUnit: Codable, Sendable {
     fileprivate enum Keys: String, CodingKey {
         case type
     }

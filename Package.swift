@@ -226,5 +226,5 @@ let package = Package(
             name: "PushNotificationsTests",
             dependencies: ["PushNotifications"])
     ],
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v6]
 )

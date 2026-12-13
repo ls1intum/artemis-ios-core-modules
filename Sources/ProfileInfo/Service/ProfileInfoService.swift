@@ -8,7 +8,7 @@
 import Foundation
 import Common
 
-public protocol ProfileInfoService {
+public protocol ProfileInfoService: Sendable {
     /**
      * Perform a getProfileInfo request to the server. ProfileInfo contains all information on the currentty deployed Artemis version.
      */

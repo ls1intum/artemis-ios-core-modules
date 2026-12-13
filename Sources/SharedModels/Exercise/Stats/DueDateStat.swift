@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct DueDateStat: Codable, Hashable {
+public struct DueDateStat: Codable, Hashable, Sendable {
     public let inTime: Int
     public let late: Int
 }

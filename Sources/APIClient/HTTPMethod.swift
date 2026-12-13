@@ -7,7 +7,7 @@
 
 import Foundation
 
-public enum HTTPMethod: String, CustomStringConvertible {
+public enum HTTPMethod: String, CustomStringConvertible, Sendable {
     case connect
     case delete
     case get

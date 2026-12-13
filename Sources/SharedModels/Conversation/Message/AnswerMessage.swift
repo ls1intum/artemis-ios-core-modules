@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct AnswerMessage: BaseMessage {
+public struct AnswerMessage: BaseMessage, Sendable {
     public var id: Int64
     public var author: ConversationUser?
     public var creationDate: Date?

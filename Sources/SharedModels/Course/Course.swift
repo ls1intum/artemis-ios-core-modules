@@ -7,7 +7,7 @@ import SwiftUI
 /**
  * Representation of a single course.
  */
-public struct Course: Codable, Identifiable {
+public struct Course: Codable, Identifiable, Sendable {
     public var id: Int
     public var title: String? = ""
     public var description: String? = ""
@@ -120,7 +120,7 @@ extension Course: Hashable {
     }
 }
 
-public enum CourseInformationSharingConfiguration: String, ConstantsEnum {
+public enum CourseInformationSharingConfiguration: String, ConstantsEnum, Sendable {
     /**
      * Both Communication and Messaging are disabled VALUE = 0
      */

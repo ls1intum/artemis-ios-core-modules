@@ -1,6 +1,6 @@
 import Foundation
 
-public protocol BaseSubmission: Codable {
+public protocol BaseSubmission: Codable, Sendable {
     static var type: String { get }
 
     var id: Int? { get }
@@ -12,7 +12,7 @@ public protocol BaseSubmission: Codable {
     var participation: Participation? { get }
 }
 
-public enum Submission: Codable {
+public enum Submission: Codable, Sendable {
     fileprivate enum Keys: String, CodingKey {
         case type = "submissionExerciseType"
     }

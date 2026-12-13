@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct CourseForEnrollmentDTO: Codable, Identifiable {
+public struct CourseForEnrollmentDTO: Codable, Identifiable, Sendable {
     public let id: Int
     public let title: String?
     public let description: String?
@@ -16,7 +16,7 @@ public struct CourseForEnrollmentDTO: Codable, Identifiable {
     public let prerequisites: [CoursePrerequisiteDTO]?
 }
 
-public struct CoursePrerequisiteDTO: Codable {
+public struct CoursePrerequisiteDTO: Codable, Sendable {
     let id: Int
     let title: String?
     let description: String?

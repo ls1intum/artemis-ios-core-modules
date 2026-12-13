@@ -14,7 +14,7 @@ struct StompSubscriptions {
     /// One subscriber of a topic. Two subscribers of the same topic each get messages of their own.
     struct Subscription {
         let topic: String
-        var continuation: AsyncStream<Any?>.Continuation?
+        var continuation: AsyncStream<(any Sendable)?>.Continuation?
         /// The id of the SUBSCRIBE frame sent on the current connection, nil while none was sent on it.
         var frameId: String?
     }
@@ -38,7 +38,7 @@ struct StompSubscriptions {
     }
 
     /// Adds a subscriber of the topic with the stream that receives its messages, and returns the key that identifies it.
-    mutating func add(topic: String, continuation: AsyncStream<Any?>.Continuation? = nil) -> Int {
+    mutating func add(topic: String, continuation: AsyncStream<(any Sendable)?>.Continuation? = nil) -> Int {
         lastSubscriptionKey += 1
         subscriptions[lastSubscriptionKey] = Subscription(topic: topic, continuation: continuation)
         return lastSubscriptionKey
@@ -88,7 +88,7 @@ struct StompSubscriptions {
 
     /// The subscribers that a message belongs to. The broker names the subscription in the `subscription` header; without it, every
     /// subscriber of the destination gets the message.
-    func continuations(forMessageTo destination: String, subscriptionId: String?) -> [AsyncStream<Any?>.Continuation] {
+    func continuations(forMessageTo destination: String, subscriptionId: String?) -> [AsyncStream<(any Sendable)?>.Continuation] {
         if let subscriptionId {
             return subscriptions.values.filter { $0.frameId == subscriptionId }.compactMap(\.continuation)
         }

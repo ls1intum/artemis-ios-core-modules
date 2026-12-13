@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ModelingExercise: BaseExercise {
+public struct ModelingExercise: BaseExercise, Sendable {
     public typealias SelfType = ModelingExercise
     public static var type: String {
         "modeling"
@@ -53,7 +53,7 @@ public struct ModelingExercise: BaseExercise {
     }
 }
 
-public enum UMLDiagramType: String, ConstantsEnum {
+public enum UMLDiagramType: String, ConstantsEnum, Sendable {
     case classDiagram = "ClassDiagram"
     case objectDiagram = "ObjectDiagram"
     case activityDiagram = "ActivityDiagram"

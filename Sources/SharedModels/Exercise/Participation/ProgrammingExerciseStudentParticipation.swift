@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ProgrammingExerciseStudentParticipation: StudentParticipation, Codable {
+public struct ProgrammingExerciseStudentParticipation: StudentParticipation, Codable, Sendable {
 
     public static var type: String {
         "programming"

@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct CourseForDashboardDTO: Codable {
+public struct CourseForDashboardDTO: Codable, Sendable {
     public var course: Course
     public var totalScores: CourseScore?
     public var textScores: CourseScore?
@@ -46,7 +46,7 @@ extension CourseForDashboardDTO: Identifiable {
     }
 }
 
-public struct ParticipationResultDTO: Codable {
+public struct ParticipationResultDTO: Codable, Sendable {
     public var score: Double?
     public var rated: Bool?
     public var participationId: Int?
