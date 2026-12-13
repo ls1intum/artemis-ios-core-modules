@@ -39,8 +39,18 @@ public class UserSession {
 
     // Push Notifications
     internal var notificationDeviceConfigurations: [NotificationDeviceConfiguration] {
-        get { transaction { $0.notificationDeviceConfigurations } }
-        set { transaction { $0.notificationDeviceConfigurations = newValue } }
+        get {
+            access(keyPath: \.notificationDeviceConfigurations)
+            return transaction { $0.notificationDeviceConfigurations }
+        }
+        set {
+            transaction { state in
+                state.notificationDeviceConfigurations = newValue
+                state.afterTransaction.append { [weak self] in
+                    self?.withMutation(keyPath: \.notificationDeviceConfigurations) {}
+                }
+            }
+        }
     }
     public var notificationSetupError: UserFacingError?
 
@@ -265,11 +275,16 @@ public class UserSession {
             if let encodedData = try? encoder.encode(state.notificationDeviceConfigurations) {
                 KeychainHelper.shared.save(encodedData, service: .notificationConfigKey, account: "Artemis")
             }
+            state.afterTransaction.append { [weak self] in
+                self?.withMutation(keyPath: \.notificationDeviceConfigurations) {}
+            }
         }
     }
 
     public func getCurrentNotificationDeviceConfiguration() -> NotificationDeviceConfiguration? {
         let institution = institution
+        access(keyPath: \.notificationDeviceConfigurations)
+        access(keyPath: \.username)
         return transaction { state in
             state.notificationDeviceConfigurations.first(where: { $0.institutionIdentifier == institution && $0.username == state.username })
         }
@@ -343,6 +358,7 @@ public class UserSession {
             self?.withMutation(keyPath: \.isLoggedIn) {}
             self?.withMutation(keyPath: \.username) {}
             self?.withMutation(keyPath: \.password) {}
+            self?.withMutation(keyPath: \.notificationDeviceConfigurations) {}
         }
     }
 }

@@ -286,6 +286,36 @@ final class LoginSessionTests: XCTestCase {
         wait(for: [notified], timeout: 1)
     }
 
+    func testObserversSeeANewNotificationConfiguration() {
+        let session = loggedInSession(username: "observer")
+        let notified = expectation(description: "observer notified")
+        withObservationTracking {
+            _ = session.getCurrentNotificationDeviceConfiguration()
+        } onChange: {
+            notified.fulfill()
+        }
+
+        session.saveNotificationDeviceConfiguration(token: nil, encryptionKey: nil, skippedNotifications: true)
+
+        wait(for: [notified], timeout: 1)
+    }
+
+    func testObserversSeeTheKeysRemovedWhenTheSessionEnds() throws {
+        let session = loggedInSession(username: "observer")
+        let sessionID = try XCTUnwrap(session.sessionID)
+        let notified = expectation(description: "observer notified")
+        withObservationTracking {
+            _ = session.notificationDeviceConfigurations
+        } onChange: {
+            notified.fulfill()
+        }
+
+        session.endSession(ifCurrent: sessionID)
+
+        wait(for: [notified], timeout: 1)
+        XCTAssertNil(session.notificationDeviceConfigurations.first?.notificationsEncryptionKey)
+    }
+
     // MARK: - Helpers
 
     private func loggedInSession(username: String) -> UserSession {
