@@ -14,14 +14,9 @@ import Common
 
 public class ArtemisStompClient {
 
-    private enum SubscribeStatus {
-        case subscribed, pending
-    }
-
     private struct State {
         var client: SwiftStomp?
-        var topics: [String: SubscribeStatus] = [:]
-        var continuations: [String: AsyncStream<Any?>.Continuation] = [:]
+        var subscriptions = StompSubscriptions()
     }
 
     /// The socket calls its delegate from its own threads and the app subscribes from the main actor, so every read and write goes through this lock.
@@ -70,95 +65,110 @@ public class ArtemisStompClient {
         client.delegate = self
         client.enableAutoPing()
         client.autoReconnect = true
-        state.withLock { $0.client = client }
+        state.withLock { current in
+            current.client = client
+            // nothing has been sent on the new connection yet
+            current.subscriptions.connectionLost()
+        }
         client.connect()
     }
 
+    /// Subscribes to the topic. Every call is a subscription of its own, with a stream of its own; it ends when the stream is cancelled.
     public func subscribe(to topic: String) -> AsyncStream<Any?> {
         if state.withLock({ $0.client }) == nil {
             setup()
         }
 
-        subscribeWithoutStream(to: topic)
+        let key = state.withLock { $0.subscriptions.add(topic: topic) }
 
         return AsyncStream { continuation in
             continuation.onTermination = { [weak self] _ in
-                self?.unsubscribe(from: topic)
+                self?.unsubscribe(key)
             }
 
-            setContinuation(topic, continuation: continuation)
+            state.withLock { $0.subscriptions.setContinuation(continuation, for: key) }
+            subscribeIfConnected(key)
         }
     }
 
+    /// Ends every subscription to the topic.
     public func unsubscribe(from topic: String) {
-        log.debug("Stomp Unsubscribe: \(topic)")
-        state.withLock({ $0.client })?.unsubscribe(from: topic)
-        let (removed, clientToDisconnect) = state.withLock { current -> (AsyncStream<Any?>.Continuation?, SwiftStomp?) in
-            let removed = current.continuations.removeValue(forKey: topic)
-            current.topics.removeValue(forKey: topic)
-            return (removed, current.topics.isEmpty ? current.client : nil)
-        }
-        withExtendedLifetime(removed) {}
-        clientToDisconnect?.disconnect()
+        let keys = state.withLock { $0.subscriptions.keys(of: topic) }
+        keys.forEach { unsubscribe($0) }
     }
 
     public func didSubscribeTopic(_ topic: String) -> Bool {
-        state.withLock { $0.topics.keys.contains(topic) }
+        state.withLock { $0.subscriptions.contains(topic: topic) }
     }
 
-    private func setTopic(_ topic: String, status: SubscribeStatus) {
-        state.withLock { $0.topics[topic] = status }
+    private func unsubscribe(_ key: Int) {
+        let (removed, frame, client) = state.withLock { current in
+            let (removed, frame) = current.subscriptions.remove(key)
+            return (removed, frame, current.client)
+        }
+        // Only a subscription sent on the current connection is known to the broker; an UNSUBSCRIBE with an id it does not know is an error.
+        if let frame, let client {
+            log.debug("Stomp Unsubscribe: \(frame.topic) as \(frame.id)")
+            client.unsubscribe(from: frame.topic, headers: ["id": frame.id])
+        }
+        withExtendedLifetime(removed) {}
+        let clientToDisconnect = state.withLock { $0.subscriptions.isEmpty ? $0.client : nil }
+        clientToDisconnect?.disconnect()
     }
 
-    private func setContinuation(_ topic: String, continuation: AsyncStream<Any?>.Continuation) {
-        let replaced = state.withLock { $0.continuations.updateValue(continuation, forKey: topic) }
-        withExtendedLifetime(replaced) {}
+    /// Sends the subscription unless the connection is not established yet, in which case `onConnect` sends it.
+    private func subscribeIfConnected(_ key: Int) {
+        guard let client = state.withLock({ $0.client }), client.connectionStatus == .fullyConnected,
+              let frame = state.withLock({ $0.subscriptions.subscribeFrame(for: key) }) else {
+            return
+        }
+        send(frame, with: client)
+    }
+
+    private func send(_ frame: StompSubscriptions.Frame, with client: SwiftStomp) {
+        log.debug("Stomp Subscribe: \(frame.topic) as \(frame.id)")
+        client.subscribe(to: frame.topic, headers: ["id": frame.id])
     }
 }
 
 extension ArtemisStompClient: SwiftStompDelegate {
-    private func subscribeWithoutStream(to topic: String) {
-        let client = state.withLock { $0.client }
-        if client?.connectionStatus == .fullyConnected {
-            client?.subscribe(to: topic)
-            log.debug("Stomp Subscribe: \(topic)")
-            setTopic(topic, status: .subscribed)
-        } else {
-            log.debug("Stomp Subscribe Pending: \(topic)")
-            setTopic(topic, status: .pending)
-        }
-    }
-
     public func onConnect(swiftStomp: SwiftStomp, connectType: StompConnectType) {
         log.debug("Stomp: Connect")
-        let topicKeys = state.withLock { Array($0.topics.keys) }
-        topicKeys.forEach { subscribeWithoutStream(to: $0) }
+        // Only a STOMP session has subscriptions; the socket alone does not.
+        guard connectType == .toStomp else {
+            return
+        }
+        let frames = state.withLock { $0.subscriptions.subscribeFramesForNewSession() }
+        frames.forEach { send($0, with: swiftStomp) }
     }
 
     public func onDisconnect(swiftStomp: SwiftStomp, disconnectType: StompDisconnectType) {
         log.debug("Stomp: Disconnect")
-        let hasTopics = state.withLock { current -> Bool in
+        let hasSubscriptions = state.withLock { current -> Bool in
             current.client = nil
-            return !current.topics.isEmpty
+            current.subscriptions.connectionLost()
+            return !current.subscriptions.isEmpty
         }
-        if hasTopics {
+        if hasSubscriptions {
             setup()
         }
     }
 
     public func onMessageReceived(swiftStomp: SwiftStomp, message: Any?, messageId: String, destination: String, headers: [String: String]) {
         log.debug("Stomp: MessageReceived")
-        let continuation = state.withLock { $0.continuations[destination] }
+        let continuations = state.withLock {
+            $0.subscriptions.continuations(forMessageTo: destination, subscriptionId: headers["subscription"])
+        }
 
         if headers["X-Compressed"] == "true" {
             if let message = message as? String,
                let unzipped = try? Data(base64Encoded: message)?.gunzipped() {
-                continuation?.yield(unzipped)
+                continuations.forEach { $0.yield(unzipped) }
             } else {
                 log.warning("Stomp: Failed to gunzip compressed message")
             }
         } else {
-            continuation?.yield(message)
+            continuations.forEach { $0.yield(message) }
         }
     }
 
@@ -173,7 +183,7 @@ extension ArtemisStompClient: SwiftStompDelegate {
     public func onSocketEvent(eventName: String, description: String) {
         log.debug("Event Name: \(eventName), Description: \(description)")
         guard eventName == "cancelled" else { return }
-        let client = state.withLock { $0.topics.isEmpty ? nil : $0.client }
+        let client = state.withLock { $0.subscriptions.isEmpty ? nil : $0.client }
         if let client, !client.isConnected {
             client.connect()
         }
