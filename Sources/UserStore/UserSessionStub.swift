@@ -9,8 +9,8 @@ import Foundation
 import Common
 
 class UserSessionStub: UserSession {
-    override init() {
-        super.init()
+    init() {
+        super.init(readOnly: false)
         notificationDeviceConfigurations.append(.init(institutionIdentifier: .tum, username: "artemis", skippedNotifications: false))
         setUserLoggedIn(isLoggedIn: true)
         saveUsername(username: "artemis")

@@ -139,10 +139,40 @@ final class LoginSessionTests: XCTestCase {
         XCTAssertNil(UserSession().getCurrentNotificationEncryptionKey(), "The key of an ending session must not decrypt")
 
         let restarted = UserSession()
+        XCTAssertFalse(restarted.isLoggedIn, "The ended session must not be restored")
+        XCTAssertNil(restarted.sessionID)
         XCTAssertNil(restarted.getToken())
         XCTAssertNil(restarted.username)
+        XCTAssertEqual(restarted.notificationDeviceConfigurations.first?.apnsDeviceToken, "device")
         XCTAssertNil(restarted.notificationDeviceConfigurations.first?.notificationsEncryptionKey)
         XCTAssertNil(KeychainHelper.shared.read(service: "EndingSessionID", account: "Artemis"))
+    }
+
+    func testAppExtensionDoesNotChangeTheLogin() {
+        let session = loggedInSession(username: "a")
+        session.saveToken("token")
+        KeychainHelper.shared.save(Data((session.sessionID?.uuidString ?? "").utf8), service: "EndingSessionID", account: "Artemis")
+
+        let notificationExtension = UserSession(readOnly: true)
+
+        XCTAssertFalse(notificationExtension.isLoggedIn)
+        XCTAssertNil(notificationExtension.getCurrentNotificationEncryptionKey())
+        XCTAssertEqual(KeychainHelper.shared.read(service: "jwt", account: "Artemis"), Data("token".utf8),
+                       "Only the app completes an interrupted end, as it may begin another login meanwhile")
+    }
+
+    func testLogoutWithoutSessionRemovesCredentials() {
+        let session = UserSession()
+        // A login stores its credentials before it begins its session.
+        session.saveUsername(username: "a")
+        session.savePassword(password: "secret")
+        session.saveToken("token")
+
+        session.setUserLoggedIn(isLoggedIn: false)
+
+        XCTAssertNil(session.username)
+        XCTAssertNil(session.password)
+        XCTAssertNil(session.getToken())
     }
 
     func testKeyDoesNotDecryptWhileLoggedOut() {
@@ -245,13 +275,15 @@ final class LoginSessionTests: XCTestCase {
         withObservationTracking {
             _ = session.isLoggedIn
         } onChange: {
+            XCTAssertTrue(session.isLoggedIn, "Observers must be notified after the login is committed")
+            XCTAssertNotNil(session.sessionID)
+            XCTAssertEqual(KeychainHelper.shared.read(service: "LoginStatus", account: "Artemis"), Data("true".utf8))
             notified.fulfill()
         }
 
         session.setUserLoggedIn(isLoggedIn: true)
 
         wait(for: [notified], timeout: 1)
-        XCTAssertTrue(session.isLoggedIn)
     }
 
     // MARK: - Helpers

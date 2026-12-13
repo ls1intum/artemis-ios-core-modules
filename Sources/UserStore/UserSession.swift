@@ -62,9 +62,9 @@ public class UserSession {
         return transaction { $0.sessionID }
     }
 
-    internal init() {
+    internal init(readOnly: Bool = Bundle.main.bundlePath.hasSuffix(".appex")) {
         setupInstitutionSelection()
-        restoreLoginSession()
+        restoreLoginSession(readOnly: readOnly)
     }
 
     private func setupInstitutionSelection() {
@@ -76,42 +76,31 @@ public class UserSession {
         }
     }
 
-    private static func readNotificationDeviceConfigurations() -> [NotificationDeviceConfiguration] {
-        guard let notificationDeviceConfigurationData = KeychainHelper.shared.read(service: .notificationConfigKey, account: "Artemis") else {
-            return []
-        }
-        do {
-            return try JSONDecoder().decode([NotificationDeviceConfiguration].self, from: notificationDeviceConfigurationData)
-        } catch {
-            log.error("Could not decrypt notificationDeviceConfigurations")
-            return []
-        }
-    }
-
-    private static func readString(_ service: String) -> String? {
-        KeychainHelper.shared.read(service: service, account: "Artemis").flatMap { String(bytes: $0, encoding: .utf8) }
-    }
-
-    /// Loads the login from the keychain. Completes the end of a session that the app could not finish, for example
-    /// because it was terminated, so that the credentials and the notification key of that session do not outlive it.
-    private func restoreLoginSession() {
+    /// Loads the login from the keychain. In the app, it completes the end of a session that the app could not
+    /// finish, for example because it was terminated, so that the credentials and the notification key of that
+    /// session do not outlive it. An app extension only reads, as the app may change the login at the same time.
+    private func restoreLoginSession(readOnly: Bool) {
         transaction { state in
-            if Self.readString(.endingSessionKey) != nil {
-                Self.removeData(ofEndedSessionIn: state)
-            }
             state.notificationDeviceConfigurations = Self.readNotificationDeviceConfigurations()
             state.username = Self.readString(.usernameKey)
             state.password = Self.readString(.passwordKey)
-            guard Self.readString(.isLoggedInKey) == "true" else {
-                // A begin that was interrupted before it stored the login status did not begin a session.
-                KeychainHelper.shared.delete(service: .sessionIDKey, account: "Artemis")
+            if !readOnly, Self.readString(.endingSessionKey) != nil {
+                Self.persistEnd(of: state)
+            }
+            guard Self.readString(.isLoggedInKey) == "true", Self.readString(.endingSessionKey) == nil else {
+                if !readOnly {
+                    // A begin that was interrupted before it stored the login status did not begin a session.
+                    KeychainHelper.shared.delete(service: .sessionIDKey, account: "Artemis")
+                }
                 return
             }
             if let sessionID = Self.readString(.sessionIDKey).flatMap(UUID.init(uuidString:)) {
                 state.sessionID = sessionID
             } else {
                 state.sessionID = Self.legacySessionID
-                KeychainHelper.shared.save(Data(Self.legacySessionID.uuidString.utf8), service: .sessionIDKey, account: "Artemis")
+                if !readOnly {
+                    KeychainHelper.shared.save(Data(Self.legacySessionID.uuidString.utf8), service: .sessionIDKey, account: "Artemis")
+                }
             }
         }
     }
@@ -139,7 +128,13 @@ public class UserSession {
         if isLoggedIn {
             beginSession()
         } else {
-            endSession { _ in true }
+            guard endSession(where: { _ in true }) == nil else { return }
+            // Without a session, still removes credentials that a login stored before it began its session.
+            transaction { state in
+                guard state.sessionID == nil else { return }
+                Self.persistEnd(of: state)
+                notifyAfterTransaction(state)
+            }
         }
     }
 
@@ -174,9 +169,7 @@ public class UserSession {
             // Marks the end in the keychain first, so that an end interrupted by termination is completed at the next start.
             KeychainHelper.shared.save(Data(sessionID.uuidString.utf8), service: .endingSessionKey, account: "Artemis")
             state.sessionID = nil
-            KeychainHelper.shared.save(Data(false.description.utf8), service: .isLoggedInKey, account: "Artemis")
-            KeychainHelper.shared.delete(service: .sessionIDKey, account: "Artemis")
-            Self.removeData(ofEndedSessionIn: state)
+            Self.persistEnd(of: state)
             notifyAfterTransaction(state)
             let handlers = state.endHandlers
             state.afterTransaction.append {
@@ -184,26 +177,6 @@ public class UserSession {
             }
             return sessionID
         }
-    }
-
-    /// Removes everything that belongs to the ended session and that the next login must not see or use: the
-    /// credentials, the notification key, the cached account and the cookies and responses of the URL loading system.
-    private static func removeData(ofEndedSessionIn state: LoginSessionState) {
-        for index in state.notificationDeviceConfigurations.indices {
-            state.notificationDeviceConfigurations[index].notificationsEncryptionKey = nil
-        }
-        if let encodedData = try? JSONEncoder().encode(state.notificationDeviceConfigurations) {
-            KeychainHelper.shared.save(encodedData, service: .notificationConfigKey, account: "Artemis")
-        }
-        KeychainHelper.shared.delete(service: .jwtKey, account: "Artemis")
-        state.password = nil
-        KeychainHelper.shared.delete(service: .passwordKey, account: "Artemis")
-        state.username = nil
-        KeychainHelper.shared.delete(service: .usernameKey, account: "Artemis")
-        UserDefaults.standard.removeObject(forKey: cachedAccountKey)
-        HTTPCookieStorage.shared.removeCookies(since: .distantPast)
-        URLCache.shared.removeAllCachedResponses()
-        KeychainHelper.shared.delete(service: .endingSessionKey, account: "Artemis")
     }
 
     private static func run(_ handlers: [@MainActor @Sendable (UUID) -> Void], for sessionID: UUID) {
@@ -380,15 +353,4 @@ public struct NotificationDeviceConfiguration: Codable {
     public var skippedNotifications: Bool
     public var apnsDeviceToken: String?
     public var notificationsEncryptionKey: String?
-}
-
-fileprivate extension String {
-    static let usernameKey = "Username"
-    static let passwordKey = "Password"
-    static let notificationConfigKey = "NotificationConfigurations"
-    static let institutionKey = "Institution"
-    static let isLoggedInKey = "LoginStatus"
-    static let jwtKey = "jwt"
-    static let sessionIDKey = "SessionID"
-    static let endingSessionKey = "EndingSessionID"
 }

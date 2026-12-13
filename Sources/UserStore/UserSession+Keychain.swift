@@ -1,0 +1,56 @@
+import Foundation
+import Common
+
+/// How a `UserSession` reads and writes its login in the keychain.
+extension UserSession {
+
+    static func readNotificationDeviceConfigurations() -> [NotificationDeviceConfiguration] {
+        guard let notificationDeviceConfigurationData = KeychainHelper.shared.read(service: .notificationConfigKey, account: "Artemis") else {
+            return []
+        }
+        do {
+            return try JSONDecoder().decode([NotificationDeviceConfiguration].self, from: notificationDeviceConfigurationData)
+        } catch {
+            log.error("Could not decrypt notificationDeviceConfigurations")
+            return []
+        }
+    }
+
+    static func readString(_ service: String) -> String? {
+        KeychainHelper.shared.read(service: service, account: "Artemis").flatMap { String(bytes: $0, encoding: .utf8) }
+    }
+
+    /// Stores that no session is current and removes everything of the ended session that the next login must not
+    /// see or use: the credentials, the notification key, the cached account and the cookies and responses of the
+    /// URL loading system. Clears the end marker last.
+    static func persistEnd(of state: LoginSessionState) {
+        KeychainHelper.shared.save(Data(false.description.utf8), service: .isLoggedInKey, account: "Artemis")
+        KeychainHelper.shared.delete(service: .sessionIDKey, account: "Artemis")
+        for index in state.notificationDeviceConfigurations.indices {
+            state.notificationDeviceConfigurations[index].notificationsEncryptionKey = nil
+        }
+        if let encodedData = try? JSONEncoder().encode(state.notificationDeviceConfigurations) {
+            KeychainHelper.shared.save(encodedData, service: .notificationConfigKey, account: "Artemis")
+        }
+        KeychainHelper.shared.delete(service: .jwtKey, account: "Artemis")
+        state.password = nil
+        KeychainHelper.shared.delete(service: .passwordKey, account: "Artemis")
+        state.username = nil
+        KeychainHelper.shared.delete(service: .usernameKey, account: "Artemis")
+        UserDefaults.standard.removeObject(forKey: cachedAccountKey)
+        HTTPCookieStorage.shared.removeCookies(since: .distantPast)
+        URLCache.shared.removeAllCachedResponses()
+        KeychainHelper.shared.delete(service: .endingSessionKey, account: "Artemis")
+    }
+}
+
+extension String {
+    static let usernameKey = "Username"
+    static let passwordKey = "Password"
+    static let notificationConfigKey = "NotificationConfigurations"
+    static let institutionKey = "Institution"
+    static let isLoggedInKey = "LoginStatus"
+    static let jwtKey = "jwt"
+    static let sessionIDKey = "SessionID"
+    static let endingSessionKey = "EndingSessionID"
+}
