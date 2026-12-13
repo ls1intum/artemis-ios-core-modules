@@ -117,6 +117,21 @@ final class StaleSessionResponseTests: XCTestCase {
         XCTAssertNotNil(result.failure)
     }
 
+    func testLastUnauthorizedResponseOfAnEndedSessionDoesNotEndTheNextLogin() async throws {
+        SessionSwitchingURLProtocol.install(.init(statusCode: 401, body: Data(), beforeResponse: {
+            if SessionSwitchingURLProtocol.requestCount == 3 {
+                Self.switchToNextLogin()
+            }
+        }))
+        _ = try logIn()
+
+        _ = await APIClient().sendRequest(ProbeRequest())
+
+        XCTAssertEqual(SessionSwitchingURLProtocol.requestCount, 3)
+        XCTAssertNotNil(UserSessionFactory.shared.sessionID, "A late 401 of the ended session must not end the next login")
+        XCTAssertFalse(UserSessionFactory.shared.tokenExpired)
+    }
+
     func testUnauthorizedResponseOfTheCurrentSessionEndsIt() async throws {
         SessionSwitchingURLProtocol.install(.init(statusCode: 401, body: Data()))
         _ = try logIn()
