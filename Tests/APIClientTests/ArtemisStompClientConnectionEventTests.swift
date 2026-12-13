@@ -10,12 +10,21 @@ final class ArtemisStompClientConnectionEventTests: XCTestCase {
         SwiftStomp(host: try XCTUnwrap(URL(string: "wss://artemis.example.org/websocket/websocket")))
     }
 
+    /// The first `count` events of `stream`. The client publishes in the delegate callbacks, so they are there as soon as
+    /// those return. An event that is never published fails the test through the timeout instead of waiting forever.
     private func events(_ stream: AsyncStream<ArtemisStompConnectionEvent>, count: Int) async -> [ArtemisStompConnectionEvent] {
-        var received: [ArtemisStompConnectionEvent] = []
-        for await event in stream.prefix(count) {
-            received.append(event)
+        let allReceived = expectation(description: "\(count) connection events")
+        let reader = Task { () -> [ArtemisStompConnectionEvent] in
+            var received: [ArtemisStompConnectionEvent] = []
+            for await event in stream.prefix(count) {
+                received.append(event)
+            }
+            allReceived.fulfill()
+            return received
         }
-        return received
+        await fulfillment(of: [allReceived], timeout: 5)
+        reader.cancel()
+        return await reader.value
     }
 
     func testStompSessionEmitsConnected() async throws {
