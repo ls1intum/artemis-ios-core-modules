@@ -79,6 +79,8 @@ extension APIClientError: Equatable {
         switch (lhs, rhs) {
         case let (.httpURLResponseError(statusCode, artemisError), .httpURLResponseError(statusCode2, artemisError2)):
             return statusCode?.rawValue == statusCode2?.rawValue && artemisError == artemisError2
+        case (.sessionEnded, .sessionEnded):
+            return true
         default:
             return false
         }

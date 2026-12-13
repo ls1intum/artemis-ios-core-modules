@@ -27,13 +27,13 @@ struct AccountServiceImpl: AccountService {
     }
 
     func getAccount() async -> DataState<Account> {
-        let sessionID = UserSessionFactory.shared.sessionID
+        let snapshot = UserSessionFactory.shared.snapshot
         let result = await client.sendRequest(GetAccountRequest())
 
         switch result {
         case .success((let account, _)):
             // An account loaded for an ended login must not become the account of the next one.
-            UserSessionFactory.shared.performIfUnchanged(since: sessionID) {
+            UserSessionFactory.shared.performIfUnchanged(since: snapshot) {
                 UserSessionFactory.shared.user = account
             }
             return .done(response: account)

@@ -6,6 +6,13 @@ package struct RequiredLoginSession: Sendable {
     package let sessionID: UUID?
 }
 
+/// The state of the login at one moment. Two snapshots are equal only if no session began or ended in between, also
+/// when both were taken while logged out.
+package struct LoginSessionSnapshot: Equatable, Sendable {
+    let sessionID: UUID?
+    let generation: Int
+}
+
 public extension UserSession {
     /// Runs `operation` so that `APIClient` only sends its requests while `sessionID` is the current login session.
     /// A request of an ended or missing session fails with `APIClientError.sessionEnded` without being sent, so work
@@ -24,5 +31,34 @@ package extension UserSession {
     /// one. `nil` for a request that is not bound and started while logged out, such as a login request.
     static func sessionOfNewRequest(in session: UserSession) -> RequiredLoginSession? {
         requiredSession ?? session.sessionID.map { RequiredLoginSession(sessionID: $0) }
+    }
+
+    var snapshot: LoginSessionSnapshot {
+        transaction { LoginSessionSnapshot(sessionID: $0.sessionID, generation: $0.generation) }
+    }
+
+    /// Runs `body` only if no session began or ended since `snapshot`, with the guarantees of `performIfCurrent`. For
+    /// writes of work that may have started while logged out, such as the account loaded during a login, which
+    /// belongs to the login that follows.
+    func performIfUnchanged<T>(since snapshot: LoginSessionSnapshot, _ body: () throws -> T) rethrows -> T? {
+        try transaction { state in
+            guard LoginSessionSnapshot(sessionID: state.sessionID, generation: state.generation) == snapshot else {
+                return nil
+            }
+            state.conditionalOperationDepth += 1
+            defer { state.conditionalOperationDepth -= 1 }
+            return try body()
+        }
+    }
+
+    /// Ends `sessionID` because the server rejected its credentials, if it is still current. Marking the token as
+    /// expired and `whileEnding` are part of the end, so they cannot affect a newer login. Returns whether it ended.
+    @discardableResult
+    func endExpiredSession(ifCurrent sessionID: UUID, whileEnding: () -> Void) -> Bool {
+        let ended = endSession(where: { $0 == sessionID }, whileEnding: { state in
+            state.tokenExpired = true
+            whileEnding()
+        })
+        return ended != nil
     }
 }

@@ -4,6 +4,9 @@ import Foundation
 /// an operation that runs inside a transaction can read the session without overlapping access to it.
 final class LoginSessionState {
     var sessionID: UUID?
+    /// Changes whenever a session begins or ends, so that it also tells apart two logged-out phases.
+    var generation = 0
+    var tokenExpired = false
     var username: String?
     var password: String?
     var notificationDeviceConfigurations: [NotificationDeviceConfiguration] = []

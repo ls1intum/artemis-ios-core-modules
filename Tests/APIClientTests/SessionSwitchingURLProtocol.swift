@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// Answers every request of `URLSession.shared` without a network. Before it answers, it runs `beforeResponse`, so
+/// Answers every request of `URLSession.shared` and of the generated client's session without a network. Before it answers, it runs `beforeResponse`, so
 /// a test can end the login session and begin the next one exactly while a request is in flight.
 final class SessionSwitchingURLProtocol: URLProtocol {
     struct Stub {
@@ -10,20 +10,25 @@ final class SessionSwitchingURLProtocol: URLProtocol {
         var beforeResponse: () -> Void = {}
     }
 
-    private static let state = OSAllocatedUnfairLock<(stub: Stub?, requestCount: Int)>(uncheckedState: (nil, 0))
+    private static let state = OSAllocatedUnfairLock<(stub: Stub?, requestCount: Int, cookies: [String?])>(uncheckedState: (nil, 0, []))
 
     static var requestCount: Int {
         state.withLockUnchecked { $0.requestCount }
     }
 
+    /// The `Cookie` header of every request, in order.
+    static var cookieHeaders: [String?] {
+        state.withLockUnchecked { $0.cookies }
+    }
+
     static func install(_ stub: Stub) {
-        state.withLockUnchecked { $0 = (stub, 0) }
+        state.withLockUnchecked { $0 = (stub, 0, []) }
         URLProtocol.registerClass(SessionSwitchingURLProtocol.self)
     }
 
     static func uninstall() {
         URLProtocol.unregisterClass(SessionSwitchingURLProtocol.self)
-        state.withLockUnchecked { $0 = (nil, 0) }
+        state.withLockUnchecked { $0 = (nil, 0, []) }
     }
 
     override static func canInit(with request: URLRequest) -> Bool {
@@ -35,8 +40,10 @@ final class SessionSwitchingURLProtocol: URLProtocol {
     }
 
     override func startLoading() {
+        let cookie = request.value(forHTTPHeaderField: "Cookie")
         let stub = Self.state.withLockUnchecked { state -> Stub? in
             state.requestCount += 1
+            state.cookies.append(cookie)
             return state.stub
         }
         guard let stub, let url = request.url,

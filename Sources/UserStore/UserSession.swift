@@ -33,7 +33,11 @@ public class UserSession {
         access(keyPath: \.password)
         return transaction { $0.password }
     }
-    public internal(set) var tokenExpired = false
+    /// Whether the last login ended because the server rejected its credentials.
+    public var tokenExpired: Bool {
+        access(keyPath: \.tokenExpired)
+        return transaction { $0.tokenExpired }
+    }
     /// Temporarily save login method to recommend passkeys
     public var didLogInWithPassword = false
 
@@ -116,7 +120,12 @@ public class UserSession {
     }
 
     public func setTokenExpired(expired: Bool) {
-        tokenExpired = expired
+        transaction { state in
+            state.tokenExpired = expired
+            state.afterTransaction.append { [weak self] in
+                self?.withMutation(keyPath: \.tokenExpired) {}
+            }
+        }
     }
 
     public func getToken() -> String? {
@@ -155,6 +164,7 @@ public class UserSession {
             }
             let sessionID = UUID()
             state.sessionID = sessionID
+            state.generation += 1
             KeychainHelper.shared.save(Data(sessionID.uuidString.utf8), service: .sessionIDKey, account: "Artemis")
             KeychainHelper.shared.save(Data(true.description.utf8), service: .isLoggedInKey, account: "Artemis")
             notifyAfterTransaction(state)
@@ -169,18 +179,24 @@ public class UserSession {
         endSession { $0 == sessionID } != nil
     }
 
+    /// Like `endSession(ifCurrent:)`, but also runs `whileEnding` as part of the end, before a newer session can begin.
     @discardableResult
-    private func endSession(where shouldEnd: (UUID) -> Bool) -> UUID? {
+    func endSession(where shouldEnd: (UUID) -> Bool, whileEnding: (LoginSessionState) -> Void = { _ in }) -> UUID? {
         transaction { state in
             guard let sessionID = state.sessionID, shouldEnd(sessionID) else {
                 return nil
             }
+            whileEnding(state)
             precondition(state.conditionalOperationDepth == 0, "A login session must not begin or end inside performIfCurrent")
             // Marks the end in the keychain first, so that an end interrupted by termination is completed at the next start.
             KeychainHelper.shared.save(Data(sessionID.uuidString.utf8), service: .endingSessionKey, account: "Artemis")
             state.sessionID = nil
+            state.generation += 1
             Self.persistEnd(of: state)
             notifyAfterTransaction(state)
+            state.afterTransaction.append { [weak self] in
+                self?.withMutation(keyPath: \.tokenExpired) {}
+            }
             let handlers = state.endHandlers
             state.afterTransaction.append {
                 Self.run(handlers, for: sessionID)
@@ -215,14 +231,8 @@ public class UserSession {
     /// No session begins or ends while `body` runs, so a write in `body` cannot land in another session. A missing
     /// session never counts as current. `body` must be short and synchronous, and must not begin or end a session.
     public func performIfCurrent<T>(_ sessionID: UUID?, _ body: () throws -> T) rethrows -> T? {
-        guard let sessionID else { return nil }
-        return try performIfUnchanged(since: sessionID, body)
-    }
-
-    /// Like `performIfCurrent`, but `nil` means logged out: for work started while logged out, like a login's account.
-    package func performIfUnchanged<T>(since sessionID: UUID?, _ body: () throws -> T) rethrows -> T? {
         try transaction { state in
-            guard state.sessionID == sessionID else {
+            guard let sessionID, state.sessionID == sessionID else {
                 return nil
             }
             state.conditionalOperationDepth += 1
@@ -346,7 +356,7 @@ public class UserSession {
 
     /// Runs `body` while holding the session lock. Observers are notified and end handlers run only after the
     /// outermost transaction released the lock, so they see the committed state and cannot run inside a transaction.
-    private func transaction<T>(_ body: (LoginSessionState) throws -> T) rethrows -> T {
+    func transaction<T>(_ body: (LoginSessionState) throws -> T) rethrows -> T {
         lock.lock()
         state.transactionDepth += 1
         defer {
@@ -358,7 +368,7 @@ public class UserSession {
         return try body(state)
     }
 
-    private func notifyAfterTransaction(_ state: LoginSessionState) {
+    func notifyAfterTransaction(_ state: LoginSessionState) {
         state.afterTransaction.append { [weak self] in
             self?.withMutation(keyPath: \.sessionID) {}
             self?.withMutation(keyPath: \.isLoggedIn) {}

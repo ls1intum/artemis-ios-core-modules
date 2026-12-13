@@ -31,8 +31,7 @@ public final class APIClient {
         printRequest(urlRequest: urlRequest)
 
         do {
-            guard Self.maySend(for: loginSession) else { return .failure(.sessionEnded) }
-            let (data, response) = try await session.data(for: urlRequest)
+            guard case let (data, response)? = try await send(urlRequest, for: loginSession) else { return .failure(.sessionEnded) }
             self.printResponse(for: urlRequest, data: data, response: response, error: nil)
 
             guard let response = response as? HTTPURLResponse else {
@@ -116,8 +115,7 @@ public final class APIClient {
         printRequest(urlRequest: urlRequest)
 
         do {
-            guard Self.maySend(for: loginSession) else { return .failure(.sessionEnded) }
-            let (data, response) = try await session.data(for: urlRequest)
+            guard case let (data, response)? = try await send(urlRequest, for: loginSession) else { return .failure(.sessionEnded) }
             self.printResponse(for: urlRequest, data: data, response: response, error: nil)
 
             guard let response = response as? HTTPURLResponse else {
@@ -218,26 +216,19 @@ public final class APIClient {
     /// Replaceable because package tests run without an app bundle, where `UNUserNotificationCenter.current()` raises.
     nonisolated(unsafe) static var notificationCenter: () -> PendingNotificationRemoving = { UNUserNotificationCenter.current() }
 
-    /// Whether a request of `loginSession` may be sent now. Checked right before every dispatch, retries included, so
-    /// a request of an ended login is never sent with the credentials of the next one. A request that is not bound
-    /// to a login, such as a login request, may always be sent.
-    static func maySend(for loginSession: RequiredLoginSession?) -> Bool {
-        guard let loginSession else {
-            return true
-        }
-        return UserSessionFactory.shared.performIfCurrent(loginSession.sessionID) { true } ?? false
-    }
-
     /// Ends the login that a request was sent for after the server rejected its credentials, unless that login has
     /// ended already: a late 401 of an ended login must not end the next one.
     private func logoutAndSetTokenExpired(for loginSession: RequiredLoginSession?) {
-        guard let sessionID = loginSession?.sessionID,
-              UserSessionFactory.shared.endSession(ifCurrent: sessionID) else {
+        guard let sessionID = loginSession?.sessionID else {
             return
         }
-        log.debug("Token could not be refreshed")
-        Self.notificationCenter().removeAllPendingNotificationRequests()
-        UserSessionFactory.shared.setTokenExpired(expired: true)
+        // The session-expired reminder of a newer login has the same identifier, so it is removed within the end.
+        let ended = UserSessionFactory.shared.endExpiredSession(ifCurrent: sessionID) {
+            Self.notificationCenter().removeAllPendingNotificationRequests()
+        }
+        if ended {
+            log.debug("Token could not be refreshed")
+        }
     }
 }
 

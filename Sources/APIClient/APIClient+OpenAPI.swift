@@ -13,8 +13,8 @@ import UserStore
 
 extension APIClient {
 
-    /// API Client generated from OpenAPI Spec
-    var generated: Client {
+    /// API Client generated from OpenAPI Spec, whose requests belong to `loginSession`
+    func generated(for loginSession: RequiredLoginSession?) -> Client {
         var baseUrlString = baseUrl!.absoluteString
         if baseUrlString.hasSuffix("/") {
             // OpenAPI Client does not work if baseUrl ends with /
@@ -22,7 +22,8 @@ extension APIClient {
         }
         return Client(serverURL: URL(string: baseUrlString)!,
                       configuration: Configuration(dateTranscoder: CustomDateTranscoder()),
-                      transport: URLSessionTransport(configuration: .init(session: session)))
+                      transport: URLSessionTransport(configuration: .init(session: Self.openAPISession)),
+                      middlewares: [LoginSessionMiddleware(loginSession: loginSession)])
     }
 
     public func call<T>(caller name: String = #function,
@@ -35,9 +36,6 @@ extension APIClient {
                          _ operation: (Client) async throws -> T,
                          currentTry: Int,
                          loginSession: RequiredLoginSession?) async -> DataState<T> {
-        guard Self.maySend(for: loginSession) else {
-            return DataState(error: .sessionEnded)
-        }
         do {
             log.verbose(
                 """
@@ -45,7 +43,7 @@ extension APIClient {
                 \(name) using OpenAPI generated call
                 –––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
                 """)
-            let res = try await operation(generated)
+            let res = try await operation(generated(for: loginSession))
             return .done(response: res)
         } catch {
             let string = String(describing: error)
