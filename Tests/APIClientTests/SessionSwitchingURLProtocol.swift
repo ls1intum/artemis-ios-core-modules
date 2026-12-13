@@ -8,6 +8,8 @@ final class SessionSwitchingURLProtocol: URLProtocol {
         var statusCode: Int
         var body: Data
         var headers: [String: String]?
+        /// If set, the first request is redirected there.
+        var redirect: URL?
         var beforeResponse: () -> Void = {}
     }
 
@@ -50,6 +52,13 @@ final class SessionSwitchingURLProtocol: URLProtocol {
         guard let stub, let url = request.url,
               let response = HTTPURLResponse(url: url, statusCode: stub.statusCode, httpVersion: nil, headerFields: stub.headers) else {
             client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+        if let redirect = stub.redirect, redirect != url {
+            var redirected = request
+            redirected.url = redirect
+            let redirectResponse = HTTPURLResponse(url: url, statusCode: 302, httpVersion: nil, headerFields: ["Location": redirect.absoluteString])
+            client?.urlProtocol(self, wasRedirectedTo: redirected, redirectResponse: redirectResponse ?? response)
             return
         }
         stub.beforeResponse()

@@ -21,9 +21,11 @@ extension APIClient {
         }
         urlRequest.httpShouldHandleCookies = false
         urlRequest.setValue(cookies.isEmpty ? nil : cookies, forHTTPHeaderField: "Cookie")
-        let (data, response) = try await session.data(for: urlRequest)
-        if let response = response as? HTTPURLResponse, let fields = response.allHeaderFields as? [String: String] {
-            Self.store(HTTPCookie.cookies(withResponseHeaderFields: fields, for: url), for: loginSession)
+        let (data, response) = try await session.data(for: urlRequest, delegate: CrossOriginRedirectCookieRemover())
+        if let response = response as? HTTPURLResponse,
+           let responseURL = response.url,
+           let fields = response.allHeaderFields as? [String: String] {
+            Self.store(HTTPCookie.cookies(withResponseHeaderFields: fields, for: responseURL), from: responseURL, for: loginSession)
         }
         return (data, response)
     }
@@ -40,8 +42,7 @@ extension APIClient {
         let userSession = UserSessionFactory.shared
         return userSession.performIfCurrent(loginSession.sessionID) {
             let cookies = storage.cookies(for: url) ?? []
-            let server = userSession.institution?.baseURL
-            guard url.scheme == server?.scheme, url.host() == server?.host(), url.port == server?.port else {
+            guard isServer(of: userSession, url) else {
                 return header(cookies.filter { $0.name != "jwt" })
             }
             let token = userSession.getToken() ?? cookies.first { $0.name == "jwt" }?.value
@@ -50,9 +51,9 @@ extension APIClient {
         }
     }
 
-    /// Stores the cookies of a response to a request of `loginSession`, but only while that session is current, and
-    /// keeps a renewed token as the session's token.
-    static func store(_ cookies: [HTTPCookie], for loginSession: RequiredLoginSession?) {
+    /// Stores the cookies of a response from `url` to a request of `loginSession`, but only while that session is
+    /// current, and keeps a token renewed by the server of the session as the session's token.
+    static func store(_ cookies: [HTTPCookie], from url: URL, for loginSession: RequiredLoginSession?) {
         guard !cookies.isEmpty else {
             return
         }
@@ -63,10 +64,23 @@ extension APIClient {
         let userSession = UserSessionFactory.shared
         userSession.performIfCurrent(loginSession.sessionID) {
             cookies.forEach { HTTPCookieStorage.shared.setCookie($0) }
-            if let token = cookies.first(where: { $0.name == "jwt" })?.value {
+            if isServer(of: userSession, url), let token = cookies.first(where: { $0.name == "jwt" })?.value {
                 userSession.saveToken(token)
             }
         }
+    }
+
+    /// Whether `url` goes to the server of the login: same scheme, host and effective port as its institution.
+    static func isServer(of userSession: UserSession, _ url: URL) -> Bool {
+        let server = userSession.institution?.baseURL ?? InstitutionIdentifier.tum.baseURL
+        return origin(of: url) != nil && origin(of: url) == server.flatMap(origin(of:))
+    }
+
+    static func origin(of url: URL) -> String? {
+        guard let scheme = url.scheme?.lowercased(), let host = url.host(percentEncoded: false)?.lowercased() else {
+            return nil
+        }
+        return "\(scheme)://\(host):\(url.port ?? (scheme == "https" ? 443 : 80))"
     }
 
     /// The session of the generated client. It handles no cookies itself, `LoginSessionMiddleware` does.
@@ -75,7 +89,7 @@ extension APIClient {
         let configuration = URLSessionConfiguration.default
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
-        return URLSession(configuration: configuration)
+        return URLSession(configuration: configuration, delegate: CrossOriginRedirectCookieRemover(), delegateQueue: nil)
     }()
 }
 
@@ -100,7 +114,24 @@ struct LoginSessionMiddleware: ClientMiddleware {
         let cookiesOfResponse = response.headerFields[values: .setCookie].flatMap {
             HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": $0], for: url)
         }
-        APIClient.store(cookiesOfResponse, for: loginSession)
+        APIClient.store(cookiesOfResponse, from: url, for: loginSession)
         return (response, responseBody)
+    }
+}
+
+/// Removes the `Cookie` header that `APIClient` added to a request when a redirect leads to another origin, so that
+/// the credentials of a login session only go to the server they were added for.
+final class CrossOriginRedirectCookieRemover: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession,
+                    task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? {
+        guard let from = task.originalRequest?.url, let to = request.url,
+              APIClient.origin(of: from) != nil, APIClient.origin(of: from) == APIClient.origin(of: to) else {
+            var request = request
+            request.setValue(nil, forHTTPHeaderField: "Cookie")
+            return request
+        }
+        return request
     }
 }
