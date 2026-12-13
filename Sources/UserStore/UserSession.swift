@@ -56,8 +56,6 @@ public class UserSession {
             }
         }
     }
-    public var notificationSetupError: UserFacingError?
-
     // Institution Selection
     public internal(set) var institution: InstitutionIdentifier?
 
@@ -192,10 +190,12 @@ public class UserSession {
             KeychainHelper.shared.save(Data(sessionID.uuidString.utf8), service: .endingSessionKey, account: "Artemis")
             state.sessionID = nil
             state.generation += 1
+            state.notificationSetupError = nil
             Self.persistEnd(of: state)
             notifyAfterTransaction(state)
             state.afterTransaction.append { [weak self] in
                 self?.withMutation(keyPath: \.tokenExpired) {}
+                self?.withMutation(keyPath: \.notificationSetupError) {}
             }
             let handlers = state.endHandlers
             state.afterTransaction.append {
