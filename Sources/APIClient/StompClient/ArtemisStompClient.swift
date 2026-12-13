@@ -28,6 +28,9 @@ public class ArtemisStompClient {
     /// The lock is not reentrant: never call into `SwiftStomp` or release a continuation (its termination handler calls `unsubscribe`) while holding it.
     private let state = Mutex(State())
 
+    /// The readers of `connectionEvents()`. A separate lock, so that a continuation that ends while a topic changes cannot meet the lock of `state`.
+    private let connectionContinuations = Mutex([UUID: AsyncStream<ArtemisStompConnectionEvent>.Continuation]())
+
     public static let shared = ArtemisStompClient()
 
     private init() {}
@@ -106,6 +109,32 @@ public class ArtemisStompClient {
         state.withLock { $0.topics.keys.contains(topic) }
     }
 
+    /// The connection events of the websocket. Every call returns a stream of its own.
+    ///
+    /// The stream is registered when this method returns, so no later event is missed.
+    /// It is removed again when the task that reads it ends or is cancelled.
+    public func connectionEvents() -> AsyncStream<ArtemisStompConnectionEvent> {
+        let id = UUID()
+        let (stream, continuation) = AsyncStream.makeStream(of: ArtemisStompConnectionEvent.self)
+        continuation.onTermination = { [weak self] _ in
+            self?.connectionContinuations.withLock { $0[id] = nil }
+        }
+        connectionContinuations.withLock { $0[id] = continuation }
+        return stream
+    }
+
+    /// The number of connection event streams that are still registered.
+    var connectionEventSubscriberCount: Int {
+        connectionContinuations.withLock { $0.count }
+    }
+
+    /// Called from the delegate callbacks, which the socket makes in the order of its events.
+    private func publish(_ event: ArtemisStompConnectionEvent) {
+        // Yield outside of the lock, because a continuation can run its termination handler while it yields.
+        let receivers = connectionContinuations.withLock { Array($0.values) }
+        receivers.forEach { $0.yield(event) }
+    }
+
     private func setTopic(_ topic: String, status: SubscribeStatus) {
         state.withLock { $0.topics[topic] = status }
     }
@@ -133,6 +162,10 @@ extension ArtemisStompClient: SwiftStompDelegate {
         log.debug("Stomp: Connect")
         let topicKeys = state.withLock { Array($0.topics.keys) }
         topicKeys.forEach { subscribeWithoutStream(to: $0) }
+        // Only the STOMP session can deliver messages, the socket alone cannot.
+        if connectType == .toStomp {
+            publish(.connected)
+        }
     }
 
     public func onDisconnect(swiftStomp: SwiftStomp, disconnectType: StompDisconnectType) {
@@ -141,6 +174,7 @@ extension ArtemisStompClient: SwiftStompDelegate {
             current.client = nil
             return !current.topics.isEmpty
         }
+        publish(.disconnected)
         if hasTopics {
             setup()
         }
