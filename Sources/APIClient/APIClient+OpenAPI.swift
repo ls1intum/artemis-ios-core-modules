@@ -9,6 +9,7 @@ import Common
 import Foundation
 import OpenAPIRuntime
 import OpenAPIURLSession
+import UserStore
 
 extension APIClient {
 
@@ -27,6 +28,16 @@ extension APIClient {
     public func call<T>(caller name: String = #function,
                         _ operation: (Client) async throws -> T,
                         currentTry: Int = 1) async -> DataState<T> {
+        await call(caller: name, operation, currentTry: currentTry, loginSession: UserSession.sessionOfNewRequest(in: UserSessionFactory.shared))
+    }
+
+    private func call<T>(caller name: String,
+                         _ operation: (Client) async throws -> T,
+                         currentTry: Int,
+                         loginSession: RequiredLoginSession?) async -> DataState<T> {
+        guard Self.maySend(for: loginSession) else {
+            return DataState(error: .sessionEnded)
+        }
         do {
             log.verbose(
                 """
@@ -42,7 +53,7 @@ extension APIClient {
             // Retry if unauthorized, same behavior as in APIClient.swift
             // We cannot access status code directly because errors are internal types
             if currentTry < 3 && string.contains("response: undocumented(statusCode: 401") {
-                return await call(caller: name, operation, currentTry: currentTry + 1)
+                return await call(caller: name, operation, currentTry: currentTry + 1, loginSession: loginSession)
             }
 
             log.error(

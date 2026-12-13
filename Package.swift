@@ -212,7 +212,7 @@ let package = Package(
         ),
         .testTarget(
             name: "APIClientTests",
-            dependencies: ["APIClient", "UserStore"]),
+            dependencies: ["APIClient", "SharedModels", "SharedServices", "UserStore"]),
         .testTarget(
             name: "ArtemisMarkdownTests",
             dependencies: ["ArtemisMarkdown"]),

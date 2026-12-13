@@ -19,6 +19,8 @@ public enum APIClientError: Error {
     case notHTTPResponse
     case wrongParameters
     case other(message: String)
+    /// The request was not sent because the login session it belongs to has ended.
+    case sessionEnded
 
     var title: String {
         switch self {
@@ -42,6 +44,8 @@ public enum APIClientError: Error {
             return "Wrong Parameters"
         case .other:
             return "Error"
+        case .sessionEnded:
+            return "Session Ended"
         }
     }
 

@@ -215,8 +215,14 @@ public class UserSession {
     /// No session begins or ends while `body` runs, so a write in `body` cannot land in another session. A missing
     /// session never counts as current. `body` must be short and synchronous, and must not begin or end a session.
     public func performIfCurrent<T>(_ sessionID: UUID?, _ body: () throws -> T) rethrows -> T? {
+        guard let sessionID else { return nil }
+        return try performIfUnchanged(since: sessionID, body)
+    }
+
+    /// Like `performIfCurrent`, but `nil` means logged out: for work started while logged out, like a login's account.
+    package func performIfUnchanged<T>(since sessionID: UUID?, _ body: () throws -> T) rethrows -> T? {
         try transaction { state in
-            guard let sessionID, state.sessionID == sessionID else {
+            guard state.sessionID == sessionID else {
                 return nil
             }
             state.conditionalOperationDepth += 1
