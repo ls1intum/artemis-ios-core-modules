@@ -124,11 +124,15 @@ public class PushNotificationHandler {
     /// Schedules a local notification that will be sent to the user when the current
     /// login session, and thus the push notification token, is invalidated
     public static func scheduleNotificationForSessionExpired() {
-        guard let cookies = URLSession.shared.configuration.httpCookieStorage?.cookies else {
-            return
-        }
-        let jwtCookie = cookies.first { $0.name == "jwt" }
-        if let jwtCookie, let expiryDate = jwtCookie.expiresDate {
+        let userSession = UserSessionFactory.shared
+        let sessionID = userSession.sessionID
+        // The token is read and the reminder added while the session is current, so the reminder carries the session
+        // of its token, and the end of that session, which removes pending reminders, comes after it.
+        userSession.performIfCurrent(sessionID) {
+            let jwtCookie = sessionCookies()?.first { $0.name == "jwt" }
+            guard let sessionID, let expiryDate = jwtCookie?.expiresDate else {
+                return
+            }
             let triggerComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: expiryDate)
             let trigger = UNCalendarNotificationTrigger(dateMatching: triggerComponents,
                                                         repeats: false)
@@ -136,15 +140,23 @@ public class PushNotificationHandler {
             let content = UNMutableNotificationContent()
             content.title = R.string.localizable.sessionExpiredTitle()
             content.body = R.string.localizable.sessionExpiredBody()
-            if let sessionID = UserSessionFactory.shared.sessionID {
-                content.userInfo[PushNotificationUserInfoKeys.sessionID] = sessionID.uuidString
-            }
+            content.userInfo[PushNotificationUserInfoKeys.sessionID] = sessionID.uuidString
 
             let notification = UNNotificationRequest(identifier: LocalNotificationIdentifiers.sessionExpired,
                                                      content: content,
                                                      trigger: trigger)
-            UNUserNotificationCenter.current().add(notification)
+            addNotificationRequest(notification)
         }
+    }
+
+    /// The stored cookies, which hold the token of the current session. Replaceable for tests.
+    nonisolated(unsafe) static var sessionCookies: () -> [HTTPCookie]? = {
+        URLSession.shared.configuration.httpCookieStorage?.cookies
+    }
+
+    /// Adds a local notification. Replaceable for tests.
+    nonisolated(unsafe) static var addNotificationRequest: (UNNotificationRequest) -> Void = {
+        UNUserNotificationCenter.current().add($0)
     }
 }
 

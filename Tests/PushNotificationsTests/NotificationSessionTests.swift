@@ -1,5 +1,6 @@
 import CryptoSwift
 import Foundation
+import UserNotifications
 import XCTest
 @testable import PushNotifications
 @testable import UserStore
@@ -23,6 +24,8 @@ final class NotificationSessionTests: XCTestCase {
     }
 
     override func tearDown() {
+        PushNotificationHandler.sessionCookies = { URLSession.shared.configuration.httpCookieStorage?.cookies }
+        PushNotificationHandler.addNotificationRequest = { UNUserNotificationCenter.current().add($0) }
         UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
         UserSessionFactory.shared.notificationDeviceConfigurations = []
         KeychainHelper.shared = originalKeychain
@@ -125,6 +128,45 @@ final class NotificationSessionTests: XCTestCase {
         XCTAssertTrue(PushNotificationResponseHandler.belongsToCurrentSession(userInfo: ["target": "courses/3"]))
     }
 
+    func testSessionExpiredReminderCarriesTheSessionOfTheTokenItWasScheduledFor() throws {
+        let sessionID = try XCTUnwrap(UserSessionFactory.shared.sessionID)
+        let cookie = try XCTUnwrap(HTTPCookie(properties: [.name: "jwt", .value: "token-a", .domain: "artemis.tum.de", .path: "/",
+                                                           .expires: Date().addingTimeInterval(3600)]))
+        let added = RequestLog()
+        let nextLogin = DispatchGroup()
+        PushNotificationHandler.addNotificationRequest = { added.append($0) }
+        PushNotificationHandler.sessionCookies = {
+            // The next login tries to begin while the token of the current one is read.
+            nextLogin.enter()
+            DispatchQueue.global().async {
+                UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
+                UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: true)
+                nextLogin.leave()
+            }
+            _ = nextLogin.wait(timeout: .now() + 0.3)
+            return [cookie]
+        }
+
+        PushNotificationHandler.scheduleNotificationForSessionExpired()
+        _ = nextLogin.wait(timeout: .now() + 5)
+
+        let stamped = added.requests.map { $0.content.userInfo[PushNotificationUserInfoKeys.sessionID] as? String }
+        XCTAssertEqual(stamped, [sessionID.uuidString], "The reminder for the token of one login must not carry the next login")
+    }
+
+    func testNoSessionExpiredReminderWhileLoggedOut() throws {
+        UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
+        let cookie = try XCTUnwrap(HTTPCookie(properties: [.name: "jwt", .value: "token-a", .domain: "artemis.tum.de", .path: "/",
+                                                           .expires: Date().addingTimeInterval(3600)]))
+        let added = RequestLog()
+        PushNotificationHandler.addNotificationRequest = { added.append($0) }
+        PushNotificationHandler.sessionCookies = { [cookie] }
+
+        PushNotificationHandler.scheduleNotificationForSessionExpired()
+
+        XCTAssertTrue(added.requests.isEmpty, "A reminder without a session would count as one of every later login")
+    }
+
     private func encryptedPayload(key: [UInt8]) throws -> String {
         let body = """
         {"version": 2, "courseNotificationDTO": {
@@ -134,5 +176,18 @@ final class NotificationSessionTests: XCTestCase {
         """
         let encrypted = try AES(key: key, blockMode: CBC(iv: initVector), padding: .pkcs7).encrypt(Array(body.utf8))
         return Data(encrypted).base64EncodedString()
+    }
+}
+
+private final class RequestLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: [UNNotificationRequest] = []
+
+    var requests: [UNNotificationRequest] {
+        lock.withLock { storage }
+    }
+
+    func append(_ request: UNNotificationRequest) {
+        lock.withLock { storage.append(request) }
     }
 }
