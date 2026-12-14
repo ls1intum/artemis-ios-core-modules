@@ -26,16 +26,22 @@ final class StompSubscriptionsTests: XCTestCase {
         XCTAssertNil(subscriptions.subscribeFrame(for: key))
     }
 
-    func testASubscriptionSentWhileTheSessionWasEstablishedDoesNotCollideWithTheResubscription() throws {
+    func testASubscriptionSentWhileTheSessionWasEstablishedIsNotSentAgain() throws {
         var subscriptions = StompSubscriptions()
-        let key = subscriptions.add(topic: topic)
+        let (_, continuation) = AsyncStream<(any Sendable)?>.makeStream()
+        let sentEarly = subscriptions.add(topic: topic, continuation: continuation)
+        let waiting = subscriptions.add(topic: "/user/topic/notifications")
+        subscriptions.connectionLost()
         // SwiftStomp reports the connection as established before it calls onConnect, so a subscription can be sent in between
-        let early = try XCTUnwrap(subscriptions.subscribeFrame(for: key))
+        let early = try XCTUnwrap(subscriptions.subscribeFrame(for: sentEarly))
 
-        let resubscribed = subscriptions.subscribeFramesForNewSession()
+        let sentOnConnect = subscriptions.unsentSubscribeFrames()
 
-        XCTAssertEqual(resubscribed.count, 1)
-        XCTAssertNotEqual(resubscribed.first?.id, early.id)
+        // only the waiting subscriber is sent; the early one keeps its id, so its messages arrive and it can be unsubscribed
+        XCTAssertEqual(sentOnConnect.map(\.topic), ["/user/topic/notifications"])
+        XCTAssertEqual(subscriptions.continuations(forMessageTo: topic, subscriptionId: early.id).count, 1)
+        XCTAssertEqual(subscriptions.remove(sentEarly).unsubscribeFrame, early)
+        XCTAssertNotNil(subscriptions.remove(waiting).unsubscribeFrame)
     }
 
     func testANewSessionSubscribesEverySubscriberAgainWithNewIds() throws {
@@ -45,7 +51,7 @@ final class StompSubscriptionsTests: XCTestCase {
         let before = [subscriptions.subscribeFrame(for: first), subscriptions.subscribeFrame(for: second)].compactMap(\.self)
 
         subscriptions.connectionLost()
-        let after = subscriptions.subscribeFramesForNewSession()
+        let after = subscriptions.unsentSubscribeFrames()
 
         XCTAssertEqual(after.map(\.topic), [topic, "/user/topic/notifications"])
         XCTAssertTrue(Set(after.map(\.id)).isDisjoint(with: before.map(\.id)))
@@ -98,7 +104,8 @@ final class StompSubscriptionsTests: XCTestCase {
         let (_, continuation) = AsyncStream<(any Sendable)?>.makeStream()
         let key = subscriptions.add(topic: topic, continuation: continuation)
         let early = try XCTUnwrap(subscriptions.subscribeFrame(for: key))
-        let current = try XCTUnwrap(subscriptions.subscribeFramesForNewSession().first)
+        subscriptions.connectionLost()
+        let current = try XCTUnwrap(subscriptions.unsentSubscribeFrames().first)
 
         XCTAssertTrue(subscriptions.continuations(forMessageTo: topic, subscriptionId: early.id).isEmpty)
         XCTAssertEqual(subscriptions.continuations(forMessageTo: topic, subscriptionId: current.id).count, 1)

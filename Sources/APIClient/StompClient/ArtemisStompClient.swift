@@ -168,7 +168,7 @@ extension ArtemisStompClient: SwiftStompDelegate {
         guard connectType == .toStomp else {
             return
         }
-        let frames = state.withLock { $0.subscriptions.subscribeFramesForNewSession() }
+        let frames = state.withLock { $0.subscriptions.unsentSubscribeFrames() }
         frames.forEach { send($0, with: swiftStomp) }
         publish(.connected)
     }
@@ -221,10 +221,15 @@ extension ArtemisStompClient: SwiftStompDelegate {
     public func onSocketEvent(eventName: String, description: String) {
         log.debug("Event Name: \(eventName), Description: \(description)")
         guard eventName == "cancelled" else { return }
-        let client = state.withLock { $0.subscriptions.isEmpty ? nil : $0.client }
-        if let client, !client.isConnected {
-            client.connect()
+        let client = state.withLock { current -> SwiftStomp? in
+            guard !current.subscriptions.isEmpty, let client = current.client, !client.isConnected else {
+                return nil
+            }
+            // the new session knows none of the subscriptions, so onConnect sends every one of them again
+            current.subscriptions.connectionLost()
+            return client
         }
+        client?.connect()
     }
 }
 
