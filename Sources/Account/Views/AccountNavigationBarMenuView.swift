@@ -86,7 +86,8 @@ struct AccountNavigationBarMenuView: View {
         .onChange(of: viewModel.error) { _, error in
             self.error = error
         }
-        .sheet(isPresented: $showProfile) {
+        // A changed profile picture is part of the account that the app keeps, so the menu reads it again.
+        .sheet(isPresented: $showProfile, onDismiss: { viewModel.getAccount() }) {
             if let account = viewModel.account.value {
                 ProfileView(account: account)
             } else {
