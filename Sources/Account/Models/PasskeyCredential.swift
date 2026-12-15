@@ -5,7 +5,7 @@
 //  Created by Anian Schleyer on 03.05.25.
 //
 
-public struct PasskeyCredential: Codable {
+public struct PasskeyCredential: Codable, Sendable {
     var authenticatorAttachment = "platform"
     let id: String
     let rawId: String

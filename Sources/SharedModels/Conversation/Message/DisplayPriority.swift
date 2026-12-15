@@ -8,7 +8,7 @@
 /**
  * The priority with which a post is shown in a list, PINNED represents a high priority, whereas ARCHIVED low priority.
  */
-public enum DisplayPriority: String, ConstantsEnum {
+public enum DisplayPriority: String, ConstantsEnum, Sendable {
     case pinned = "PINNED"
     case archived = "ARCHIVED"
     case noInformation = "NONE"

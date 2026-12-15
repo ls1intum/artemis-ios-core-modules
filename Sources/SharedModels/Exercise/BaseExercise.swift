@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-public protocol BaseExercise: Codable {
+public protocol BaseExercise: Codable, Sendable {
     associatedtype SelfType: BaseExercise
 
     static var type: String { get }
@@ -48,7 +48,7 @@ public protocol BaseExercise: Codable {
     func copyWithUpdatedParticipations(newParticipations: [Participation]) -> SelfType
 }
 
-public enum Exercise: Codable, Identifiable {
+public enum Exercise: Codable, Identifiable, Sendable {
 
     fileprivate enum Keys: String, CodingKey {
         case type
@@ -176,7 +176,7 @@ public enum Exercise: Codable, Identifiable {
     }
 }
 
-public enum Difficulty: String, Codable {
+public enum Difficulty: String, Codable, Sendable {
     case EASY
     case MEDIUM
     case HARD
@@ -204,14 +204,14 @@ public enum Difficulty: String, Codable {
     }
 }
 
-public enum Mode: String, Codable {
+public enum Mode: String, Codable, Sendable {
     case individual = "INDIVIDUAL"
     case team = "TEAM"
 }
 
 // IMPORTANT NOTICE: The following strings have to be consistent with the ones defined in Exercise.java
 
-public enum IncludedInOverallScore: String, Codable, CaseIterable {
+public enum IncludedInOverallScore: String, Codable, CaseIterable, Sendable {
     case includedCompletely = "INCLUDED_COMPLETELY"
     case includedAsBonus = "INCLUDED_AS_BONUS"
     case notIncluded = "NOT_INCLUDED"
@@ -249,7 +249,7 @@ public enum IncludedInOverallScore: String, Codable, CaseIterable {
     }
 }
 
-public enum AssessmentType: String, ConstantsEnum {
+public enum AssessmentType: String, ConstantsEnum, Sendable {
     case automatic = "AUTOMATIC"
     case automaticAthena = "AUTOMATIC_ATHENA"
     case semiAutomatic = "SEMI_AUTOMATIC"
@@ -270,7 +270,7 @@ public enum AssessmentType: String, ConstantsEnum {
     }
 }
 
-public struct Category: Codable {
+public struct Category: Codable, Sendable {
     public let category: String
     public let colorCode: String
 

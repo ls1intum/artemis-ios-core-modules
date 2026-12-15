@@ -1,6 +1,6 @@
 import Foundation
 
-public struct QuizExercise: BaseExercise {
+public struct QuizExercise: BaseExercise, Sendable {
 
     public typealias SelfType = QuizExercise
 
@@ -109,7 +109,7 @@ public struct QuizExercise: BaseExercise {
     }
 }
 
-public enum QuizStatus: String, ConstantsEnum {
+public enum QuizStatus: String, ConstantsEnum, Sendable {
     case closed = "CLOSED"
     case openForPractice = "OPEN_FOR_PRACTICE"
     case active = "ACTIVE"
@@ -118,14 +118,14 @@ public enum QuizStatus: String, ConstantsEnum {
     case unknown
 }
 
-public enum QuizMode: String, ConstantsEnum {
+public enum QuizMode: String, ConstantsEnum, Sendable {
     case synchronized = "SYNCHRONIZED"
     case batched = "BATCHED"
     case individual = "INDIVIDUAL"
     case unknown
 }
 
-public struct QuizBatch: Codable {
+public struct QuizBatch: Codable, Sendable {
     public var id: Int?
     public var startTime: Date?
     public var started: Bool?
@@ -134,7 +134,7 @@ public struct QuizBatch: Codable {
     public var password: String?
 }
 
-public struct EmbeddedCourse: Codable {
+public struct EmbeddedCourse: Codable, Sendable {
     public var id: Int
     public var title: String
 }

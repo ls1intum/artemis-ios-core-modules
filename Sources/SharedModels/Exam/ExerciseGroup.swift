@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct ExerciseGroup: Codable {
+public struct ExerciseGroup: Codable, Sendable {
     public var id: Int
     public var title: String?
     public var exercises: [Exercise]?

@@ -2,7 +2,7 @@ import Foundation
 import SharedModels
 import Common
 
-public protocol CourseService {
+public protocol CourseService: Sendable {
 
     /// Fetch courses for dashboard
     func getCourses() async -> DataState<CoursesForDashboardDTO>

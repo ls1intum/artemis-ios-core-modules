@@ -8,7 +8,7 @@
 import Foundation
 import Common
 
-class UserSessionStub: UserSession {
+class UserSessionStub: UserSession, @unchecked Sendable {
     init() {
         super.init(readOnly: false)
         notificationDeviceConfigurations.append(.init(institutionIdentifier: .tum, username: "artemis", skippedNotifications: false))

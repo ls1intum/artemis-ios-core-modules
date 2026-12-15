@@ -8,7 +8,7 @@
 import Foundation
 import CryptoKit
 
-public struct TextSubmission: BaseSubmission {
+public struct TextSubmission: BaseSubmission, Sendable {
     public static var type: String {
         "text"
     }
@@ -67,7 +67,7 @@ public extension TextSubmission {
     }
 }
 
-public struct TextBlock: Codable {
+public struct TextBlock: Codable, Sendable {
     public var id: String?
     public var text: String?
     public var startIndex: Int?
@@ -100,7 +100,7 @@ public struct TextBlock: Codable {
     }
 }
 
-public enum TextBlockType: String, ConstantsEnum {
+public enum TextBlockType: String, ConstantsEnum, Sendable {
     case automatic = "AUTOMATIC"
     case manual = "MANUAL"
     case unknown

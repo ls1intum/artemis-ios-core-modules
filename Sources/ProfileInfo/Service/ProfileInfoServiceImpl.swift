@@ -9,7 +9,7 @@ import Foundation
 import APIClient
 import Common
 
-class ProfileInfoServiceImpl: ProfileInfoService {
+final class ProfileInfoServiceImpl: ProfileInfoService {
     private let client = APIClient()
 
     struct GetProfileInfoRequest: APIRequest {

@@ -7,7 +7,7 @@
 
 import Common
 
-protocol PasskeyService {
+protocol PasskeyService: Sendable {
     /**
      * Perform a request to fetch a user's passkeys.
      */

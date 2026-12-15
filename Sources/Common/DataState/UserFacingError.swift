@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct UserFacingError: Codable {
+public struct UserFacingError: Codable, Sendable {
     public var title: String
     public var status: Int?
     public var detail: String?

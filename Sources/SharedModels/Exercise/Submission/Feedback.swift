@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct Feedback: Codable, Identifiable, Hashable {
+public struct Feedback: Codable, Identifiable, Hashable, Sendable {
     public var id: Int?
     public var text: String? /// max length = 500
     public var detailText: String? /// max length = 5000
@@ -40,7 +40,7 @@ public struct Feedback: Codable, Identifiable, Hashable {
 }
 
 // Based on: https://github.com/ls1intum/Artemis/blob/develop/src/main/java/de/tum/in/www1/artemis/domain/enumeration/FeedbackType.java
-public enum FeedbackType: String, ConstantsEnum {
+public enum FeedbackType: String, ConstantsEnum, Sendable {
     case automatic = "AUTOMATIC"
     case automaticAdapted = "AUTOMATIC_ADAPTED"
     case manual = "MANUAL"

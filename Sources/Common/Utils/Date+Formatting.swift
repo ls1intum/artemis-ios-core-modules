@@ -15,13 +15,10 @@ public extension ISO8601DateFormatter {
     }
 }
 
-public extension Formatter {
-    static let iso8601 = ISO8601DateFormatter([.withInternetDateTime, .withFractionalSeconds])
-}
-
 public extension Date {
     var iso8601: String {
-        return Formatter.iso8601.string(from: self)
+        // A value type, unlike ISO8601DateFormatter, which cannot be shared between threads safely.
+        return Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(self)
     }
 
     var mediumDateShortTime: String {

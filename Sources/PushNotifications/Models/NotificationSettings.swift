@@ -8,18 +8,18 @@
 import Foundation
 import SharedModels
 
-public struct NotificationSettingsInfo: Codable {
+public struct NotificationSettingsInfo: Codable, Sendable {
     let notificationTypes: [String: CourseNotificationType]
     let channels: [NotificationChannel]
     let presets: [NotificationSettingsPreset]
 }
 
-public struct NotificationSettings: Codable {
+public struct NotificationSettings: Codable, Sendable {
     var selectedPreset: Int
     var notificationTypeChannels: [String: [NotificationChannel: Bool]]
 }
 
-public enum NotificationChannel: String, CodingKeyRepresentable, ConstantsEnum {
+public enum NotificationChannel: String, CodingKeyRepresentable, ConstantsEnum, Sendable {
     case web = "WEBAPP"
     case push = "PUSH"
     case email = "EMAIL"

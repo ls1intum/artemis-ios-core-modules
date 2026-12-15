@@ -5,7 +5,7 @@
 //  Created by Senan Aslan on 11.06.26.
 //
 
-public struct IrisResponseNotification: CourseBaseNotification {
+public struct IrisResponseNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
     public var courseIconUrl: String?

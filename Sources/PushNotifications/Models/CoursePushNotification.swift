@@ -8,7 +8,7 @@
 import Foundation
 import SharedModels
 
-public enum CoursePushNotification: Codable {
+public enum CoursePushNotification: Codable, Sendable {
 
     fileprivate enum Keys: String, CodingKey {
         case type = "notificationType"
@@ -172,7 +172,7 @@ private struct NotificationDecoder<Key: CodingKey> {
     }
 }
 
-public enum CourseNotificationType: String, Codable, CodingKeyRepresentable, ConstantsEnum {
+public enum CourseNotificationType: String, Codable, CodingKeyRepresentable, ConstantsEnum, Sendable {
     // Communication
     case addedToChannelNotification
     case channelDeletedNotification
@@ -206,7 +206,7 @@ public enum CourseNotificationType: String, Codable, CodingKeyRepresentable, Con
     case unknown
 }
 
-public protocol CourseBaseNotification: Codable {
+public protocol CourseBaseNotification: Codable, Sendable {
     var courseId: Int? { get set }
     /// Settable because the typed shape carries this beside the payload rather than inside it, so the decoder fills it
     /// in from the level above.
@@ -214,7 +214,7 @@ public protocol CourseBaseNotification: Codable {
     var courseIconUrl: String? { get set }
 }
 
-public protocol DisplayableNotification {
+public protocol DisplayableNotification: Sendable {
     var title: String { get }
     var subtitle: String? { get }
     var body: String? { get }
