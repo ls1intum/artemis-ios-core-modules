@@ -1,6 +1,7 @@
 import Common
 import Foundation
 import Observation
+import RswiftResources
 import SharedModels
 
 /// Changing and removing the profile picture of the signed-in user.
