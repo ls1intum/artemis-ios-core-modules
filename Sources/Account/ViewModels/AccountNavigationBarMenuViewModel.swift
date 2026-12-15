@@ -104,7 +104,6 @@ class AccountNavigationBarMenuViewModel {
         let result = await AccountServiceFactory.shared.getAccount()
         switch result {
         case .done(let account):
-            UserSessionFactory.shared.user = account
             self.account = .done(response: account)
             profilePicUrl = account.imagePath
         default:

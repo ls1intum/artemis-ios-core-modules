@@ -18,15 +18,15 @@ import Synchronization
 /// The class is not `final` because tests substitute `UserSessionStub`, which is why `Sendable` is `@unchecked`: subclasses must keep
 /// their own state behind a lock or not have any.
 ///
-/// Locking: the login session (`sessionID`, `username`, `password`, `notificationDeviceConfigurations`, the end handlers) sits in
-/// `sessionState` behind the recursive `lock`, because a session begins and ends together with its keychain items and an operation
-/// bound to a session may read the session again. Everything else sits in `state` behind its mutex. The mutex is only ever taken last
-/// and never held while taking `lock`, so the two cannot deadlock. Observers of the login session are notified after both locks are
-/// released. The other properties notify their observers at once, so they must not be written inside a transaction or `performIfCurrent`.
+/// Locking: the login session (`sessionID`, `tokenExpired`, `username`, `password`, `notificationDeviceConfigurations`, the end
+/// handlers) sits in `sessionState` behind the recursive `lock`, because a session begins and ends together with its keychain items
+/// and an operation bound to a session may read the session again. Everything else sits in `state` behind its mutex. The mutex is
+/// only ever taken last and never held while taking `lock`, so the two cannot deadlock. Observers of the login session are notified
+/// after both locks are released. The other properties notify their observers at once, so they must not be written inside a
+/// transaction or `performIfCurrent`.
 public class UserSession: Observable, @unchecked Sendable {
 
     private struct State {
-        var tokenExpired = false
         var didLogInWithPassword = false
         var notificationSetupError: UserFacingError?
         var institution: InstitutionIdentifier?
@@ -56,9 +56,10 @@ public class UserSession: Observable, @unchecked Sendable {
         registrar.access(self, keyPath: \.password)
         return transaction { $0.password }
     }
-    public internal(set) var tokenExpired: Bool {
-        get { read(\.tokenExpired, of: \.tokenExpired) }
-        set { write(\.tokenExpired, of: \.tokenExpired, newValue) }
+    /// Whether the last login ended because the server rejected its credentials.
+    public var tokenExpired: Bool {
+        registrar.access(self, keyPath: \.tokenExpired)
+        return transaction { $0.tokenExpired }
     }
     /// Temporarily save login method to recommend passkeys
     public var didLogInWithPassword: Bool {
@@ -125,7 +126,7 @@ public class UserSession: Observable, @unchecked Sendable {
 
     /// Tells observers that a property of the login session changed. Only called after the transaction that changed it
     /// released `lock`, so that observers read the committed state.
-    private func notifyObservers<Value>(of keyPath: KeyPath<UserSession, Value>) {
+    func notifyObservers<Value>(of keyPath: KeyPath<UserSession, Value>) {
         registrar.withMutation(of: self, keyPath: keyPath) {}
     }
 
@@ -168,7 +169,12 @@ public class UserSession: Observable, @unchecked Sendable {
     }
 
     public func setTokenExpired(expired: Bool) {
-        tokenExpired = expired
+        transaction { state in
+            state.tokenExpired = expired
+            state.afterTransaction.append { [weak self] in
+                self?.notifyObservers(of: \.tokenExpired)
+            }
+        }
     }
 
     public func getToken() -> String? {
@@ -207,6 +213,7 @@ public class UserSession: Observable, @unchecked Sendable {
             }
             let sessionID = UUID()
             state.sessionID = sessionID
+            state.generation += 1
             KeychainHelper.shared.save(Data(sessionID.uuidString.utf8), service: .sessionIDKey, account: "Artemis")
             KeychainHelper.shared.save(Data(true.description.utf8), service: .isLoggedInKey, account: "Artemis")
             notifyAfterTransaction(state)
@@ -221,18 +228,24 @@ public class UserSession: Observable, @unchecked Sendable {
         endSession { $0 == sessionID } != nil
     }
 
+    /// Like `endSession(ifCurrent:)`, but also runs `whileEnding` as part of the end, before a newer session can begin.
     @discardableResult
-    private func endSession(where shouldEnd: (UUID) -> Bool) -> UUID? {
+    func endSession(where shouldEnd: (UUID) -> Bool, whileEnding: (LoginSessionState) -> Void = { _ in }) -> UUID? {
         transaction { state in
             guard let sessionID = state.sessionID, shouldEnd(sessionID) else {
                 return nil
             }
             precondition(state.conditionalOperationDepth == 0, "A login session must not begin or end inside performIfCurrent")
+            whileEnding(state)
             // Marks the end in the keychain first, so that an end interrupted by termination is completed at the next start.
             KeychainHelper.shared.save(Data(sessionID.uuidString.utf8), service: .endingSessionKey, account: "Artemis")
             state.sessionID = nil
+            state.generation += 1
             Self.persistEnd(of: state)
             notifyAfterTransaction(state)
+            state.afterTransaction.append { [weak self] in
+                self?.notifyObservers(of: \.tokenExpired)
+            }
             let handlers = state.endHandlers
             state.afterTransaction.append {
                 Self.run(handlers, for: sessionID)
@@ -274,36 +287,6 @@ public class UserSession: Observable, @unchecked Sendable {
             state.conditionalOperationDepth += 1
             defer { state.conditionalOperationDepth -= 1 }
             return try body()
-        }
-    }
-
-    public func saveUsername(username: String?) {
-        transaction { state in
-            state.username = username
-            if let username {
-                let usernameData = Data(username.description.utf8)
-                KeychainHelper.shared.save(usernameData, service: .usernameKey, account: "Artemis")
-            } else {
-                KeychainHelper.shared.delete(service: .usernameKey, account: "Artemis")
-            }
-            state.afterTransaction.append { [weak self] in
-                self?.notifyObservers(of: \.username)
-            }
-        }
-    }
-
-    public func savePassword(password: String?) {
-        transaction { state in
-            state.password = password
-            if let password {
-                let passwordData = Data(password.description.utf8)
-                KeychainHelper.shared.save(passwordData, service: .passwordKey, account: "Artemis")
-            } else {
-                KeychainHelper.shared.delete(service: .passwordKey, account: "Artemis")
-            }
-            state.afterTransaction.append { [weak self] in
-                self?.notifyObservers(of: \.password)
-            }
         }
     }
 
@@ -373,7 +356,7 @@ public class UserSession: Observable, @unchecked Sendable {
 
     /// Runs `body` while holding the session lock. Observers are notified and end handlers run only after the
     /// outermost transaction released the lock, so they see the committed state and cannot run inside a transaction.
-    private func transaction<T>(_ body: (LoginSessionState) throws -> T) rethrows -> T {
+    func transaction<T>(_ body: (LoginSessionState) throws -> T) rethrows -> T {
         lock.lock()
         sessionState.transactionDepth += 1
         defer {
@@ -385,7 +368,7 @@ public class UserSession: Observable, @unchecked Sendable {
         return try body(sessionState)
     }
 
-    private func notifyAfterTransaction(_ state: LoginSessionState) {
+    func notifyAfterTransaction(_ state: LoginSessionState) {
         state.afterTransaction.append { [weak self] in
             self?.notifyObservers(of: \.sessionID)
             self?.notifyObservers(of: \.isLoggedIn)
