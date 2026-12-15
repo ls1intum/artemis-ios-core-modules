@@ -5,6 +5,7 @@
 //  Created by Sven Andabaka on 26.01.23.
 //
 
+import RswiftResources
 import SwiftUI
 import Common
 
