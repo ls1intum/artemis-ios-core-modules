@@ -187,9 +187,9 @@ final class PushNotificationServiceRegistrationTests: XCTestCase {
         let session = session!
         let service = PushNotificationServiceImpl(session: session,
                                                   registrationQueue: PushRegistrationQueue { session.sessionID },
-                                                  sendRegisterRequest: { _ in
+                                                  sendRegisterRequest: { [keyResponse] _ in
                                                       XCTFail("Work of an ended session must not register for the next one")
-                                                      return self.keyResponse
+                                                      return keyResponse
                                                   })
 
         let result = await UserSession.withRequiredSession(endedSessionID) {
@@ -207,7 +207,6 @@ final class PushNotificationServiceRegistrationTests: XCTestCase {
         XCTAssertEqual(keychain.configurationWritesOnMainThread, [false])
     }
 
-    @MainActor
     func testObserverOfTheErrorCanEndTheSession() async throws {
         let firstSessionID = try XCTUnwrap(session.sessionID)
         let session = session!

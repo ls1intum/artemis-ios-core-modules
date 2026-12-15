@@ -16,11 +16,11 @@ final class PushNotificationServiceImpl: PushNotificationService {
 
     private let session: UserSession
     private let registrationQueue: PushRegistrationQueue
-    private let sendRegisterRequest: (RegisterRequest) async -> Result<(RegisterResponse, Int), APIClientError>
+    private let sendRegisterRequest: @Sendable (RegisterRequest) async -> Result<(RegisterResponse, Int), APIClientError>
 
     init(session: UserSession = UserSessionFactory.shared,
          registrationQueue: PushRegistrationQueue = .shared,
-         sendRegisterRequest: @escaping (RegisterRequest) async -> Result<(RegisterResponse, Int), APIClientError> = {
+         sendRegisterRequest: @escaping @Sendable (RegisterRequest) async -> Result<(RegisterResponse, Int), APIClientError> = {
              await APIClient().sendRequest($0)
          }) {
         self.session = session

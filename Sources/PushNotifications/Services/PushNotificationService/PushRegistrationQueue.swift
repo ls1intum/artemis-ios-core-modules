@@ -33,7 +33,7 @@ actor PushRegistrationQueue {
     }
 
     /// Runs an operation. A result that arrives after the session of the operation ended is for the operation to drop.
-    typealias Body = () async -> NetworkResponse
+    typealias Body = @Sendable () async -> NetworkResponse
 
     static let shared = PushRegistrationQueue()
 
