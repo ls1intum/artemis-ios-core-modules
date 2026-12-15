@@ -31,7 +31,7 @@ final class MentionTargetTests: XCTestCase {
 
     func testPreparedTopLevelMentionOpensTheConversation() async throws {
         let mention = try notification(#"{"postId": 51, "channelId": 462}"#)
-        let content = await PushNotificationHandler.prepareNotification(mention)
+        let content = await PushNotificationHandler.prepareNotification(mention, sessionID: nil)
         let storedTarget = content?.userInfo[PushNotificationUserInfoKeys.target] as? String
         XCTAssertEqual(storedTarget, "courses/3/communication?conversationId=462")
     }

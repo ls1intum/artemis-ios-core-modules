@@ -13,10 +13,12 @@ import Common
 
 class PushNotificationCipher {
 
-    static func decrypt(payload: String, iv: String) -> PushNotification? {
-        guard let privateKey = UserSessionFactory.shared.getCurrentNotificationEncryptionKey() else {
+    /// Decrypts a push with the current key and returns it with the login session that the key belongs to.
+    static func decrypt(payload: String, iv: String) -> (notification: PushNotification, sessionID: UUID)? {
+        guard let decryptionKey = UserSessionFactory.shared.getCurrentNotificationDecryptionKey() else {
             return nil
         }
+        let privateKey = decryptionKey.key
 
         // Decode IV from base64 to String
         guard let ivAsData = Data(base64Encoded: iv) else {
@@ -42,7 +44,7 @@ class PushNotificationCipher {
                 throw PushNotificationVersionError.invalidVersion
             }
 
-            return try decoder.decode(PushNotification.self, from: Data(decrypted))
+            return (try decoder.decode(PushNotification.self, from: Data(decrypted)), decryptionKey.sessionID)
         } catch {
             log.error("error decrypting: \(error)")
             return nil

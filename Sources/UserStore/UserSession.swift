@@ -298,7 +298,8 @@ public class UserSession: Observable, @unchecked Sendable {
                                                                                   username: username,
                                                                                   skippedNotifications: skippedNotifications,
                                                                                   apnsDeviceToken: token,
-                                                                                  notificationsEncryptionKey: encryptionKey)
+                                                                                  notificationsEncryptionKey: encryptionKey,
+                                                                                  sessionID: state.sessionID)
 
             if let index = state.notificationDeviceConfigurations.firstIndex(where: { $0.institutionIdentifier == institution && $0.username == username }) {
                 state.notificationDeviceConfigurations[index] = notificationDeviceConfiguration
@@ -326,30 +327,44 @@ public class UserSession: Observable, @unchecked Sendable {
     }
 
     /// Gets the currently active key for decrypting notifications.
-    /// This reads the latest keychain data because the notification extension can outlive the app, thus the key may
-    /// have changed while the UserSession is still in memory. A key is only active while a login session is stored,
-    /// so the key of an ended session never decrypts. The institution is refreshed as well, because the extension
-    /// builds its requests from it.
     public func getCurrentNotificationEncryptionKey() -> Data? {
-        let (key, storedInstitution) = transaction { _ -> (Data?, InstitutionIdentifier) in
+        getCurrentNotificationDecryptionKey()?.key
+    }
+
+    /// Gets the currently active key for decrypting notifications together with the login session that stored it,
+    /// read in one go, so that a notification is attributed to the session whose key decrypted it and not to the
+    /// session this process happens to hold. This reads the latest keychain data because the notification extension
+    /// can outlive the app, thus the key may have changed while the UserSession is still in memory. A key only
+    /// decrypts while the session that stored it is stored as the current one, so the key of an ended session never
+    /// decrypts. The institution is refreshed as well, because the extension builds its requests from it.
+    public func getCurrentNotificationDecryptionKey() -> (key: Data, sessionID: UUID)? {
+        let (decryptionKey, storedInstitution) = transaction { _ -> ((key: Data, sessionID: UUID)?, InstitutionIdentifier) in
             let institution = KeychainHelper.shared.read(service: .institutionKey, account: "Artemis")
                 .map { InstitutionIdentifier(value: String(bytes: $0, encoding: .utf8)) } ?? .tum
             guard Self.readString(.isLoggedInKey) == "true",
                   Self.readString(.endingSessionKey) == nil else {
                 return (nil, institution)
             }
+            // Until the app migrated a login of a version without login sessions, it has no stored identifier.
+            let storedSessionID = Self.readString(.sessionIDKey).flatMap(UUID.init(uuidString:)) ?? Self.legacySessionID
             let username = Self.readString(.usernameKey)
             guard let config = Self.readNotificationDeviceConfigurations()
                     .first(where: { $0.institutionIdentifier == institution && $0.username == username }),
-                  let key = config.notificationsEncryptionKey else {
+                  let key = config.notificationsEncryptionKey,
+                  let keyAsData = Data(base64Encoded: key) else {
                 return (nil, institution)
             }
-            return (Data(base64Encoded: key), institution)
+            // A key stored by a version without login sessions belongs to the login that version stored.
+            let keySessionID = config.sessionID ?? Self.legacySessionID
+            guard keySessionID == storedSessionID else {
+                return (nil, institution)
+            }
+            return ((keyAsData, keySessionID), institution)
         }
         if self.institution != storedInstitution {
             self.institution = storedInstitution
         }
-        return key
+        return decryptionKey
     }
 
     // MARK: - Transactions

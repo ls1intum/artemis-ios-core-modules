@@ -11,35 +11,36 @@ import Common
 import RswiftResources
 import SwiftyBeaver
 import UserNotifications
+import UserStore
 
 public class PushNotificationHandler {
 
     public static func extractNotification(from payload: String, iv: String) async -> UNMutableNotificationContent? {
         log.verbose("Notification received with payload: \(payload)")
 
-        guard let notification = PushNotificationCipher.decrypt(payload: payload, iv: iv) else {
+        guard let decrypted = PushNotificationCipher.decrypt(payload: payload, iv: iv) else {
             log.verbose("Notification could not be decrypted.")
             return nil
         }
 
-        return await prepareNotification(notification)
+        return await prepareNotification(decrypted.notification, sessionID: decrypted.sessionID)
     }
 
     public static func handle(payload: String, iv: String) {
         log.verbose("Notification received with payload: \(payload)")
 
-        guard let notification = PushNotificationCipher.decrypt(payload: payload, iv: iv) else {
+        guard let decrypted = PushNotificationCipher.decrypt(payload: payload, iv: iv) else {
             log.verbose("Notification could not be decrypted.")
             return
         }
 
-        dispatchNotification(notification)
+        dispatchNotification(decrypted.notification, sessionID: decrypted.sessionID)
 
         // post local notification
         NotificationCenter.default.post(name: Notification.Name("receivedNewNotification"), object: nil)
     }
 
-    private static func dispatchNotification(_ notification: PushNotification) {
+    private static func dispatchNotification(_ notification: PushNotification, sessionID: UUID) {
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             if settings.authorizationStatus != .authorized {
                 log.error("Notifications are not allowed")
@@ -48,7 +49,7 @@ public class PushNotificationHandler {
         }
 
         Task {
-            guard let notification = await prepareNotification(notification)  else {
+            guard let notification = await prepareNotification(notification, sessionID: sessionID)  else {
                 log.debug("NotificationType does not support displaying notifications.")
                 return
             }
@@ -63,7 +64,9 @@ public class PushNotificationHandler {
         }
     }
 
-    static func prepareNotification(_ notification: PushNotification) async -> UNMutableNotificationContent? {
+    /// Builds the content of a notification. It carries `sessionID`, the login session it belongs to, so that taps
+    /// and actions on it can be ignored once that session ended.
+    static func prepareNotification(_ notification: PushNotification, sessionID: UUID?) async -> UNMutableNotificationContent? {
         guard let notificationDto = notification.courseNotificationDTO,
               let displayable = notificationDto.displayable else { return nil }
 
@@ -78,6 +81,9 @@ public class PushNotificationHandler {
 
         if let target = (displayable as? NavigatableNotification)?.relativePath {
             content.userInfo[PushNotificationUserInfoKeys.target] = target
+        }
+        if let sessionID {
+            content.userInfo[PushNotificationUserInfoKeys.sessionID] = sessionID.uuidString
         }
         if let communicationInfo = notificationDto.communicationInfo {
             content.userInfo[PushNotificationUserInfoKeys.communicationInfo] = communicationInfo.asData
@@ -128,11 +134,15 @@ public class PushNotificationHandler {
     /// Schedules a local notification that will be sent to the user when the current
     /// login session, and thus the push notification token, is invalidated
     public static func scheduleNotificationForSessionExpired() {
-        guard let cookies = URLSession.shared.configuration.httpCookieStorage?.cookies else {
-            return
-        }
-        let jwtCookie = cookies.first { $0.name == "jwt" }
-        if let jwtCookie, let expiryDate = jwtCookie.expiresDate {
+        let userSession = UserSessionFactory.shared
+        let sessionID = userSession.sessionID
+        // The token is read and the reminder added while the session is current, so the reminder carries the session
+        // of its token, and the end of that session, which removes pending reminders, comes after it.
+        userSession.performIfCurrent(sessionID) {
+            let jwtCookie = sessionCookies()?.first { $0.name == "jwt" }
+            guard let sessionID, let expiryDate = jwtCookie?.expiresDate else {
+                return
+            }
             let triggerComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: expiryDate)
             let trigger = UNCalendarNotificationTrigger(dateMatching: triggerComponents,
                                                         repeats: false)
@@ -140,12 +150,23 @@ public class PushNotificationHandler {
             let content = UNMutableNotificationContent()
             content.title = R.string.localizable.sessionExpiredTitle()
             content.body = R.string.localizable.sessionExpiredBody()
+            content.userInfo[PushNotificationUserInfoKeys.sessionID] = sessionID.uuidString
 
             let notification = UNNotificationRequest(identifier: LocalNotificationIdentifiers.sessionExpired,
                                                      content: content,
                                                      trigger: trigger)
-            UNUserNotificationCenter.current().add(notification)
+            addNotificationRequest(notification)
         }
+    }
+
+    /// The stored cookies, which hold the token of the current session. Replaceable for tests.
+    nonisolated(unsafe) static var sessionCookies: () -> [HTTPCookie]? = {
+        URLSession.shared.configuration.httpCookieStorage?.cookies
+    }
+
+    /// Adds a local notification. Replaceable for tests.
+    nonisolated(unsafe) static var addNotificationRequest: (UNNotificationRequest) -> Void = {
+        UNUserNotificationCenter.current().add($0)
     }
 }
 
@@ -160,6 +181,7 @@ public class PushNotificationActionIdentifiers {
 public class PushNotificationUserInfoKeys {
     static let target = "target"
     static let communicationInfo = "communicationInfo"
+    static let sessionID = "sessionID"
 }
 
 public class LocalNotificationIdentifiers {
