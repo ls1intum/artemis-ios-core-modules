@@ -9,6 +9,7 @@ import Common
 import Foundation
 import OpenAPIRuntime
 import OpenAPIURLSession
+import SwiftyBeaver
 
 extension APIClient {
 

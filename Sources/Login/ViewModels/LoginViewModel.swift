@@ -4,6 +4,7 @@ import Common
 import Foundation
 import Observation
 import ProfileInfo
+import RswiftResources
 import SharedModels
 import UserStore
 
