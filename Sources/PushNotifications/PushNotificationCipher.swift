@@ -7,6 +7,7 @@
 
 import Foundation
 import CryptoSwift
+import SwiftyBeaver
 import UserStore
 import Common
 

@@ -7,6 +7,7 @@
 
 import Foundation
 import APIClient
+import SwiftyBeaver
 import UserStore
 import Common
 

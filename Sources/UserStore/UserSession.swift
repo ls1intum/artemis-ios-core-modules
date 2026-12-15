@@ -8,6 +8,7 @@
 import Foundation
 import Common
 import Observation
+import SwiftyBeaver
 import Synchronization
 
 /// The login, institution and notification state of the signed-in user.

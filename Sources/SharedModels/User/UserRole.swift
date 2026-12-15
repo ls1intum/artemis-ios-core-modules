@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import RswiftResources
 import SwiftUI
 
 public enum UserRole: String, RawRepresentable, Codable, Sendable {

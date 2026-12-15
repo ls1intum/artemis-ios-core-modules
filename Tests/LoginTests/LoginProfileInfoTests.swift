@@ -1,3 +1,4 @@
+import Common
 import ProfileInfo
 import XCTest
 @testable import Login
