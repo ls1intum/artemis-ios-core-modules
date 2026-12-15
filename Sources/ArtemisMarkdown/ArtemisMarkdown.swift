@@ -6,18 +6,45 @@ import DesignLibrary
 public struct ArtemisMarkdownView: View {
 
     let string: String
+    private let inlineActions: [URL: MarkdownInlineAction]
 
     public init(string: String) {
+        self.init(string: string, inlineActions: [:])
+    }
+
+    public init(string: String, inlineActions: [URL: MarkdownInlineAction]) {
         var input = string
         RegexReplacementVisitors.visitAll(input: &input)
         self.string = input
+        self.inlineActions = inlineActions
     }
 
     public var body: some View {
+        content.markdownTheme(.artemis)
+    }
+
+    @ViewBuilder private var content: some View {
+        if inlineActions.isEmpty {
+            markdown
+        } else {
+            markdown.markdownBlockStyle(\.paragraph) { configuration in
+                let source = configuration.content.renderMarkdown()
+                if let paragraph = MarkdownActionParagraph(source: source, baseURL: UserSessionFactory.shared.institution?.baseURL, actions: inlineActions) {
+                    paragraph.markdownMargin(top: 0, bottom: 16)
+                } else {
+                    configuration.label
+                        .fixedSize(horizontal: false, vertical: true)
+                        .relativeLineSpacing(.em(0.25))
+                        .markdownMargin(top: 0, bottom: 16)
+                }
+            }
+        }
+    }
+
+    private var markdown: some View {
         Markdown(string,
                  baseURL: UserSessionFactory.shared.institution?.baseURL,
                  imageBaseURL: UserSessionFactory.shared.institution?.baseURL)
-            .markdownTheme(.artemis)
             .markdownSoftBreakMode(.lineBreak)
             .markdownImageProvider(ArtemisImageProvider())
             .markdownInlineImageProvider(ArtemisInlineImageProvider())
