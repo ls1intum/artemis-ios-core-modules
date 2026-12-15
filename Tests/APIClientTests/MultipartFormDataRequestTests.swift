@@ -25,14 +25,14 @@ final class MultipartFormDataRequestTests: XCTestCase {
         XCTAssertEqual(request.url?.absoluteString, "https://artemis.example.org/api/core/upload")
     }
 
-    func testFormCanBePut() {
+    func testFormCanBePut() throws {
         var request = MultipartFormDataRequest(path: "api/account/profile-picture", method: .put)
         request.addDataField(named: "file", filename: "profile-picture.jpg", data: Data([1, 2, 3]), mimeType: "image/jpeg")
 
         let urlRequest = request.asURLRequest()
 
         XCTAssertEqual(urlRequest.httpMethod, "PUT")
-        let body = String(decoding: urlRequest.httpBody ?? Data(), as: UTF8.self)
+        let body = try XCTUnwrap(String(bytes: urlRequest.httpBody ?? Data(), encoding: .utf8))
         XCTAssertTrue(body.contains("name=\"file\"; filename=\"profile-picture.jpg\""))
         XCTAssertTrue(body.contains("Content-Type: image/jpeg"))
     }
