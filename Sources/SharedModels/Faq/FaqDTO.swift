@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 24.10.24.
 //
 
+import DesignLibrary
 import Foundation
 import SwiftUI
 

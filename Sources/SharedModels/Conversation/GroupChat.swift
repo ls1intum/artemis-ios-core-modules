@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import RswiftResources
 import SwiftUI
 
 public struct GroupChat: BaseConversation, Sendable {

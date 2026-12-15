@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import RswiftResources
 import SharedModels
 
 public struct NotificationSettingsInfo: Codable, Sendable {

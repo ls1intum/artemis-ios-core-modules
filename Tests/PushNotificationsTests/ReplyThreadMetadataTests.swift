@@ -134,7 +134,7 @@ final class ReplyThreadMetadataTests: XCTestCase {
           "payload": {"postId": 51, "replyId": 17, "channelId": 275}}}
         """
         let notification = try JSONDecoder().decode(PushNotification.self, from: Data(body.utf8))
-        let content = await PushNotificationHandler.prepareNotification(notification)
+        let content = await PushNotificationHandler.prepareNotification(notification, sessionID: nil)
         XCTAssertEqual(content?.threadIdentifier, "thread-51")
     }
 

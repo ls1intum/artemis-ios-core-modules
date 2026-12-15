@@ -7,6 +7,7 @@
 
 import DesignLibrary
 @preconcurrency import MarkdownUI
+import Kingfisher
 import NetworkImage
 import SwiftUI
 

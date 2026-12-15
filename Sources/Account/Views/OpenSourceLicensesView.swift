@@ -3,6 +3,7 @@
 //  ArtemisCore
 //
 
+import RswiftResources
 import SwiftUI
 
 /// The third-party libraries of the app, each with the name of its license and a link to the license text.

@@ -8,6 +8,8 @@
 
 import Foundation
 import Common
+import RswiftResources
+import SwiftyBeaver
 import UserNotifications
 import UserStore
 
@@ -64,7 +66,7 @@ public class PushNotificationHandler {
 
     /// Builds the content of a notification. It carries `sessionID`, the login session it belongs to, so that taps
     /// and actions on it can be ignored once that session ended.
-    static func prepareNotification(_ notification: PushNotification, sessionID: UUID? = nil) async -> UNMutableNotificationContent? {
+    static func prepareNotification(_ notification: PushNotification, sessionID: UUID?) async -> UNMutableNotificationContent? {
         guard let notificationDto = notification.courseNotificationDTO,
               let displayable = notificationDto.displayable else { return nil }
 

@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 12.12.24.
 //
 
+import Common
 import CryptoKit
 import DesignLibrary
 import Foundation
