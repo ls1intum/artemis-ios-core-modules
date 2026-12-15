@@ -7,6 +7,7 @@
 
 import AuthenticationServices
 import DesignLibrary
+import RswiftResources
 import SwiftUI
 
 struct PasskeySettingsView: View {

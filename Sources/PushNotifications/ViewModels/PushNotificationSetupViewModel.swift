@@ -7,6 +7,7 @@
 
 import Foundation
 import Common
+import SwiftyBeaver
 import UserStore
 import Observation
 import UIKit

@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 27.08.25.
 //
 
+import DesignLibrary
+import RswiftResources
 import SwiftUI
 
 struct PasskeyRecommendationView: View {
