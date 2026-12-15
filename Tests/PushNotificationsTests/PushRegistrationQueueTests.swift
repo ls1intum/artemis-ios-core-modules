@@ -163,7 +163,7 @@ final class PushRegistrationQueueTests: XCTestCase {
         XCTAssertEqual(events, ["sent key-1", "stored key-1", "sent key-2", "stored key-2"])
     }
 
-    func testRegistrationAfterAnUnregistrationIsSentAgain() async {
+    func testRegistrationWaitingBehindTheUnregistrationOfItsSessionIsNotSent() async {
         let queue = PushRegistrationQueue { [loginA] in loginA }
         let device = Device()
 
@@ -173,16 +173,32 @@ final class PushRegistrationQueueTests: XCTestCase {
             await device.record("unregistered")
             return .success
         }
+        // The logout is under way, but the session ends only after the unregistration returned.
         let second = await queue.enqueue(.register(deviceToken: "token-a", sessionID: loginA),
                                          registration(on: device, key: "key-2"))
         await device.openGate()
         _ = await first.value
         _ = await unregistration.value
-        _ = await second.value
+        let result = await second.value
 
-        XCTAssertNotEqual(first, second)
+        guard case .failure(let error) = result else {
+            XCTFail("Expected the registration behind the unregistration to fail, got \(result)")
+            return
+        }
+        XCTAssertEqual(error as? APIClientError, .sessionEnded)
         let events = await device.events
-        XCTAssertEqual(events, ["sent key-1", "stored key-1", "unregistered", "sent key-2", "stored key-2"])
+        XCTAssertEqual(events, ["sent key-1", "stored key-1", "unregistered"], "The device must not be registered again for the user who logs out")
+    }
+
+    func testRegistrationAfterAnUnregistrationThatFailedIsSent() async {
+        let queue = PushRegistrationQueue { [loginA] in loginA }
+        let device = Device()
+
+        _ = await queue.run(.unregister(sessionID: loginA)) { .failure(error: APIClientError.networkError(error: URLError(.notConnectedToInternet))) }
+        _ = await queue.run(.register(deviceToken: "token-a", sessionID: loginA), registration(on: device, key: "key-1"))
+
+        let events = await device.events
+        XCTAssertEqual(events, ["sent key-1", "stored key-1"], "The user stays logged in when the unregistration failed")
     }
 
     // MARK: - Change of login

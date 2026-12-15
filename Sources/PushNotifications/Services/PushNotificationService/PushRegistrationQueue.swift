@@ -39,6 +39,9 @@ actor PushRegistrationQueue {
 
     private let currentSessionID: @Sendable () -> UUID?
 
+    /// The session whose device was unregistered. The logout ends that session right after, so a registration that was
+    /// still waiting must not put the device back for the user who is leaving.
+    private var unregisteredSessionID: UUID?
     private var lastOperation: Operation?
     private var lastTask: Task<NetworkResponse, Never>?
     private var lastIdentifier = 0
@@ -67,8 +70,11 @@ actor PushRegistrationQueue {
         let task = Task {
             _ = await previousTask?.value
             let result: NetworkResponse
-            if currentSessionID() == operation.sessionID {
+            if currentSessionID() == operation.sessionID, !isRegistrationAfterUnregistration(operation) {
                 result = await body()
+                if case .unregister = operation, case .success = result {
+                    unregisteredSessionID = operation.sessionID
+                }
             } else {
                 result = .failure(error: APIClientError.sessionEnded)
             }
@@ -81,5 +87,12 @@ actor PushRegistrationQueue {
         lastOperation = operation
         lastTask = task
         return task
+    }
+
+    private func isRegistrationAfterUnregistration(_ operation: Operation) -> Bool {
+        if case .register = operation {
+            return unregisteredSessionID == operation.sessionID
+        }
+        return false
     }
 }
