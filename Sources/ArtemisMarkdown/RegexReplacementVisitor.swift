@@ -5,6 +5,7 @@
 //  Created by Nityananda Zbil on 19.10.23.
 //
 
+import Common
 import Foundation
 import UserStore
 
@@ -12,7 +13,7 @@ struct RegexReplacementVisitor<Output> {
     let regex: Regex<Output>
     /// The tags around the references of this visitor. Empty for patterns without tags.
     var delimiters: [ReferenceDelimiters] = []
-    let replacement: (Regex<Output>.Match) -> String
+    let replacement: @Sendable (Regex<Output>.Match) -> String
 
     func visit(input: inout String) {
         guard !delimiters.isEmpty else {
@@ -37,6 +38,9 @@ struct RegexReplacementVisitor<Output> {
         input = output
     }
 }
+
+// A `Regex` is immutable once built and a visitor never changes it, but the standard library does not mark it `Sendable`.
+extension RegexReplacementVisitor: @unchecked Sendable {}
 
 enum RegexReplacementVisitors {
 

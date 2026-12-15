@@ -8,8 +8,9 @@
 import Foundation
 import SwiftUI
 import Common
+import SwiftyBeaver
 
-public enum ConversationType: String, Codable {
+public enum ConversationType: String, Codable, Sendable {
     case oneToOneChat
     case groupChat
     case channel
@@ -25,7 +26,7 @@ public enum ConversationType: String, Codable {
     }
 }
 
-public protocol BaseConversation: Codable {
+public protocol BaseConversation: Codable, Sendable {
     var type: ConversationType { get }
     var id: Int64 { get }
     var creationDate: Date? { get }
@@ -42,10 +43,10 @@ public protocol BaseConversation: Codable {
 
     // computed properties
     var conversationName: String { get }
-    var icon: AnyView? { get }
+    @MainActor var icon: AnyView? { get }
 }
 
-public enum Conversation: Codable, Identifiable {
+public enum Conversation: Codable, Identifiable, Sendable {
 
     fileprivate enum Keys: String, CodingKey {
         case type

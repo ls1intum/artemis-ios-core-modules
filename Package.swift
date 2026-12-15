@@ -220,11 +220,26 @@ let package = Package(
             name: "DesignLibraryTests",
             dependencies: ["DesignLibrary", "Kingfisher"]),
         .testTarget(
+            name: "AccountTests",
+            dependencies: ["Account"]),
+        .testTarget(
             name: "LoginTests",
             dependencies: ["Login"]),
         .testTarget(
             name: "PushNotificationsTests",
             dependencies: ["PushNotifications"])
     ],
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v6]
 )
+
+// The features that Swift 7 turns on by default. Every target opts in, so new code gets the safer behavior.
+let upcomingFeatures: [SwiftSetting] = [
+    .enableUpcomingFeature("MemberImportVisibility"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .enableUpcomingFeature("ImmutableWeakCaptures")
+]
+
+for target in package.targets {
+    target.swiftSettings = (target.swiftSettings ?? []) + upcomingFeatures
+}

@@ -5,7 +5,9 @@
 //  Created by Anian Schleyer on 28.03.25.
 //
 
-public struct ExerciseUpdatedNotification: CourseBaseNotification {
+import RswiftResources
+
+public struct ExerciseUpdatedNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
     public var courseIconUrl: String?

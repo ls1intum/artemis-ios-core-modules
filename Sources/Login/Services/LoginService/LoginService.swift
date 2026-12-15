@@ -10,7 +10,7 @@ import APIClient
 import Common
 import WebKit
 
-public protocol LoginService {
+public protocol LoginService: Sendable {
     /**
      * Perform a request to the server to retrieve the login option for given username
      */

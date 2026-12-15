@@ -7,10 +7,11 @@
 
 import Foundation
 import APIClient
+import SwiftyBeaver
 import UserStore
 import Common
 
-class PushNotificationServiceImpl: PushNotificationService {
+final class PushNotificationServiceImpl: PushNotificationService {
 
     let client = APIClient()
 

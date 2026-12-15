@@ -1,6 +1,7 @@
+import Common
 import Foundation
 
-public struct TextExercise: BaseExercise {
+public struct TextExercise: BaseExercise, Sendable {
 
     public typealias SelfType = TextExercise
 

@@ -5,7 +5,11 @@
 //  Created by Anian Schleyer on 28.03.25.
 //
 
-public struct NewAnnouncementNotification: CourseBaseNotification {
+import ArtemisMarkdown
+import Foundation
+import RswiftResources
+
+public struct NewAnnouncementNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
     public var courseIconUrl: String?

@@ -6,9 +6,10 @@
 //
 
 import Foundation
+import RswiftResources
 import SwiftUI
 
-public enum UserRole: String, RawRepresentable, Codable {
+public enum UserRole: String, RawRepresentable, Codable, Sendable {
     case instructor = "INSTRUCTOR"
     case tutor = "TUTOR"
     case user = "USER"

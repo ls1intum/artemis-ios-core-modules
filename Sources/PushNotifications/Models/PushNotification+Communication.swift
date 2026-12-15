@@ -7,6 +7,7 @@
 
 import ArtemisMarkdown
 import Foundation
+import RswiftResources
 
 extension CoursePushNotification {
     var communicationInfo: PushNotificationCommunicationInfo? {
@@ -67,7 +68,7 @@ extension CoursePushNotification {
     }
 }
 
-public struct PushNotificationCommunicationInfo: Codable {
+public struct PushNotificationCommunicationInfo: Codable, Sendable {
     let author: String
     let channel: String
     let course: String

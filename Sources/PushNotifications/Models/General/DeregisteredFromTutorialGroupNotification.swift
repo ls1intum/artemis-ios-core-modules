@@ -5,8 +5,10 @@
 //  Created by Anian Schleyer on 27.04.25.
 //
 
+import RswiftResources
+
 // swiftlint:disable:next type_name
-public struct DeregisteredFromTutorialGroupNotification: CourseBaseNotification {
+public struct DeregisteredFromTutorialGroupNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
     public var courseIconUrl: String?

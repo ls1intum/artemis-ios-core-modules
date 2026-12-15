@@ -1,7 +1,8 @@
+import Common
 import UserStore
 import Foundation
 
-public struct Account: Codable {
+public struct Account: Codable, Sendable {
     public let id: Int64
     public let login: String
     public let name: String
@@ -68,7 +69,7 @@ public extension Account {
 public typealias User = Account
 
 /// The user's AI usage consent. Mirrors the server `AiSelectionDecision`.
-public enum AiSelectionDecision: String, Codable {
+public enum AiSelectionDecision: String, Codable, Sendable {
     case noAI = "NO_AI"
     case localAI = "LOCAL_AI"
     case cloudAI = "CLOUD_AI"
@@ -79,7 +80,7 @@ public enum AiSelectionDecision: String, Codable {
     }
 }
 
-public enum Authority: String, RawRepresentable, Codable {
+public enum Authority: String, RawRepresentable, Codable, Sendable {
     case admin = "ROLE_ADMIN"
     case superAdmin = "ROLE_SUPER_ADMIN"
     case instructor = "ROLE_INSTRUCTOR"

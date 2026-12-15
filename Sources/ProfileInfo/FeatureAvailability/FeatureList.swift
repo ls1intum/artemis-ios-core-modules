@@ -7,7 +7,9 @@
 
 import Common
 import Foundation
+import SwiftyBeaver
 
+@MainActor
 @Observable
 public class FeatureList {
     public static let shared = FeatureList()

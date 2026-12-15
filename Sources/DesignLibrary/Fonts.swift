@@ -8,7 +8,7 @@
 import SwiftUI
 
 public extension Font {
-    static var customBody: Font {
+    @MainActor static var customBody: Font {
         switch UIDevice.current.userInterfaceIdiom {
         case .phone:
             return Font.custom("SF Pro", size: 17, relativeTo: .body)

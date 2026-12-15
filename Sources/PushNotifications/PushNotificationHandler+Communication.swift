@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 12.12.24.
 //
 
+import Common
 import CryptoKit
 import DesignLibrary
 import Foundation
@@ -136,7 +137,7 @@ private extension CachedURLResponse {
     }
 }
 
-private class URLImageCacheDelegate: NSObject, URLSessionDataDelegate {
+private final class URLImageCacheDelegate: NSObject, URLSessionDataDelegate {
     func urlSession(_ session: URLSession,
                     dataTask: URLSessionDataTask,
                     willCacheResponse proposedResponse: CachedURLResponse,

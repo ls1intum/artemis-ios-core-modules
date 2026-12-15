@@ -5,9 +5,10 @@
 //  Created by Sven Andabaka on 21.03.23.
 //
 
+import Common
 import Foundation
 
-public struct ProgrammingSubmission: BaseSubmission {
+public struct ProgrammingSubmission: BaseSubmission, Sendable {
     public static var type: String {
         "programming"
     }

@@ -1,10 +1,11 @@
 import Foundation
 import Common
+import SwiftyBeaver
 import UserNotifications
 import UserStore
 
 // swiftlint:disable force_cast
-public final class APIClient {
+public final class APIClient: Sendable {
 
     internal let session = URLSession.shared
 

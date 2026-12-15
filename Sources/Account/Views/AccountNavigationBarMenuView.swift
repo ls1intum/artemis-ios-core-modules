@@ -5,6 +5,8 @@
 //  Created by Sven Andabaka on 10.02.23.
 //
 
+import RswiftResources
+import SharedModels
 import SwiftUI
 import DesignLibrary
 import Common
@@ -21,9 +23,13 @@ struct AccountNavigationBarMenuView: View {
 
     @Binding var error: UserFacingError?
 
+    /// The about screen is only offered by apps that say where to report bugs and which libraries they contain.
+    let about: AboutInformation?
+
     @State private var showProfile = false
     @State private var showPasskeySettings = false
     @State private var showAiSettings = false
+    @State private var showAbout = false
 
     var body: some View {
         Menu(content: {
@@ -46,6 +52,11 @@ struct AccountNavigationBarMenuView: View {
             if isIrisAvailable {
                 Button(R.string.localizable.aiExperienceNavigationTitle(), systemImage: "sparkles") {
                     showAiSettings = true
+                }
+            }
+            if about != nil {
+                Button(R.string.localizable.aboutNavigationTitle(), systemImage: "info.circle") {
+                    showAbout = true
                 }
             }
             Button(R.string.localizable.logoutLabel()) {
@@ -94,6 +105,13 @@ struct AccountNavigationBarMenuView: View {
                 AiExperienceSettingsView()
             }
         }
+        .sheet(isPresented: $showAbout) {
+            if let about {
+                NavigationStack {
+                    AboutView(information: about)
+                }
+            }
+        }
         .sheet(isPresented: $viewModel.recommendPasskey) {
             NavigationStack {
                 PasskeyRecommendationView()
@@ -105,19 +123,21 @@ struct AccountNavigationBarMenuView: View {
 struct AccountMenu: ViewModifier {
 
     @Binding var error: UserFacingError?
+    let about: AboutInformation?
 
     func body(content: Content) -> some View {
         content
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    AccountNavigationBarMenuView(error: $error)
+                    AccountNavigationBarMenuView(error: $error, about: about)
                 }
             }
     }
 }
 
 public extension View {
-    func accountMenu(error: Binding<UserFacingError?>) -> some View {
-        modifier(AccountMenu(error: error))
+    /// Adds the menu of the signed-in user to the navigation bar. With `about`, the menu also opens the about screen.
+    func accountMenu(error: Binding<UserFacingError?>, about: AboutInformation? = nil) -> some View {
+        modifier(AccountMenu(error: error, about: about))
     }
 }

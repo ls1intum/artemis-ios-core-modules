@@ -5,10 +5,11 @@
 //  Created by Sven Andabaka on 05.04.23.
 //
 
+import Common
 import Foundation
 import UserStore
 
-public struct ConversationUser: UserPublicInfo {
+public struct ConversationUser: UserPublicInfo, Sendable {
     public var id: Int64
     public var login: String?
     public var name: String?

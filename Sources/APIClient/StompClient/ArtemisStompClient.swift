@@ -7,12 +7,16 @@
 
 import Foundation
 import Gzip
+import SwiftyBeaver
 import Synchronization
 import SwiftStomp
 import UserStore
 import Common
 
-public class ArtemisStompClient {
+/// Every mutable member is behind a `Mutex`. `SwiftStomp` is not `Sendable`, so `@unchecked` records the threading this class has always
+/// had: the instance is created and replaced under the lock, and its connect, subscribe, unsubscribe and disconnect calls are made from
+/// whichever thread asks. The checker cannot verify that `SwiftStomp` tolerates this.
+public final class ArtemisStompClient: @unchecked Sendable {
 
     private struct State {
         var client: SwiftStomp?
@@ -77,13 +81,13 @@ public class ArtemisStompClient {
     }
 
     /// Subscribes to the topic. Every call is a subscription of its own, with a stream of its own; it ends when the stream is cancelled.
-    public func subscribe(to topic: String) -> AsyncStream<Any?> {
+    public func subscribe(to topic: String) -> AsyncStream<(any Sendable)?> {
         if state.withLock({ $0.client }) == nil {
             setup()
         }
 
         // The stream is registered together with the subscriber, so that no message for it can arrive before there is a stream to receive it.
-        let (stream, continuation) = AsyncStream.makeStream(of: Any?.self)
+        let (stream, continuation) = AsyncStream.makeStream(of: (any Sendable)?.self)
         let key = state.withLock { $0.subscriptions.add(topic: topic, continuation: continuation) }
         continuation.onTermination = { [weak self] _ in
             self?.unsubscribe(key)
@@ -165,7 +169,7 @@ extension ArtemisStompClient: SwiftStompDelegate {
         guard connectType == .toStomp else {
             return
         }
-        let frames = state.withLock { $0.subscriptions.subscribeFramesForNewSession() }
+        let frames = state.withLock { $0.subscriptions.unsentSubscribeFrames() }
         frames.forEach { send($0, with: swiftStomp) }
         publish(.connected)
     }
@@ -197,7 +201,13 @@ extension ArtemisStompClient: SwiftStompDelegate {
                 log.warning("Stomp: Failed to gunzip compressed message")
             }
         } else {
-            continuations.forEach { $0.yield(message) }
+            // The socket delivers text or binary frames, which are the only payloads that can cross to the readers of the streams.
+            let payload: (any Sendable)? = switch message {
+            case let text as String: text
+            case let data as Data: data
+            default: nil
+            }
+            continuations.forEach { $0.yield(payload) }
         }
     }
 
@@ -212,10 +222,15 @@ extension ArtemisStompClient: SwiftStompDelegate {
     public func onSocketEvent(eventName: String, description: String) {
         log.debug("Event Name: \(eventName), Description: \(description)")
         guard eventName == "cancelled" else { return }
-        let client = state.withLock { $0.subscriptions.isEmpty ? nil : $0.client }
-        if let client, !client.isConnected {
-            client.connect()
+        let client = state.withLock { current -> SwiftStomp? in
+            guard !current.subscriptions.isEmpty, let client = current.client, !client.isConnected else {
+                return nil
+            }
+            // the new session knows none of the subscriptions, so onConnect sends every one of them again
+            current.subscriptions.connectionLost()
+            return client
         }
+        client?.connect()
     }
 }
 

@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-public struct AttachmentVideoUnit: BaseLectureUnit {
+public struct AttachmentVideoUnit: BaseLectureUnit, Sendable {
     public static var type: String {
         "attachment"
     }

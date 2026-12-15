@@ -6,7 +6,8 @@
 //
 
 import DesignLibrary
-import MarkdownUI
+@preconcurrency import MarkdownUI
+import Kingfisher
 import NetworkImage
 import SwiftUI
 
@@ -30,6 +31,11 @@ private struct ImagePreview: View {
     @Environment(\.imagePreviewsEnabled) private var enabled
     let url: URL?
     private let id = UUID()
+
+    nonisolated init(url: URL?) {
+        self.url = url
+    }
+
     @State private var showPreview = false
     @State private var image: UIImage?
 

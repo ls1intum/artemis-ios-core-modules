@@ -7,6 +7,6 @@
 
 import Foundation
 
-public struct ExerciseDetailsDTO: Codable {
+public struct ExerciseDetailsDTO: Codable, Sendable {
     public let exercise: Exercise
 }

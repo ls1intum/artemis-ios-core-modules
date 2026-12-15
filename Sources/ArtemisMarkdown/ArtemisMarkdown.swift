@@ -1,5 +1,6 @@
+import Common
 import SwiftUI
-import MarkdownUI
+@preconcurrency import MarkdownUI
 import UserStore
 import DesignLibrary
 
@@ -38,7 +39,7 @@ private extension Theme {
     /// Bulleted list | ![](GitHubNestedBulletedList)
     /// Numbered list | ![](GitHubNumberedList)
     /// Table | ![](GitHubTable)
-    static let artemis = Theme.gitHub
+    @MainActor static var artemis: Theme { Theme.gitHub
         .text {
             FontSize(16)
         }
@@ -75,6 +76,7 @@ private extension Theme {
             .clipShape(RoundedRectangle(cornerRadius: 6))
             .markdownMargin(top: 0, bottom: 16)
         }
+    }
 }
 
 fileprivate extension Color {

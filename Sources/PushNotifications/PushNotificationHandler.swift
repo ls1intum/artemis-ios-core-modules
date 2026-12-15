@@ -8,6 +8,8 @@
 
 import Foundation
 import Common
+import RswiftResources
+import SwiftyBeaver
 import UserNotifications
 
 public class PushNotificationHandler {
@@ -89,12 +91,22 @@ public class PushNotificationHandler {
     /// Registers supported notification actions to iOS.
     /// Call this upon application launch.
     public static func registerNotificationCategories() {
+        UNUserNotificationCenter.current().setNotificationCategories([communicationCategory()])
+    }
+
+    /// The category of message notifications with the actions the user can choose from the notification.
+    static func communicationCategory() -> UNNotificationCategory {
         let replyAction = UNTextInputNotificationAction(
             identifier: PushNotificationActionIdentifiers.reply,
             title: R.string.localizable.reply(),
             icon: .init(systemImageName: "arrowshape.turn.up.left"),
             textInputButtonTitle: R.string.localizable.send(),
             textInputPlaceholder: R.string.localizable.reply())
+
+        let markAsReadAction = UNNotificationAction(
+            identifier: PushNotificationActionIdentifiers.markAsRead,
+            title: R.string.localizable.markAsRead(),
+            icon: .init(systemImageName: "checkmark.message"))
 
         let saveMessageAction = UNNotificationAction(
             identifier: PushNotificationActionIdentifiers.saveMessage,
@@ -106,13 +118,11 @@ public class PushNotificationHandler {
             title: R.string.localizable.muteChannel(),
             icon: .init(systemImageName: "speaker.slash"))
 
-        let communicationCategory = UNNotificationCategory(
+        return UNNotificationCategory(
             identifier: PushNotificationActionIdentifiers.communication,
-            actions: [replyAction, saveMessageAction, muteChannelAction],
+            actions: [replyAction, markAsReadAction, saveMessageAction, muteChannelAction],
             intentIdentifiers: [],
             options: [])
-
-        UNUserNotificationCenter.current().setNotificationCategories([communicationCategory])
     }
 
     /// Schedules a local notification that will be sent to the user when the current
@@ -141,14 +151,15 @@ public class PushNotificationHandler {
 
 public class PushNotificationActionIdentifiers {
     public static let reply = "reply"
+    public static let markAsRead = "markAsRead"
     public static let saveMessage = "saveMessage"
     public static let muteChannel = "muteChannel"
     static let communication = "communication"
 }
 
 public class PushNotificationUserInfoKeys {
-    static var target = "target"
-    static var communicationInfo = "communicationInfo"
+    static let target = "target"
+    static let communicationInfo = "communicationInfo"
 }
 
 public class LocalNotificationIdentifiers {

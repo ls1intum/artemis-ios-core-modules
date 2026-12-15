@@ -1,4 +1,4 @@
 import Foundation
 
-public struct QuizQuestion: Codable {
+public struct QuizQuestion: Codable, Sendable {
 }

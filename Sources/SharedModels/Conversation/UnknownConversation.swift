@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-public struct UnknownConversation: BaseConversation {
+public struct UnknownConversation: BaseConversation, Sendable {
     public var type: ConversationType
     public var id: Int64
     public var creationDate: Date?
@@ -27,7 +27,7 @@ public struct UnknownConversation: BaseConversation {
         return "?"
     }
 
-    public var icon: AnyView? {
+    @MainActor public var icon: AnyView? {
         nil
     }
 }

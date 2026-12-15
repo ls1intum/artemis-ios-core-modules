@@ -6,7 +6,7 @@
 
 import Foundation
 
-public struct Exam: Codable {
+public struct Exam: Codable, Sendable {
     public let id: Int
     public let title: String?
     /// Start of working time

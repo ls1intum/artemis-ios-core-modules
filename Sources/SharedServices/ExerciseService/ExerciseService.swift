@@ -9,7 +9,7 @@ import Foundation
 import SharedModels
 import Common
 
-public protocol ExerciseService {
+public protocol ExerciseService: Sendable {
 
     /// Fetch the exercise with details including all results for the currently logged-in user
     func getExercise(exerciseId: Int) async -> DataState<Exercise>

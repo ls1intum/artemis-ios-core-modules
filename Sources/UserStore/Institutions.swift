@@ -6,8 +6,9 @@
 //
 
 import Foundation
+import RswiftResources
 
-public enum InstitutionIdentifier: CaseIterable, Identifiable {
+public enum InstitutionIdentifier: CaseIterable, Identifiable, Sendable {
 
     case tum
     case kit
@@ -104,7 +105,5 @@ public enum InstitutionIdentifier: CaseIterable, Identifiable {
 }
 
 extension InstitutionIdentifier: Equatable { }
-
-extension InstitutionIdentifier: Sendable { }
 
 extension InstitutionIdentifier: Codable { }

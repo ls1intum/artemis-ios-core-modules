@@ -156,6 +156,7 @@
 "send" = "Send";
 "saveMessage" = "Save message";
 "muteChannel" = "Mute channel";
+"markAsRead" = "Mark as read";
 
 // MARK: - General
 "activate" = "Activate";

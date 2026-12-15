@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct CourseExercisesForOverviewDTO: Codable {
+public struct CourseExercisesForOverviewDTO: Codable, Sendable {
     public let exercises: [Exercise]?
     public let totalScores: CourseScore?
     public let textScores: CourseScore?

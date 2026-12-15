@@ -7,7 +7,7 @@
 
 import Foundation
 
-public enum FaqState: String, ConstantsEnum {
+public enum FaqState: String, ConstantsEnum, Sendable {
     case accepted = "ACCEPTED"
     case rejected = "REJECTED"
     case proposed = "PROPOSED"

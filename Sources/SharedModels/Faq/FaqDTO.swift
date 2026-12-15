@@ -5,10 +5,11 @@
 //  Created by Anian Schleyer on 24.10.24.
 //
 
+import DesignLibrary
 import Foundation
 import SwiftUI
 
-public struct FaqDTO: Codable, Identifiable {
+public struct FaqDTO: Codable, Identifiable, Sendable {
     public var id: Int64?
     public var questionTitle: String
     public var questionAnswer: String
@@ -56,7 +57,7 @@ public extension FaqDTO {
     }
 }
 
-public struct FaqCategory: Codable, Hashable {
+public struct FaqCategory: Codable, Hashable, Sendable {
     public let color: String
     public let category: String
 
