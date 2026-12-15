@@ -19,7 +19,12 @@
 "registrationNumberLabel" = "Registration Number";
 "joinedLabel" = "Joined Artemis on";
 "accountInformationNavigationTitle" = "Account Information";
-"changeProfilePicture" = "Your profile picture can be changed in Profile Settings on the web.";
+"chooseProfilePicture" = "Choose Photo";
+"removeProfilePicture" = "Remove Picture";
+"removeProfilePictureTitle" = "Remove your profile picture?";
+"profilePictureRequirements" = "The middle square of the photo is used as your profile picture.";
+"profilePictureFailed" = "The profile picture could not be saved";
+"profilePictureUnusable" = "This photo cannot be used as a profile picture. Please choose another one.";
 
 // MARK: General
 "close" = "Close";
