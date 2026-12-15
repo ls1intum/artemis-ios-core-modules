@@ -9,18 +9,18 @@ import Foundation
 
 /// Property Wrapper for accessing Feature Toggle values, thus conditionally hiding Views.
 @propertyWrapper
-public struct FeatureAvailability {
+public struct FeatureAvailability: Sendable {
     private let feature: Feature
     public init(_ feature: Feature) {
         self.feature = feature
     }
 
-    public var wrappedValue: Bool {
+    @MainActor public var wrappedValue: Bool {
         FeatureList.shared.availableFeatures.contains(feature.rawValue)
     }
 }
 
-public enum Feature: String {
+public enum Feature: String, Sendable {
     case courseNotifications = "CourseSpecificNotifications"
     case globalSearch = "GlobalSearch"
 }
@@ -30,17 +30,17 @@ public enum Feature: String {
 /// Module features are configured via Spring properties on the server (e.g. an instance set up without Iris/AI),
 /// which is complementary to ``FeatureAvailability`` that reflects feature toggles.
 @propertyWrapper
-public struct ModuleFeatureAvailability {
+public struct ModuleFeatureAvailability: Sendable {
     private let feature: ModuleFeature
     public init(_ feature: ModuleFeature) {
         self.feature = feature
     }
 
-    public var wrappedValue: Bool {
+    @MainActor public var wrappedValue: Bool {
         FeatureList.shared.availableModuleFeatures.contains(feature.rawValue)
     }
 }
 
-public enum ModuleFeature: String {
+public enum ModuleFeature: String, Sendable {
     case iris
 }

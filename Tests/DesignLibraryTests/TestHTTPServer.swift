@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import os
 
 /// Minimal HTTP/1.1 server on 127.0.0.1 for tests.
 ///
@@ -28,13 +29,13 @@ final class TestHTTPServer: @unchecked Sendable {
 
     func start() throws {
         let ready = DispatchSemaphore(value: 0)
-        var startError: Error?
+        let startError = OSAllocatedUnfairLock<Error?>(initialState: nil)
         listener.stateUpdateHandler = { state in
             switch state {
             case .ready:
                 ready.signal()
             case .failed(let error):
-                startError = error
+                startError.withLock { $0 = error }
                 ready.signal()
             default:
                 break
@@ -47,7 +48,7 @@ final class TestHTTPServer: @unchecked Sendable {
         guard ready.wait(timeout: .now() + 5) == .success else {
             throw URLError(.cannotConnectToHost)
         }
-        if let startError {
+        if let startError = startError.withLock({ $0 }) {
             throw startError
         }
         port = listener.port?.rawValue ?? 0

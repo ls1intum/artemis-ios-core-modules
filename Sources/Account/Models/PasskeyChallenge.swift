@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct PasskeyLoginChallenge: Codable {
+public struct PasskeyLoginChallenge: Codable, Sendable {
     let challenge: String
     public let rpId: String
 
@@ -16,7 +16,7 @@ public struct PasskeyLoginChallenge: Codable {
     }
 }
 
-public struct PasskeyRegistrationChallenge: Codable {
+public struct PasskeyRegistrationChallenge: Codable, Sendable {
     public let user: PasskeyUser
     public let rp: RelayParty
     let challenge: String
@@ -26,11 +26,11 @@ public struct PasskeyRegistrationChallenge: Codable {
     }
 }
 
-public struct RelayParty: Codable {
+public struct RelayParty: Codable, Sendable {
     public let id: String
 }
 
-public struct PasskeyUser: Codable {
+public struct PasskeyUser: Codable, Sendable {
     public let name: String
     public let id: String
     public let displayName: String

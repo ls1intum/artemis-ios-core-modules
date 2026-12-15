@@ -1,6 +1,6 @@
 import Foundation
 
-public struct NotificationDeviceConfiguration: Codable {
+public struct NotificationDeviceConfiguration: Codable, Sendable {
     var institutionIdentifier: InstitutionIdentifier
     var username: String?
     public var skippedNotifications: Bool

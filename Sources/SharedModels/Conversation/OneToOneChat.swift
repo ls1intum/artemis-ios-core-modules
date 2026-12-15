@@ -9,7 +9,7 @@ import DesignLibrary
 import Foundation
 import SwiftUI
 
-public struct OneToOneChat: BaseConversation {
+public struct OneToOneChat: BaseConversation, Sendable {
     public var type: ConversationType
     public var id: Int64
     public var creationDate: Date?
@@ -34,7 +34,7 @@ public struct OneToOneChat: BaseConversation {
         otherUser?.name ?? ""
     }
 
-    public var icon: AnyView? {
+    @MainActor public var icon: AnyView? {
         if let imagePath = otherUser?.imagePath {
             AnyView(
                 ArtemisAsyncImage(imageURL: imagePath) {

@@ -8,7 +8,7 @@
 import Foundation
 import UserStore
 
-public struct CourseForOverviewDTO: Codable, Identifiable {
+public struct CourseForOverviewDTO: Codable, Identifiable, Sendable {
     public let id: Int
     public let title: String?
     public let color: String?

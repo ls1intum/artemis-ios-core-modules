@@ -1,6 +1,6 @@
 import Foundation
 
-public protocol BaseParticipation: Codable {
+public protocol BaseParticipation: Codable, Sendable {
     static var type: String { get }
 
     var id: Int { get }
@@ -12,7 +12,7 @@ public protocol BaseParticipation: Codable {
     var submissions: [Submission]? { get }
 }
 
-public enum Participation: Identifiable, Codable {
+public enum Participation: Identifiable, Codable, Sendable {
     fileprivate enum CodingKeys: String, CodingKey {
         case type
     }
@@ -58,7 +58,7 @@ public enum Participation: Identifiable, Codable {
     }
 }
 
-public enum InitializationState: String, ConstantsEnum {
+public enum InitializationState: String, ConstantsEnum, Sendable {
     case uninitialized = "UNINITIALIZED"
     case repoCopied = "REPO_COPIED"
     case repoConfigured = "REPO_CONFIGURED"

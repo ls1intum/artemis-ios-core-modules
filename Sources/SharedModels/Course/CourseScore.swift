@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct CourseScore: Codable {
+public struct CourseScore: Codable, Sendable {
     public var maxPoints: Double
     public var reachablePoints: Double
     public var reachablePresentationPoints: Double?
@@ -22,7 +22,7 @@ public extension CourseScore {
     }
 }
 
-public struct StudentScore: Codable {
+public struct StudentScore: Codable, Sendable {
     public var absoluteScore: Double
     public var relativeScore: Double
     public var currentRelativeScore: Double

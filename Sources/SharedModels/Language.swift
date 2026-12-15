@@ -7,7 +7,7 @@
 
 import Foundation
 
-public enum Language: String, RawRepresentable, Codable, Identifiable, Hashable {
+public enum Language: String, RawRepresentable, Codable, Identifiable, Hashable, Sendable {
 
     public var id: String {
         self.rawValue

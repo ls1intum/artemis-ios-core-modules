@@ -8,9 +8,31 @@
 import Foundation
 import Common
 import Observation
+import Synchronization
 
-@Observable
-public class UserSession {
+/// The login, institution and notification state of the signed-in user.
+///
+/// Any thread reads and writes it: requests ask for the institution, the notification extension reloads the keys, and views observe it.
+/// Every property reports to the observation registrar itself instead of relying on `@Observable`, whose storage is not synchronized.
+/// The class is not `final` because tests substitute `UserSessionStub`, which is why `Sendable` is `@unchecked`: subclasses must keep
+/// their own state behind a lock or not have any.
+///
+/// Locking: the login session (`sessionID`, `username`, `password`, `notificationDeviceConfigurations`, the end handlers) sits in
+/// `sessionState` behind the recursive `lock`, because a session begins and ends together with its keychain items and an operation
+/// bound to a session may read the session again. Everything else sits in `state` behind its mutex. The mutex is only ever taken last
+/// and never held while taking `lock`, so the two cannot deadlock. Observers of the login session are notified after both locks are
+/// released. The other properties notify their observers at once, so they must not be written inside a transaction or `performIfCurrent`.
+public class UserSession: Observable, @unchecked Sendable {
+
+    private struct State {
+        var tokenExpired = false
+        var didLogInWithPassword = false
+        var notificationSetupError: UserFacingError?
+        var institution: InstitutionIdentifier?
+    }
+
+    private let registrar = ObservationRegistrar()
+    private let state = Mutex(State())
 
     /// The user defaults key under which the account of the logged-in user is cached.
     package static let cachedAccountKey = "User"
@@ -22,59 +44,88 @@ public class UserSession {
     // Login Data
     /// Whether a login session is current. Readable from any thread.
     public var isLoggedIn: Bool {
-        access(keyPath: \.isLoggedIn)
+        registrar.access(self, keyPath: \.isLoggedIn)
         return transaction { $0.sessionID != nil }
     }
     public var username: String? {
-        access(keyPath: \.username)
+        registrar.access(self, keyPath: \.username)
         return transaction { $0.username }
     }
     public var password: String? {
-        access(keyPath: \.password)
+        registrar.access(self, keyPath: \.password)
         return transaction { $0.password }
     }
-    public internal(set) var tokenExpired = false
+    public internal(set) var tokenExpired: Bool {
+        get { read(\.tokenExpired, of: \.tokenExpired) }
+        set { write(\.tokenExpired, of: \.tokenExpired, newValue) }
+    }
     /// Temporarily save login method to recommend passkeys
-    public var didLogInWithPassword = false
+    public var didLogInWithPassword: Bool {
+        get { read(\.didLogInWithPassword, of: \.didLogInWithPassword) }
+        set { write(\.didLogInWithPassword, of: \.didLogInWithPassword, newValue) }
+    }
 
     // Push Notifications
     internal var notificationDeviceConfigurations: [NotificationDeviceConfiguration] {
         get {
-            access(keyPath: \.notificationDeviceConfigurations)
+            registrar.access(self, keyPath: \.notificationDeviceConfigurations)
             return transaction { $0.notificationDeviceConfigurations }
         }
         set {
             transaction { state in
                 state.notificationDeviceConfigurations = newValue
                 state.afterTransaction.append { [weak self] in
-                    self?.withMutation(keyPath: \.notificationDeviceConfigurations) {}
+                    self?.notifyObservers(of: \.notificationDeviceConfigurations)
                 }
             }
         }
     }
-    public var notificationSetupError: UserFacingError?
+    public var notificationSetupError: UserFacingError? {
+        get { read(\.notificationSetupError, of: \.notificationSetupError) }
+        set { write(\.notificationSetupError, of: \.notificationSetupError, newValue) }
+    }
 
     // Institution Selection
-    public internal(set) var institution: InstitutionIdentifier?
+    public internal(set) var institution: InstitutionIdentifier? {
+        get { read(\.institution, of: \.institution) }
+        set { write(\.institution, of: \.institution, newValue) }
+    }
 
     // Login Session
     /// Serialises every begin and end of a login session with its keychain items and with the operations that must
     /// only take effect while their session is current. Recursive, so that such an operation can read the session.
-    @ObservationIgnored private let lock = NSRecursiveLock()
+    private let lock = NSRecursiveLock()
     /// Only accessed while holding `lock`.
-    @ObservationIgnored private let state = LoginSessionState()
+    private let sessionState = LoginSessionState()
 
     /// Identifies the current login session, or `nil` while logged out. Every login creates a new identifier, also
     /// for the same account, so work started in an earlier session can tell that its session ended.
     /// Readable from any thread.
     public var sessionID: UUID? {
-        access(keyPath: \.sessionID)
+        registrar.access(self, keyPath: \.sessionID)
         return transaction { $0.sessionID }
     }
 
     internal init(readOnly: Bool = Bundle.main.bundlePath.hasSuffix(".appex")) {
         setupInstitutionSelection()
         restoreLoginSession(readOnly: readOnly)
+    }
+
+    private func read<Value: Sendable>(_ stored: KeyPath<State, Value>, of observed: KeyPath<UserSession, Value>) -> Value {
+        registrar.access(self, keyPath: observed)
+        return state.withLock { $0[keyPath: stored] }
+    }
+
+    private func write<Value: Sendable>(_ stored: WritableKeyPath<State, Value>, of observed: KeyPath<UserSession, Value>, _ newValue: Value) {
+        registrar.withMutation(of: self, keyPath: observed) {
+            state.withLock { $0[keyPath: stored] = newValue }
+        }
+    }
+
+    /// Tells observers that a property of the login session changed. Only called after the transaction that changed it
+    /// released `lock`, so that observers read the committed state.
+    func notifyObservers<Value>(of keyPath: KeyPath<UserSession, Value>) {
+        registrar.withMutation(of: self, keyPath: keyPath) {}
     }
 
     private func setupInstitutionSelection() {
@@ -225,36 +276,6 @@ public class UserSession {
         }
     }
 
-    public func saveUsername(username: String?) {
-        transaction { state in
-            state.username = username
-            if let username {
-                let usernameData = Data(username.description.utf8)
-                KeychainHelper.shared.save(usernameData, service: .usernameKey, account: "Artemis")
-            } else {
-                KeychainHelper.shared.delete(service: .usernameKey, account: "Artemis")
-            }
-            state.afterTransaction.append { [weak self] in
-                self?.withMutation(keyPath: \.username) {}
-            }
-        }
-    }
-
-    public func savePassword(password: String?) {
-        transaction { state in
-            state.password = password
-            if let password {
-                let passwordData = Data(password.description.utf8)
-                KeychainHelper.shared.save(passwordData, service: .passwordKey, account: "Artemis")
-            } else {
-                KeychainHelper.shared.delete(service: .passwordKey, account: "Artemis")
-            }
-            state.afterTransaction.append { [weak self] in
-                self?.withMutation(keyPath: \.password) {}
-            }
-        }
-    }
-
     public func saveNotificationDeviceConfiguration(token: String?, encryptionKey: String?, skippedNotifications: Bool) {
         guard let institution else { return }
         transaction { state in
@@ -277,15 +298,15 @@ public class UserSession {
                 KeychainHelper.shared.save(encodedData, service: .notificationConfigKey, account: "Artemis")
             }
             state.afterTransaction.append { [weak self] in
-                self?.withMutation(keyPath: \.notificationDeviceConfigurations) {}
+                self?.notifyObservers(of: \.notificationDeviceConfigurations)
             }
         }
     }
 
     public func getCurrentNotificationDeviceConfiguration() -> NotificationDeviceConfiguration? {
         let institution = institution
-        access(keyPath: \.notificationDeviceConfigurations)
-        access(keyPath: \.username)
+        registrar.access(self, keyPath: \.notificationDeviceConfigurations)
+        registrar.access(self, keyPath: \.username)
         return transaction { state in
             state.notificationDeviceConfigurations.first(where: { $0.institutionIdentifier == institution && $0.username == state.username })
         }
@@ -328,52 +349,29 @@ public class UserSession {
         }
     }
 
-    public func saveInstitution(identifier: InstitutionIdentifier?) {
-        self.institution = identifier
-
-        if let identifier {
-            let identifierData = Data(identifier.value.utf8)
-            KeychainHelper.shared.save(identifierData, service: .institutionKey, account: "Artemis")
-        } else {
-            KeychainHelper.shared.delete(service: .institutionKey, account: "Artemis")
-        }
-    }
-
-    // only used for debugging
-    public func wipeKeychain() {
-        KeychainHelper.shared.delete(service: .usernameKey, account: "Artemis")
-        KeychainHelper.shared.delete(service: .isLoggedInKey, account: "Artemis")
-        KeychainHelper.shared.delete(service: .passwordKey, account: "Artemis")
-        KeychainHelper.shared.delete(service: .institutionKey, account: "Artemis")
-        KeychainHelper.shared.delete(service: .notificationConfigKey, account: "Artemis")
-        KeychainHelper.shared.delete(service: .jwtKey, account: "Artemis")
-        KeychainHelper.shared.delete(service: .sessionIDKey, account: "Artemis")
-        KeychainHelper.shared.delete(service: .endingSessionKey, account: "Artemis")
-    }
-
     // MARK: - Transactions
 
     /// Runs `body` while holding the session lock. Observers are notified and end handlers run only after the
     /// outermost transaction released the lock, so they see the committed state and cannot run inside a transaction.
-    private func transaction<T>(_ body: (LoginSessionState) throws -> T) rethrows -> T {
+    func transaction<T>(_ body: (LoginSessionState) throws -> T) rethrows -> T {
         lock.lock()
-        state.transactionDepth += 1
+        sessionState.transactionDepth += 1
         defer {
-            state.transactionDepth -= 1
-            let afterTransaction = state.transactionDepth == 0 ? state.takeAfterTransaction() : []
+            sessionState.transactionDepth -= 1
+            let afterTransaction = sessionState.transactionDepth == 0 ? sessionState.takeAfterTransaction() : []
             lock.unlock()
             afterTransaction.forEach { $0() }
         }
-        return try body(state)
+        return try body(sessionState)
     }
 
     private func notifyAfterTransaction(_ state: LoginSessionState) {
         state.afterTransaction.append { [weak self] in
-            self?.withMutation(keyPath: \.sessionID) {}
-            self?.withMutation(keyPath: \.isLoggedIn) {}
-            self?.withMutation(keyPath: \.username) {}
-            self?.withMutation(keyPath: \.password) {}
-            self?.withMutation(keyPath: \.notificationDeviceConfigurations) {}
+            self?.notifyObservers(of: \.sessionID)
+            self?.notifyObservers(of: \.isLoggedIn)
+            self?.notifyObservers(of: \.username)
+            self?.notifyObservers(of: \.password)
+            self?.notifyObservers(of: \.notificationDeviceConfigurations)
         }
     }
 }

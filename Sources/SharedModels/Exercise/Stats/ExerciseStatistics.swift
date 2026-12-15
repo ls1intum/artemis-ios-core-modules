@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct ExerciseStatistics: Codable {
+public struct ExerciseStatistics: Codable, Sendable {
     public let averageScoreOfExercise: Double?
     public let maxPointsOfExercise: Double?
     public let scoreDistribution: [Int]?

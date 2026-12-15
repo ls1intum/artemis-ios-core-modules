@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-public struct GroupChat: BaseConversation {
+public struct GroupChat: BaseConversation, Sendable {
     public var type: ConversationType
     public var id: Int64
     public var creationDate: Date?
@@ -43,7 +43,7 @@ public struct GroupChat: BaseConversation {
         return "\(membersWithoutUser.map { $0.name ?? "" }.prefix(2).joined(separator: ", ")), \(R.string.localizable.others(membersWithoutUser.count - 2))"
     }
 
-    public var icon: AnyView? {
+    @MainActor public var icon: AnyView? {
         AnyView(Image(systemName: "person.3.fill").resizable())
     }
 }
