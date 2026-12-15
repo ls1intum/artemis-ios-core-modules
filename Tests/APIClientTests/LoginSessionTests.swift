@@ -63,12 +63,36 @@ final class LoginSessionTests: XCTestCase {
         // Versions without sessions stored only the login status.
         KeychainHelper.shared.save(Data("true".utf8), service: "LoginStatus", account: "Artemis")
 
+        // The notification extension starts first and may not write to the keychain.
+        let notificationExtension = UserSession(readOnly: true)
+        XCTAssertNil(KeychainHelper.shared.read(service: .sessionIDKey, account: "Artemis"))
         let app = UserSession()
-        let notificationExtension = UserSession()
 
         XCTAssertTrue(app.isLoggedIn)
-        XCTAssertNotNil(app.sessionID)
-        XCTAssertEqual(app.sessionID, notificationExtension.sessionID)
+        XCTAssertEqual(notificationExtension.sessionID, UserSession.legacySessionID)
+        XCTAssertEqual(app.sessionID, UserSession.legacySessionID)
+    }
+
+    func testBeginThatWasInterruptedBeforeTheLoginStatusDidNotBeginASession() {
+        KeychainHelper.shared.save(Data(UUID().uuidString.utf8), service: .sessionIDKey, account: "Artemis")
+
+        let session = UserSession()
+
+        XCTAssertFalse(session.isLoggedIn)
+        XCTAssertNil(session.sessionID)
+        XCTAssertNil(KeychainHelper.shared.read(service: .sessionIDKey, account: "Artemis"))
+    }
+
+    func testNotificationKeyLookupRefreshesTheInstitution() {
+        let session = UserSession()
+        session.saveInstitution(identifier: .tum)
+        // The app selects another institution after the notification extension started.
+        let other = InstitutionIdentifier.custom(URL(string: "https://artemis.example.org"))
+        KeychainHelper.shared.save(Data(other.value.utf8), service: .institutionKey, account: "Artemis")
+
+        XCTAssertNil(session.getCurrentNotificationEncryptionKey())
+
+        XCTAssertEqual(session.institution, other)
     }
 
     // MARK: - End
@@ -189,6 +213,7 @@ final class LoginSessionTests: XCTestCase {
         let sessionID = try XCTUnwrap(session.sessionID)
         let ended = expectation(description: "end handler ran")
         session.addSessionEndHandler { endedSessionID in
+            MainActor.assertIsolated()
             XCTAssertEqual(endedSessionID, sessionID)
             ended.fulfill()
         }

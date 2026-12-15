@@ -344,25 +344,29 @@ public class UserSession: Observable, @unchecked Sendable {
 
     /// Gets the currently active key for decrypting notifications.
     /// This reads the latest keychain data because the notification extension can outlive the app, thus the key may
-    /// have changed while the UserSession is still in memory. It reads into a snapshot and leaves this session as it
-    /// is. A key is only active while a login session is stored, so the key of an ended session never decrypts.
+    /// have changed while the UserSession is still in memory. A key is only active while a login session is stored,
+    /// so the key of an ended session never decrypts. The institution is refreshed as well, because the extension
+    /// builds its requests from it.
     public func getCurrentNotificationEncryptionKey() -> Data? {
-        transaction { _ in
-            guard Self.readString(.isLoggedInKey) == "true",
-                  Self.readString(.endingSessionKey) == nil else {
-                return nil
-            }
-            let username = Self.readString(.usernameKey)
+        let (key, storedInstitution) = transaction { _ -> (Data?, InstitutionIdentifier) in
             let institution = KeychainHelper.shared.read(service: .institutionKey, account: "Artemis")
                 .map { InstitutionIdentifier(value: String(bytes: $0, encoding: .utf8)) } ?? .tum
+            guard Self.readString(.isLoggedInKey) == "true",
+                  Self.readString(.endingSessionKey) == nil else {
+                return (nil, institution)
+            }
+            let username = Self.readString(.usernameKey)
             guard let config = Self.readNotificationDeviceConfigurations()
                     .first(where: { $0.institutionIdentifier == institution && $0.username == username }),
-                  let key = config.notificationsEncryptionKey,
-                  let keyAsData = Data(base64Encoded: key) else {
-                return nil
+                  let key = config.notificationsEncryptionKey else {
+                return (nil, institution)
             }
-            return keyAsData
+            return (Data(base64Encoded: key), institution)
         }
+        if self.institution != storedInstitution {
+            self.institution = storedInstitution
+        }
+        return key
     }
 
     // MARK: - Transactions
@@ -390,12 +394,4 @@ public class UserSession: Observable, @unchecked Sendable {
             self?.notifyObservers(of: \.notificationDeviceConfigurations)
         }
     }
-}
-
-public struct NotificationDeviceConfiguration: Codable, Sendable {
-    var institutionIdentifier: InstitutionIdentifier
-    var username: String?
-    public var skippedNotifications: Bool
-    public var apnsDeviceToken: String?
-    public var notificationsEncryptionKey: String?
 }
