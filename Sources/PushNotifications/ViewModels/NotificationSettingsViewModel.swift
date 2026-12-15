@@ -9,6 +9,7 @@ import Foundation
 import Common
 import SwiftUI
 
+@MainActor
 @Observable
 class NotificationSettingsViewModel {
     private let service = PushNotificationServiceFactory.shared

@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct ProgrammingSubmission: BaseSubmission {
+public struct ProgrammingSubmission: BaseSubmission, Sendable {
     public static var type: String {
         "programming"
     }

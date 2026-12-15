@@ -7,12 +7,12 @@
 
 import Foundation
 
-public struct CourseAccessRightsDTO: Codable {
+public struct CourseAccessRightsDTO: Codable, Sendable {
     let courseId: Int
     let roles: [CourseRole]
 }
 
-public enum CourseRole: String, ConstantsEnum {
+public enum CourseRole: String, ConstantsEnum, Sendable {
     case student = "STUDENT"
     case teachingAssistant = "TEACHING_ASSISTANT"
     case editor = "EDITOR"

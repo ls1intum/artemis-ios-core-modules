@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct AtlasCompetencyUpdateNotification: CourseBaseNotification {
+public struct AtlasCompetencyUpdateNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
     public var courseIconUrl: String?

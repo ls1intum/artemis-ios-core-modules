@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct CoursesForDashboardDTO: Codable {
+public struct CoursesForDashboardDTO: Codable, Sendable {
     public var courses: [CourseForDashboardDTO]?
     public var activeExams: [Exam]?
 }

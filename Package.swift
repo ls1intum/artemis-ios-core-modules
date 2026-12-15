@@ -220,11 +220,14 @@ let package = Package(
             name: "DesignLibraryTests",
             dependencies: ["DesignLibrary", "Kingfisher"]),
         .testTarget(
+            name: "AccountTests",
+            dependencies: ["Account"]),
+        .testTarget(
             name: "LoginTests",
             dependencies: ["Login"]),
         .testTarget(
             name: "PushNotificationsTests",
             dependencies: ["PushNotifications"])
     ],
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v6]
 )

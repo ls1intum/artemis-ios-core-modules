@@ -2,6 +2,16 @@
 "notificationSettingsLabel" = "Notification Settings";
 "logoutLabel" = "Logout";
 
+// MARK: AboutView
+"aboutNavigationTitle" = "About";
+"aboutLegalHeader" = "Artemis Server";
+"aboutPrivacyPolicy" = "Privacy Policy";
+"aboutImprint" = "Imprint";
+"aboutVersion" = "Version";
+"aboutReportBug" = "Report a Bug";
+"aboutLicenses" = "Open Source Licenses";
+"aboutLicensesFooter" = "This app is built with the following open source libraries. Tap a library to read its license.";
+
 // MARK: ProfileView
 "fullNameLabel" = "Full Name";
 "loginLabel" = "Login";

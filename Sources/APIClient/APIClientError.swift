@@ -8,7 +8,7 @@
 import Foundation
 import Common
 
-public enum APIClientError: Error {
+public enum APIClientError: Error, Sendable {
     case jhipsterError(error: UserFacingError)
     case httpURLResponseError(statusCode: HTTPStatusCode?, artemisError: String?)
     case networkError(error: Error)

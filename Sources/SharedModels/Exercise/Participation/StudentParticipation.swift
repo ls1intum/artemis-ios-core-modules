@@ -7,7 +7,7 @@ public protocol StudentParticipation: BaseParticipation {
     var testRun: Bool? { get }
 }
 
-public struct StudentParticipationImpl: StudentParticipation, Codable {
+public struct StudentParticipationImpl: StudentParticipation, Codable, Sendable {
 
     public static var type: String {
         "student"

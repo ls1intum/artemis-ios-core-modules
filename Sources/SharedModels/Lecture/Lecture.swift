@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-public struct Lecture: Codable, Identifiable {
+public struct Lecture: Codable, Identifiable, Sendable {
     public let id: Int
     public let title: String?
     public let description: String?

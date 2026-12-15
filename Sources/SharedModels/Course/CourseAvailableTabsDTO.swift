@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct CourseAvailableTabsDTO: Codable, Hashable {
+public struct CourseAvailableTabsDTO: Codable, Hashable, Sendable {
     public let lectures: Bool
     public let exams: Bool
     public let competencies: Bool
