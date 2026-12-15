@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import UserStore
 
 public class PushNotificationResponseHandler {
 
@@ -15,6 +16,23 @@ public class PushNotificationResponseHandler {
             return nil
         }
         return info.channelId
+    }
+
+    /// Whether a notification belongs to the current login session. A tap or an action on a notification of an
+    /// ended session would otherwise act as the next account. A notification of a version without login sessions
+    /// carries no session and belongs to the current one, if there is one; logging out removes such notifications.
+    /// A session that cannot be read, and a missing current session, never count as current.
+    public static func belongsToCurrentSession(userInfo: [AnyHashable: Any]) -> Bool {
+        guard let currentSessionID = UserSessionFactory.shared.sessionID else {
+            return false
+        }
+        guard let value = userInfo[PushNotificationUserInfoKeys.sessionID] else {
+            return true
+        }
+        guard let string = value as? String, let sessionID = UUID(uuidString: string) else {
+            return false
+        }
+        return sessionID == currentSessionID
     }
 
     public static func getTarget(userInfo: [AnyHashable: Any]) -> String? {

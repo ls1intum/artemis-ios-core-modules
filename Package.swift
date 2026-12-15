@@ -227,7 +227,7 @@ let package = Package(
             dependencies: ["Login"]),
         .testTarget(
             name: "PushNotificationsTests",
-            dependencies: ["APIClient", "PushNotifications", "UserStore"])
+            dependencies: ["APIClient", "CryptoSwift", "PushNotifications", "UserStore"])
     ],
     swiftLanguageModes: [.v6]
 )
