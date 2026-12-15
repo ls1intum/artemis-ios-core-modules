@@ -7,7 +7,9 @@
 
 import Foundation
 
-class KeychainHelper {
+/// Not `final`, so that package tests can substitute an in-memory keychain. `Sendable` is unchecked for that reason: the helper
+/// stores no state, and a subclass must keep its own state behind a lock.
+class KeychainHelper: @unchecked Sendable {
 
     /// Replaceable because package tests have no keychain access.
     nonisolated(unsafe) static var shared = KeychainHelper()

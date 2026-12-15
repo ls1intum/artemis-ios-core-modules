@@ -17,7 +17,7 @@ import Foundation
 ///     case unknown
 /// }
 /// ```
-public protocol ConstantsEnum: RawRepresentable, Codable, CaseIterable {
+public protocol ConstantsEnum: RawRepresentable, Codable, CaseIterable, Sendable {
     static var unknown: Self { get }
 }
 

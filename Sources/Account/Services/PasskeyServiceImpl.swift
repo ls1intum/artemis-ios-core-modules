@@ -10,7 +10,7 @@ import Common
 import Foundation
 import os
 
-class PasskeyServiceImpl: PasskeyService {
+final class PasskeyServiceImpl: PasskeyService {
     private let client = APIClient()
 
     struct GetPasskeysRequest: APIRequest {

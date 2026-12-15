@@ -1,7 +1,7 @@
 import Foundation
 import UserStore
 
-public struct Message: BaseMessage {
+public struct Message: BaseMessage, Sendable {
     public var id: Int64
     public var author: ConversationUser?
     public var creationDate: Date?

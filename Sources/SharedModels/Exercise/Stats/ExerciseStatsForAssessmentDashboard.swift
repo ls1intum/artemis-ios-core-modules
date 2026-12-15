@@ -9,7 +9,7 @@
 import Foundation
 
 /// Represents assessment-related statistics for an exercise
-public struct ExerciseStatsForAssessmentDashboard: Codable {
+public struct ExerciseStatsForAssessmentDashboard: Codable, Sendable {
     public let numberOfStudent: Int?
     public let numberOfSubmissions: DueDateStat?
     public let totalNumberOfAssessments: DueDateStat?

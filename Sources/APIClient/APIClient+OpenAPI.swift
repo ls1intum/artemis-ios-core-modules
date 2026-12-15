@@ -72,7 +72,7 @@ extension APIClient {
 
 private struct CustomDateTranscoder: DateTranscoder {
     func encode(_ date: Date) throws -> String {
-        Formatter.iso8601.string(from: date)
+        date.iso8601
     }
 
     func decode(_ string: String) throws -> Date {

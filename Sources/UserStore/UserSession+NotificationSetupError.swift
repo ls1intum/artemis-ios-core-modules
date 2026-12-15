@@ -5,7 +5,7 @@ public extension UserSession {
     /// The error of the last push registration of the current login session. Cleared when the session ends.
     var notificationSetupError: UserFacingError? {
         get {
-            access(keyPath: \.notificationSetupError)
+            registrar.access(self, keyPath: \.notificationSetupError)
             return transaction { $0.notificationSetupError }
         }
         set {
@@ -13,7 +13,7 @@ public extension UserSession {
                 state.notificationSetupError = newValue
                 // Observers learn of the change once the lock is released, so they can begin or end a session.
                 state.afterTransaction.append { [weak self] in
-                    self?.withMutation(keyPath: \.notificationSetupError) {}
+                    self?.notifyObservers(of: \.notificationSetupError)
                 }
             }
         }

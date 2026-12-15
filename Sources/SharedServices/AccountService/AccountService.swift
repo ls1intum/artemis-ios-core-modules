@@ -9,7 +9,7 @@ import Foundation
 import Common
 import SharedModels
 
-public protocol AccountService {
+public protocol AccountService: Sendable {
     /**
      * Perform a login request to the server.
      */

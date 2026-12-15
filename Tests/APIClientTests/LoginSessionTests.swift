@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import XCTest
 @testable import UserStore
 
@@ -247,13 +248,14 @@ final class LoginSessionTests: XCTestCase {
         let entered = DispatchSemaphore(value: 0)
         let finish = DispatchSemaphore(value: 0)
         let ended = DispatchSemaphore(value: 0)
-        var sessionIDAtEndOfOperation: UUID?
+        let sessionIDAtEndOfOperation = OSAllocatedUnfairLock<UUID?>(initialState: nil)
 
         DispatchQueue.global().async {
             session.performIfCurrent(sessionID) {
                 entered.signal()
                 finish.wait()
-                sessionIDAtEndOfOperation = session.sessionID
+                let current = session.sessionID
+                sessionIDAtEndOfOperation.withLock { $0 = current }
             }
         }
         entered.wait()
@@ -265,7 +267,7 @@ final class LoginSessionTests: XCTestCase {
         finish.signal()
         XCTAssertEqual(ended.wait(timeout: .now() + 5), .success)
 
-        XCTAssertEqual(sessionIDAtEndOfOperation, sessionID)
+        XCTAssertEqual(sessionIDAtEndOfOperation.withLock { $0 }, sessionID)
         XCTAssertNil(session.sessionID)
     }
 

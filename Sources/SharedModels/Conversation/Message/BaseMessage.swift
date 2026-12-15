@@ -8,7 +8,7 @@
 import Foundation
 import UserStore
 
-public protocol BaseMessage: Codable {
+public protocol BaseMessage: Codable, Sendable {
     var id: Int64 { get }
     var author: ConversationUser? { get }
     var creationDate: Date? { get }

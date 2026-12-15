@@ -10,7 +10,7 @@ import APIClient
 import UserStore
 import Common
 
-class PushNotificationServiceImpl: PushNotificationService {
+final class PushNotificationServiceImpl: PushNotificationService {
 
     let client = APIClient()
 

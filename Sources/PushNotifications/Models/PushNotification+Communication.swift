@@ -67,7 +67,7 @@ extension CoursePushNotification {
     }
 }
 
-public struct PushNotificationCommunicationInfo: Codable {
+public struct PushNotificationCommunicationInfo: Codable, Sendable {
     let author: String
     let channel: String
     let course: String

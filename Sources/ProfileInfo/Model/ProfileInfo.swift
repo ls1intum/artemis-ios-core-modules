@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct ProfileInfo: Codable {
+public struct ProfileInfo: Codable, Sendable {
     public let contact: String
     public let imprint: URL?
     public let build: Build
@@ -30,27 +30,27 @@ public struct ProfileInfo: Codable {
     public let oidc: Oidc?
 }
 
-public struct Build: Codable {
+public struct Build: Codable, Sendable {
     public let name: String
     public let version: String
 }
 
-public struct Saml2: Codable {
+public struct Saml2: Codable, Sendable {
     public let buttonLabel: String
     public let identityProviderName: String?
     public let passwordLoginDisabled: Bool
 }
 
-public struct Oidc: Codable {
+public struct Oidc: Codable, Sendable {
     public let buttonLabel: String
 }
 
-public struct PlatformVersionCompatibility: Codable {
+public struct PlatformVersionCompatibility: Codable, Sendable {
     public let android: AppVersionCompatibility
     public let ios: AppVersionCompatibility
 }
 
-public struct AppVersionCompatibility: Codable {
+public struct AppVersionCompatibility: Codable, Sendable {
     public let min: String
     public let recommended: String
 }

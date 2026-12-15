@@ -1,6 +1,6 @@
 import Foundation
 
-public struct FileUploadExercise: BaseExercise {
+public struct FileUploadExercise: BaseExercise, Sendable {
 
     public typealias SelfType = FileUploadExercise
 

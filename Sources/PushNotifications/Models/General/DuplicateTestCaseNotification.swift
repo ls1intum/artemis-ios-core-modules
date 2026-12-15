@@ -5,7 +5,7 @@
 //  Created by Anian Schleyer on 27.04.25.
 //
 
-public struct DuplicateTestCaseNotification: CourseBaseNotification {
+public struct DuplicateTestCaseNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
     public var courseIconUrl: String?

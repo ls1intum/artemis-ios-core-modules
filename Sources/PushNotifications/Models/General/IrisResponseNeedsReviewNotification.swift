@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct IrisResponseNeedsReviewNotification: CourseBaseNotification {
+public struct IrisResponseNeedsReviewNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
     public var courseIconUrl: String?

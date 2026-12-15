@@ -7,7 +7,7 @@
 
 import Foundation
 
-public enum HTTPStatusCode: Int {
+public enum HTTPStatusCode: Int, Sendable {
     case unknown
 
     // 200 Success

@@ -8,7 +8,7 @@
 import Foundation
 import Common
 
-public protocol PushNotificationService {
+public protocol PushNotificationService: Sendable {
 
     /**
      * Register Device to receive Push Notifications

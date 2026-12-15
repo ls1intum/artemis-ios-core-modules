@@ -34,3 +34,5 @@ public enum DataState<T> {
         }
     }
 }
+
+extension DataState: Sendable where T: Sendable {}

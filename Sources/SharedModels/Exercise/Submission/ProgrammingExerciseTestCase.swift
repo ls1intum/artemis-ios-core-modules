@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct ProgrammingExerciseTestCase: Codable, Hashable {
+public struct ProgrammingExerciseTestCase: Codable, Hashable, Sendable {
     public var id: Int?
     public var testName: String?
     public var weight: Double?

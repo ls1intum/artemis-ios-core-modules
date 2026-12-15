@@ -10,7 +10,7 @@ import Common
 import APIClient
 import SharedModels
 
-public class ExerciseServiceImpl: ExerciseService {
+public final class ExerciseServiceImpl: ExerciseService {
 
     let client = APIClient()
 
