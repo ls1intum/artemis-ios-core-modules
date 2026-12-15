@@ -1,4 +1,6 @@
+import Common
 import Foundation
+import SharedModels
 import XCTest
 @testable import APIClient
 @testable import UserStore
@@ -128,6 +130,18 @@ final class SessionCredentialTests: XCTestCase {
         }
 
         XCTAssertEqual(UserSessionFactory.shared.getToken(), "token-renewed")
+    }
+
+    func testCookieThatRemovesTheTokenDoesNotReplaceIt() async throws {
+        SessionSwitchingURLProtocol.install(.init(statusCode: 200, body: Data(), headers: ["Set-Cookie": "jwt=; Max-Age=0; Path=/"]))
+        let sessionID = try logIn()
+        UserSessionFactory.shared.saveToken("token-a")
+
+        _ = await UserSession.withRequiredSession(sessionID) {
+            await APIClient().sendRequest(ProbeRequest())
+        }
+
+        XCTAssertEqual(UserSessionFactory.shared.getToken(), "token-a", "An empty or expired token is no token")
     }
 
     func testCookiesOfAResponseOfAnEndedSessionAreNotStored() async throws {

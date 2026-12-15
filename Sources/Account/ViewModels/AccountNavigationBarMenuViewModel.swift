@@ -9,6 +9,7 @@ import Foundation
 import Common
 import APIClient
 import SharedModels
+import SwiftyBeaver
 import UserStore
 import PushNotifications
 import SharedServices

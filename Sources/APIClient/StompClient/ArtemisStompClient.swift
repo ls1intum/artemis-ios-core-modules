@@ -7,6 +7,7 @@
 
 import Foundation
 import Gzip
+import SwiftyBeaver
 import Synchronization
 import SwiftStomp
 import UserStore

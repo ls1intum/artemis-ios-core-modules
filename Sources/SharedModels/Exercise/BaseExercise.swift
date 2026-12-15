@@ -1,4 +1,6 @@
+import DesignLibrary
 import Foundation
+import RswiftResources
 import SwiftUI
 
 public protocol BaseExercise: Codable, Sendable {

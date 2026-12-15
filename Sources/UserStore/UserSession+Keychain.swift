@@ -1,5 +1,6 @@
 import Foundation
 import Common
+import SwiftyBeaver
 
 /// How a `UserSession` reads and writes its login in the keychain.
 extension UserSession {

@@ -8,6 +8,7 @@
 import Foundation
 import SwiftUI
 import Common
+import SwiftyBeaver
 
 public enum ConversationType: String, Codable, Sendable {
     case oneToOneChat

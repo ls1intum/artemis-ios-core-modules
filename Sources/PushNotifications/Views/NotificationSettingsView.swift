@@ -6,6 +6,7 @@
 //
 
 import DesignLibrary
+import RswiftResources
 import SwiftUI
 
 public struct NotificationSettingsView: View {

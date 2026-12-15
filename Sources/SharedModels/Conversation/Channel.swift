@@ -5,7 +5,9 @@
 //  Created by Sven Andabaka on 05.04.23.
 //
 
+import Common
 import Foundation
+import RswiftResources
 import SwiftUI
 
 public struct Channel: BaseConversation, Sendable {

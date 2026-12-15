@@ -17,6 +17,8 @@ public extension UserSession {
     /// Runs `operation` so that `APIClient` only sends its requests while `sessionID` is the current login session.
     /// A request of an ended or missing session fails with `APIClientError.sessionEnded` without being sent, so work
     /// that started for one login, such as a notification action, can never send with the credentials of the next.
+    /// A response that arrives after the session ended still reaches the caller, only its cookies and its token are
+    /// dropped, so the caller must not store what it got for the session without checking that session again.
     nonisolated(nonsending) static func withRequiredSession<T>(_ sessionID: UUID?,
                                                                operation: nonisolated(nonsending) () async throws -> T) async rethrows -> T {
         try await $requiredSession.withValue(RequiredLoginSession(sessionID: sessionID), operation: operation)

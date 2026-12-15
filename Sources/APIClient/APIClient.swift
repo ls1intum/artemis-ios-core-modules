@@ -1,5 +1,6 @@
 import Foundation
 import Common
+import SwiftyBeaver
 import UserNotifications
 import UserStore
 
