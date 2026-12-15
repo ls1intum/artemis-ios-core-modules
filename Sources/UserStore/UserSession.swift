@@ -8,6 +8,7 @@
 import Foundation
 import Common
 import Observation
+import SwiftyBeaver
 import Synchronization
 
 /// The login, institution and notification state of the signed-in user.
@@ -228,8 +229,8 @@ public class UserSession: Observable, @unchecked Sendable {
             guard let sessionID = state.sessionID, shouldEnd(sessionID) else {
                 return nil
             }
-            whileEnding(state)
             precondition(state.conditionalOperationDepth == 0, "A login session must not begin or end inside performIfCurrent")
+            whileEnding(state)
             // Marks the end in the keychain first, so that an end interrupted by termination is completed at the next start.
             KeychainHelper.shared.save(Data(sessionID.uuidString.utf8), service: .endingSessionKey, account: "Artemis")
             state.sessionID = nil
@@ -329,33 +330,37 @@ public class UserSession: Observable, @unchecked Sendable {
     /// Gets the currently active key for decrypting notifications together with the login session that stored it,
     /// read in one go, so that a notification is attributed to the session whose key decrypted it and not to the
     /// session this process happens to hold. This reads the latest keychain data because the notification extension
-    /// can outlive the app, thus the key may have changed while the UserSession is still in memory. It reads into a
-    /// snapshot and leaves this session as it is. A key only decrypts while the session that stored it is stored as
-    /// the current one, so the key of an ended session never decrypts.
+    /// can outlive the app, thus the key may have changed while the UserSession is still in memory. A key only
+    /// decrypts while the session that stored it is stored as the current one, so the key of an ended session never
+    /// decrypts. The institution is refreshed as well, because the extension builds its requests from it.
     public func getCurrentNotificationDecryptionKey() -> (key: Data, sessionID: UUID)? {
-        transaction { _ in
+        let (decryptionKey, storedInstitution) = transaction { _ -> ((key: Data, sessionID: UUID)?, InstitutionIdentifier) in
+            let institution = KeychainHelper.shared.read(service: .institutionKey, account: "Artemis")
+                .map { InstitutionIdentifier(value: String(bytes: $0, encoding: .utf8)) } ?? .tum
             guard Self.readString(.isLoggedInKey) == "true",
                   Self.readString(.endingSessionKey) == nil else {
-                return nil
+                return (nil, institution)
             }
             // Until the app migrated a login of a version without login sessions, it has no stored identifier.
             let storedSessionID = Self.readString(.sessionIDKey).flatMap(UUID.init(uuidString:)) ?? Self.legacySessionID
             let username = Self.readString(.usernameKey)
-            let institution = KeychainHelper.shared.read(service: .institutionKey, account: "Artemis")
-                .map { InstitutionIdentifier(value: String(bytes: $0, encoding: .utf8)) } ?? .tum
             guard let config = Self.readNotificationDeviceConfigurations()
                     .first(where: { $0.institutionIdentifier == institution && $0.username == username }),
                   let key = config.notificationsEncryptionKey,
                   let keyAsData = Data(base64Encoded: key) else {
-                return nil
+                return (nil, institution)
             }
             // A key stored by a version without login sessions belongs to the login that version stored.
             let keySessionID = config.sessionID ?? Self.legacySessionID
             guard keySessionID == storedSessionID else {
-                return nil
+                return (nil, institution)
             }
-            return (keyAsData, keySessionID)
+            return ((keyAsData, keySessionID), institution)
         }
+        if self.institution != storedInstitution {
+            self.institution = storedInstitution
+        }
+        return decryptionKey
     }
 
     // MARK: - Transactions

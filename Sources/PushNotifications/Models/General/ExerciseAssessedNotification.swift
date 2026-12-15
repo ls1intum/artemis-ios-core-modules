@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 28.03.25.
 //
 
+import RswiftResources
+
 public struct ExerciseAssessedNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?

@@ -5,6 +5,9 @@
 //  Created by Anian Schleyer on 23.03.25.
 //
 
+import ArtemisMarkdown
+import RswiftResources
+
 public struct NewPostNotification: CourseBaseNotification {
     public var courseId: Int?
     public var courseTitle: String?

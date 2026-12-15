@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import RswiftResources
 
 public enum InstitutionIdentifier: CaseIterable, Identifiable, Sendable {
 

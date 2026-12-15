@@ -5,6 +5,10 @@
 //  Created by Anian Schleyer on 28.03.25.
 //
 
+import ArtemisMarkdown
+import Foundation
+import RswiftResources
+
 public struct NewAnnouncementNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?

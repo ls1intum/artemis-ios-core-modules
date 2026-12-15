@@ -1,3 +1,4 @@
+import Common
 import Foundation
 
 public struct ProgrammingExerciseStudentParticipation: StudentParticipation, Codable, Sendable {

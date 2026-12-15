@@ -1,3 +1,4 @@
+import Common
 import Foundation
 import HTTPTypes
 import OpenAPIRuntime
@@ -64,7 +65,9 @@ extension APIClient {
         let userSession = UserSessionFactory.shared
         userSession.performIfCurrent(loginSession.sessionID) {
             cookies.forEach { HTTPCookieStorage.shared.setCookie($0) }
-            if isServer(of: userSession, url), let token = cookies.first(where: { $0.name == "jwt" })?.value {
+            // A server removes the token with an empty value or one that is already expired.
+            let renewed = cookies.first { $0.name == "jwt" && !$0.value.isEmpty && ($0.expiresDate ?? .distantFuture) > .now }
+            if isServer(of: userSession, url), let token = renewed?.value {
                 userSession.saveToken(token)
             }
         }
@@ -103,11 +106,13 @@ extension APIClient {
 struct LoginSessionMiddleware: ClientMiddleware {
     let loginSession: RequiredLoginSession?
 
+    // The protocol asks for concurrent functions, which differs from the default of this package.
+    @concurrent
     func intercept(_ request: HTTPRequest,
                    body: HTTPBody?,
                    baseURL: URL,
                    operationID: String,
-                   next: (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?)) async throws -> (HTTPResponse, HTTPBody?) {
+                   next: @concurrent @Sendable (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?)) async throws -> (HTTPResponse, HTTPBody?) {
         // The URL the transport sends to, so that cookies scoped to a path below the base URL apply.
         let url = URL(string: baseURL.absoluteString + (request.path ?? "")) ?? baseURL
         guard let cookies = APIClient.cookieHeader(for: url, loginSession: loginSession) else {
@@ -133,6 +138,8 @@ final class CrossOriginRedirectCookieRemover: NSObject, URLSessionTaskDelegate {
         self.followsCrossOriginRedirects = followsCrossOriginRedirects
     }
 
+    // The delegate method is called by URLSession on its own queue, so it must not inherit the isolation of a caller.
+    @concurrent
     func urlSession(_ session: URLSession,
                     task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse,

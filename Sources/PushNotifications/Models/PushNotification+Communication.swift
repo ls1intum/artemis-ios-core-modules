@@ -7,6 +7,7 @@
 
 import ArtemisMarkdown
 import Foundation
+import RswiftResources
 
 extension CoursePushNotification {
     var communicationInfo: PushNotificationCommunicationInfo? {

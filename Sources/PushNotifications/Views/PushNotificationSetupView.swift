@@ -5,6 +5,7 @@
 //  Created by Sven Andabaka on 11.03.23.
 //
 
+import RswiftResources
 import SwiftUI
 import DesignLibrary
 
