@@ -28,13 +28,16 @@ public struct MultipartFormDataRequest: Sendable {
     private let boundary: String = UUID().uuidString
     private var httpBody = Data()
     let url: URL
+    let method: HTTPMethod
 
-    public init(path: String) {
+    /// - Parameter method: Most endpoints that take a form are posted to. Some, such as the profile picture, are put.
+    public init(path: String, method: HTTPMethod = .post) {
         guard let baseUrl = UserSessionFactory.shared.institution?.baseURL,
               let url = URL(string: path, relativeTo: baseUrl) else {
             fatalError("Bad resourceName: \(path)")
         }
         self.url = url
+        self.method = method
     }
 
     public mutating func addTextField(named name: String, value: String) {
@@ -75,7 +78,7 @@ public struct MultipartFormDataRequest: Sendable {
     func asURLRequest() -> URLRequest {
         var request = URLRequest(url: url)
 
-        request.httpMethod = "POST"
+        request.httpMethod = method.description
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
 
         // Closing the body on a copy keeps the request reusable, a retry would otherwise send the trailer twice.
