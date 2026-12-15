@@ -155,7 +155,7 @@ final class GeneralNotificationTests: XCTestCase {
           "payload": {"exerciseId": 7, "exerciseTitle": "Sorting", "exerciseType": "text", "verdict": "WARNING"}}}
         """
         let notification = try JSONDecoder().decode(PushNotification.self, from: Data(body.utf8))
-        let content = await PushNotificationHandler.prepareNotification(notification)
+        let content = await PushNotificationHandler.prepareNotification(notification, sessionID: nil)
         XCTAssertEqual(content?.title, "Verdict for your plagiarism case")
         XCTAssertEqual(content?.body, "Your plagiarism case concerning the text exercise \"Sorting\" has a verdict.")
         XCTAssertEqual(content?.userInfo[PushNotificationUserInfoKeys.target] as? String, "courses/3/exercises/7")
