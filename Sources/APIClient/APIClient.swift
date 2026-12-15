@@ -193,18 +193,17 @@ public final class APIClient: Sendable {
         return bodyData
     }
 
+    /// Ends the login session and removes its data before it returns, so that no later request carries its
+    /// credentials and a newer login cannot be affected by a cleanup that runs late.
     public func performLogout() {
         log.debug("Logging user out")
-        Task { @MainActor in
-            UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
-            UserSessionFactory.shared.savePassword(password: nil)
-            UserSessionFactory.shared.saveUsername(username: nil)
-            UserSessionFactory.shared.saveToken(nil)
-            await URLSession.shared.reset()
-        }
+        UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
         // Remove notification about being logged out
-        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        Self.notificationCenter().removeAllPendingNotificationRequests()
     }
+
+    /// Replaceable because package tests run without an app bundle, where `UNUserNotificationCenter.current()` raises.
+    nonisolated(unsafe) static var notificationCenter: () -> PendingNotificationRemoving = { UNUserNotificationCenter.current() }
 
     private func logoutAndSetTokenExpired() {
         log.debug("Token could not be refreshed")
@@ -212,6 +211,13 @@ public final class APIClient: Sendable {
         UserSessionFactory.shared.setTokenExpired(expired: true)
     }
 }
+
+/// The part of the notification center that logging out uses.
+protocol PendingNotificationRemoving {
+    func removeAllPendingNotificationRequests()
+}
+
+extension UNUserNotificationCenter: PendingNotificationRemoving {}
 
 // MARK: - Logging
 extension APIClient {

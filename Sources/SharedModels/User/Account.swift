@@ -93,12 +93,12 @@ public extension UserSession {
     var user: User? {
         get {
             guard isLoggedIn,
-                  let userData = UserDefaults.standard.object(forKey: "User") as? Data else { return nil }
+                  let userData = UserDefaults.standard.object(forKey: UserSession.cachedAccountKey) as? Data else { return nil }
             return try? JSONDecoder().decode(Account.self, from: userData)
         }
         set(newValue) {
             if let encoded = try? JSONEncoder().encode(newValue) {
-                UserDefaults.standard.set(encoded, forKey: "User")
+                UserDefaults.standard.set(encoded, forKey: UserSession.cachedAccountKey)
             }
         }
     }
