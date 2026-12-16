@@ -70,11 +70,9 @@ let package = Package(
                 "PushNotifications",
                 "SharedModels",
                 "SharedServices",
-                "UserStore",
-                .product(name: "RswiftLibrary", package: "R.swift")
+                "UserStore"
             ],
             plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift"),
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")
             ]
         ),
@@ -102,7 +100,6 @@ let package = Package(
                 .product(name: "MarkdownUI", package: "swift-markdown-ui")
             ],
             plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift"),
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")
             ]
         ),

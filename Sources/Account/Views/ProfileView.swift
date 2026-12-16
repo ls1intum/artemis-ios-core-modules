@@ -8,7 +8,6 @@
 import Common
 import DesignLibrary
 import PhotosUI
-import RswiftResources
 import SwiftUI
 import SharedModels
 
@@ -31,27 +30,27 @@ struct ProfileView: View {
         NavigationView {
             List {
                 profilePictureSection
-                Section(R.string.localizable.fullNameLabel()) {
+                Section(String(localized: .fullNameLabel)) {
                     Text(viewModel.account.name)
                 }
-                Section(R.string.localizable.loginLabel()) {
+                Section(String(localized: .loginLabel)) {
                     Text(viewModel.account.login)
                 }
-                Section(R.string.localizable.emailLabel()) {
+                Section(String(localized: .emailLabel)) {
                     Text(viewModel.account.email)
                 }
                 if let visibleRegistrationNumber = account.visibleRegistrationNumber {
-                    Section(R.string.localizable.registrationNumberLabel()) {
+                    Section(String(localized: .registrationNumberLabel)) {
                         Text(visibleRegistrationNumber)
                     }
                 }
                 if let createdDate = account.createdDate {
-                    Section(R.string.localizable.joinedLabel()) {
+                    Section(String(localized: .joinedLabel)) {
                         Text(createdDate.mediumDateShortTime)
                     }
                 }
             }
-            .navigationTitle(R.string.localizable.accountInformationNavigationTitle())
+            .navigationTitle(String(localized: .accountInformationNavigationTitle))
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(role: .close) {
@@ -67,18 +66,18 @@ struct ProfileView: View {
                         await upload(photo)
                     }
                 }
-                .confirmationDialog(R.string.localizable.removeProfilePictureTitle(),
+                .confirmationDialog(String(localized: .removeProfilePictureTitle),
                                     isPresented: $isConfirmingDeletion,
                                     titleVisibility: .visible) {
-                    Button(R.string.localizable.removeProfilePicture(), role: .destructive) {
+                    Button(String(localized: .removeProfilePicture), role: .destructive) {
                         Task {
                             await viewModel.deletePicture()
                         }
                     }
                 }
-                .alert(R.string.localizable.profilePictureFailed(),
+                .alert(String(localized: .profilePictureFailed),
                        isPresented: Binding(get: { failureMessage != nil }, set: { _ in viewModel.dismissError() })) {
-                    Button(R.string.localizable.close()) {}
+                    Button(String(localized: .close)) {}
                 } message: {
                     Text(failureMessage ?? "")
                 }
@@ -108,7 +107,7 @@ struct ProfileView: View {
             .frame(maxWidth: .infinity)
             .listRowBackground(Color.clear)
         } footer: {
-            Text(R.string.localizable.profilePictureRequirements())
+            Text(.profilePictureRequirements)
         }
     }
 
@@ -129,11 +128,11 @@ struct ProfileView: View {
     private func pictureActions(alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: .m) {
             PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                Label(R.string.localizable.chooseProfilePicture(), systemImage: "photo")
+                Label(String(localized: .chooseProfilePicture), systemImage: "photo")
             }
             .disabled(viewModel.isSaving)
             if viewModel.hasPicture {
-                Button(R.string.localizable.removeProfilePicture(), systemImage: "trash", role: .destructive) {
+                Button(String(localized: .removeProfilePicture), systemImage: "trash", role: .destructive) {
                     isConfirmingDeletion = true
                 }
                 .disabled(viewModel.isSaving)

@@ -4,7 +4,6 @@
 //
 
 import Common
-import RswiftResources
 import SwiftUI
 import UserStore
 
@@ -20,22 +19,22 @@ struct AboutView: View {
             legalSection
             Section {
                 if let version = details.version {
-                    LabeledContent(R.string.localizable.aboutVersion(), value: version)
+                    LabeledContent(String(localized: .aboutVersion), value: version)
                         .textSelection(.enabled)
                 }
                 Link(destination: information.bugReportURL) {
-                    Label(R.string.localizable.aboutReportBug(), systemImage: "ladybug")
+                    Label(String(localized: .aboutReportBug), systemImage: "ladybug")
                 }
             }
             Section {
                 NavigationLink {
                     OpenSourceLicensesView(libraries: information.libraries)
                 } label: {
-                    Label(R.string.localizable.aboutLicenses(), systemImage: "doc.text")
+                    Label(String(localized: .aboutLicenses), systemImage: "doc.text")
                 }
             }
         }
-        .navigationTitle(R.string.localizable.aboutNavigationTitle())
+        .navigationTitle(String(localized: .aboutNavigationTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -48,15 +47,15 @@ struct AboutView: View {
 
     @ViewBuilder private var legalSection: some View {
         if details.privacyURL != nil || details.imprintURL != nil {
-            Section(R.string.localizable.aboutLegalHeader()) {
+            Section(String(localized: .aboutLegalHeader)) {
                 if let privacyURL = details.privacyURL {
                     Link(destination: privacyURL) {
-                        Label(R.string.localizable.aboutPrivacyPolicy(), systemImage: "hand.raised")
+                        Label(String(localized: .aboutPrivacyPolicy), systemImage: "hand.raised")
                     }
                 }
                 if let imprintURL = details.imprintURL {
                     Link(destination: imprintURL) {
-                        Label(R.string.localizable.aboutImprint(), systemImage: "building.columns")
+                        Label(String(localized: .aboutImprint), systemImage: "building.columns")
                     }
                 }
             }

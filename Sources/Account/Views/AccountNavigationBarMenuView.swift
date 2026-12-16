@@ -5,7 +5,6 @@
 //  Created by Sven Andabaka on 10.02.23.
 //
 
-import RswiftResources
 import SharedModels
 import SwiftUI
 import DesignLibrary
@@ -45,21 +44,21 @@ struct AccountNavigationBarMenuView: View {
                 })
             }
             if Bundle.main.bundleIdentifier == "de.tum.cit.ase.artemis" {
-                Button("Manage Passkeys", systemImage: "key.fill") {
+                Button(.managePasskeys, systemImage: "key.fill") {
                     showPasskeySettings = true
                 }
             }
             if isIrisAvailable {
-                Button(R.string.localizable.aiExperienceNavigationTitle(), systemImage: "sparkles") {
+                Button(String(localized: .aiExperienceNavigationTitle), systemImage: "sparkles") {
                     showAiSettings = true
                 }
             }
             if about != nil {
-                Button(R.string.localizable.aboutNavigationTitle(), systemImage: "info.circle") {
+                Button(String(localized: .aboutNavigationTitle), systemImage: "info.circle") {
                     showAbout = true
                 }
             }
-            Button(R.string.localizable.logoutLabel()) {
+            Button(String(localized: .logoutLabel)) {
                 viewModel.logout()
             }
         }, label: {
@@ -93,7 +92,7 @@ struct AccountNavigationBarMenuView: View {
             if let account = viewModel.account.value {
                 ProfileView(account: account)
             } else {
-                Text(R.string.localizable.loading())
+                Text(.loading)
             }
         }
         .sheet(isPresented: $showPasskeySettings) {
