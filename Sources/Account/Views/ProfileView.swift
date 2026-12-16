@@ -30,27 +30,27 @@ struct ProfileView: View {
         NavigationView {
             List {
                 profilePictureSection
-                Section(String(localized: .fullNameLabel)) {
+                Section(.fullNameLabel) {
                     Text(viewModel.account.name)
                 }
-                Section(String(localized: .loginLabel)) {
+                Section(.loginLabel) {
                     Text(viewModel.account.login)
                 }
-                Section(String(localized: .emailLabel)) {
+                Section(.emailLabel) {
                     Text(viewModel.account.email)
                 }
                 if let visibleRegistrationNumber = account.visibleRegistrationNumber {
-                    Section(String(localized: .registrationNumberLabel)) {
+                    Section(.registrationNumberLabel) {
                         Text(visibleRegistrationNumber)
                     }
                 }
                 if let createdDate = account.createdDate {
-                    Section(String(localized: .joinedLabel)) {
+                    Section(.joinedLabel) {
                         Text(createdDate.mediumDateShortTime)
                     }
                 }
             }
-            .navigationTitle(String(localized: .accountInformationNavigationTitle))
+            .navigationTitle(.accountInformationNavigationTitle)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(role: .close) {
@@ -66,18 +66,18 @@ struct ProfileView: View {
                         await upload(photo)
                     }
                 }
-                .confirmationDialog(String(localized: .removeProfilePictureTitle),
+                .confirmationDialog(.removeProfilePictureTitle,
                                     isPresented: $isConfirmingDeletion,
                                     titleVisibility: .visible) {
-                    Button(String(localized: .removeProfilePicture), role: .destructive) {
+                    Button(.removeProfilePicture, role: .destructive) {
                         Task {
                             await viewModel.deletePicture()
                         }
                     }
                 }
-                .alert(String(localized: .profilePictureFailed),
+                .alert(.profilePictureFailed,
                        isPresented: Binding(get: { failureMessage != nil }, set: { _ in viewModel.dismissError() })) {
-                    Button(String(localized: .close)) {}
+                    Button(.close) {}
                 } message: {
                     Text(failureMessage ?? "")
                 }
@@ -128,11 +128,11 @@ struct ProfileView: View {
     private func pictureActions(alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: .m) {
             PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                Label(String(localized: .chooseProfilePicture), systemImage: "photo")
+                Label(.chooseProfilePicture, systemImage: "photo")
             }
             .disabled(viewModel.isSaving)
             if viewModel.hasPicture {
-                Button(String(localized: .removeProfilePicture), systemImage: "trash", role: .destructive) {
+                Button(.removeProfilePicture, systemImage: "trash", role: .destructive) {
                     isConfirmingDeletion = true
                 }
                 .disabled(viewModel.isSaving)

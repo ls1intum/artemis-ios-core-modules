@@ -37,7 +37,7 @@ public struct LoginView: View {
                             VStack(spacing: .l) {
                                 usernameInput
                             }.frame(maxWidth: 520)
-                            Button(String(localized: .loginContinueButtonText)) {
+                            Button(.loginContinueButtonText) {
                                 Task {
                                     await viewModel.fetchLoginOptions()
                                 }
@@ -56,11 +56,11 @@ public struct LoginView: View {
                                 case .password:
                                     passwordInput
 
-                                    Toggle(String(localized: .loginRememberMeLabel), isOn: $viewModel.rememberMe)
+                                    Toggle(.loginRememberMeLabel, isOn: $viewModel.rememberMe)
                                         .toggleStyle(.switch)
                                         .tint(Color.Artemis.toggleColor)
 
-                                    Button(String(localized: .loginPerformLoginButtonText)) {
+                                    Button(.loginPerformLoginButtonText) {
                                         Task { await viewModel.login() }
                                     }
                                     .disabled(viewModel.password.count < 8)
@@ -79,12 +79,12 @@ public struct LoginView: View {
                                     }
 
                                 case .oidc:
-                                    Toggle(String(localized: .loginRememberMeLabel), isOn: $viewModel.rememberMe)
+                                    Toggle(.loginRememberMeLabel, isOn: $viewModel.rememberMe)
                                         .toggleStyle(.switch)
                                         .tint(Color.Artemis.toggleColor)
 
                                     let idpTitle = options.idpName ?? String(localized: .loginDefaultSsoName)
-                                    Button(String(localized: .loginSignInWithIdp(idpTitle))) {
+                                    Button(.loginSignInWithIdp(idpTitle)) {
                                         Task {
                                             await viewModel.loginWithOIDC()
                                         }
@@ -92,7 +92,7 @@ public struct LoginView: View {
                                     .buttonStyle(ArtemisButton())
 
                                 case .saml2:
-                                    Toggle(String(localized: .loginRememberMeLabel), isOn: $viewModel.rememberMe)
+                                    Toggle(.loginRememberMeLabel, isOn: $viewModel.rememberMe)
                                         .toggleStyle(.switch)
                                         .tint(Color.Artemis.toggleColor)
 
@@ -105,7 +105,7 @@ public struct LoginView: View {
                                 // No need to return to username phase in case of single SSO option
                                 if viewModel.singleSSOOption == nil {
                                     // Back button returns user to the username phase
-                                    Button(String(localized: .loginBackButtonText)) {
+                                    Button(.loginBackButtonText) {
                                         viewModel.resetToIdentifierPhase()
                                     }
                                 }
@@ -116,7 +116,7 @@ public struct LoginView: View {
                         // Passkey only supported for Artemis app itself
                         if Bundle.main.bundleIdentifier == "de.tum.cit.ase.artemis" {
                             orSplitter
-                            Button(String(localized: .signInPasskey)) {
+                            Button(.signInPasskey) {
                                 Task {
                                     await viewModel.loginWithPasskey(controller: authorizationController)
                                 }
@@ -204,12 +204,12 @@ private extension LoginView {
     var footer: some View {
         VStack(spacing: .l) {
             if let url = viewModel.externalPasswordResetLink.value {
-                Button(String(localized: .loginForgotPasswordLabel)) {
+                Button(.loginForgotPasswordLabel) {
                     UIApplication.shared.open(url)
                 }
             }
 
-            Button(String(localized: .accountChangeArtemisInstanceLabel)) {
+            Button(.accountChangeArtemisInstanceLabel) {
                 isInstitutionSelectionPresented = true
             }
             .sheet(isPresented: $isInstitutionSelectionPresented) {
@@ -218,7 +218,7 @@ private extension LoginView {
                         institution: $viewModel.institution,
                         handleProfileInfoCompletion: viewModel.handleInstitutionChanged
                     )
-                    .navigationTitle(String(localized: .accountSelectArtemisInstanceSelectTitle))
+                    .navigationTitle(.accountSelectArtemisInstanceSelectTitle)
                     .navigationBarTitleDisplayMode(.inline)
                 }
             }
@@ -228,14 +228,14 @@ private extension LoginView {
     var usernameInput: some View {
         VStack(alignment: .leading, spacing: .xxs) {
             Text(.loginUsernameLabel)
-            TextField(String(localized: .loginYourUsernameLabel), text: $viewModel.username)
+            TextField(.loginYourUsernameLabel, text: $viewModel.username)
                 .textContentType(.username)
                 .textInputAutocapitalization(.never)
                 .textFieldStyle(.roundedBorder)
                 .focused($focusedField, equals: .username)
                 .submitLabel(.next)
             if viewModel.showUsernameWarning {
-                Text(String(String(localized: .loginUsernameValidationTumInfoLabel)))
+                Text(.loginUsernameValidationTumInfoLabel)
                     .foregroundColor(Color.Artemis.infoLabel)
                     .font(.callout)
             }
@@ -245,7 +245,7 @@ private extension LoginView {
     var passwordInput: some View {
         VStack(alignment: .leading, spacing: .xxs) {
             Text(.loginPasswordLabel)
-            SecureField(String(localized: .loginYourPasswordLabel), text: $viewModel.password)
+            SecureField(.loginYourPasswordLabel, text: $viewModel.password)
                 .textContentType(.password)
                 .textInputAutocapitalization(.never)
                 .textFieldStyle(.roundedBorder)

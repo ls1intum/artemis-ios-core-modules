@@ -49,16 +49,16 @@ struct AccountNavigationBarMenuView: View {
                 }
             }
             if isIrisAvailable {
-                Button(String(localized: .aiExperienceNavigationTitle), systemImage: "sparkles") {
+                Button(.aiExperienceNavigationTitle, systemImage: "sparkles") {
                     showAiSettings = true
                 }
             }
             if about != nil {
-                Button(String(localized: .aboutNavigationTitle), systemImage: "info.circle") {
+                Button(.aboutNavigationTitle, systemImage: "info.circle") {
                     showAbout = true
                 }
             }
-            Button(String(localized: .logoutLabel)) {
+            Button(.logoutLabel) {
                 viewModel.logout()
             }
         }, label: {

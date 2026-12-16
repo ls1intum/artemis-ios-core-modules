@@ -19,7 +19,7 @@ struct OpenSourceLicensesView: View {
                 }
             }
         }
-        .navigationTitle(String(localized: .aboutLicenses))
+        .navigationTitle(.aboutLicenses)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

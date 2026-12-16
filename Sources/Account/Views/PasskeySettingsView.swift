@@ -40,7 +40,7 @@ struct PasskeySettingsView: View {
                 }
 
                 if passkeys.isEmpty {
-                    ContentUnavailableView(String(localized: .noPasskeys),
+                    ContentUnavailableView(.noPasskeys,
                                            systemImage: "key.fill",
                                            description: Text(.noPasskeysDescription))
                 }
@@ -59,11 +59,11 @@ struct PasskeySettingsView: View {
                 await viewModel.loadPasskeys()
             }
         }
-        .navigationTitle(String(localized: .passkeys))
+        .navigationTitle(.passkeys)
         .loadingIndicator(isLoading: $viewModel.isLoading)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button(String(localized: .close)) {
+                Button(.close) {
                     if let parentDismiss {
                         parentDismiss()
                     } else {

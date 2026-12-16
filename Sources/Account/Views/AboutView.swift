@@ -19,22 +19,22 @@ struct AboutView: View {
             legalSection
             Section {
                 if let version = details.version {
-                    LabeledContent(String(localized: .aboutVersion), value: version)
+                    LabeledContent(.aboutVersion, value: version)
                         .textSelection(.enabled)
                 }
                 Link(destination: information.bugReportURL) {
-                    Label(String(localized: .aboutReportBug), systemImage: "ladybug")
+                    Label(.aboutReportBug, systemImage: "ladybug")
                 }
             }
             Section {
                 NavigationLink {
                     OpenSourceLicensesView(libraries: information.libraries)
                 } label: {
-                    Label(String(localized: .aboutLicenses), systemImage: "doc.text")
+                    Label(.aboutLicenses, systemImage: "doc.text")
                 }
             }
         }
-        .navigationTitle(String(localized: .aboutNavigationTitle))
+        .navigationTitle(.aboutNavigationTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -47,15 +47,15 @@ struct AboutView: View {
 
     @ViewBuilder private var legalSection: some View {
         if details.privacyURL != nil || details.imprintURL != nil {
-            Section(String(localized: .aboutLegalHeader)) {
+            Section(.aboutLegalHeader) {
                 if let privacyURL = details.privacyURL {
                     Link(destination: privacyURL) {
-                        Label(String(localized: .aboutPrivacyPolicy), systemImage: "hand.raised")
+                        Label(.aboutPrivacyPolicy, systemImage: "hand.raised")
                     }
                 }
                 if let imprintURL = details.imprintURL {
                     Link(destination: imprintURL) {
-                        Label(String(localized: .aboutImprint), systemImage: "building.columns")
+                        Label(.aboutImprint, systemImage: "building.columns")
                     }
                 }
             }

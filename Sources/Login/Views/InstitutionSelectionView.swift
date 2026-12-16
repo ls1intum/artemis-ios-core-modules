@@ -71,14 +71,14 @@ private struct CustomInstanceCell: View {
                 }
             }
 
-            TextField(String(localized: .accountSelectArtemisInstanceCustomInstance), text: $customUrl)
+            TextField(.accountSelectArtemisInstanceCustomInstance, text: $customUrl)
                 .textFieldStyle(ArtemisTextField())
                 .keyboardType(.URL)
                 .background(Color.gray.opacity(0.2))
-            Button(String(localized: .select), action: select)
+            Button(.select, action: select)
                 .buttonStyle(ArtemisButton())
                 .loadingIndicator(isLoading: $isLoading)
-                .alert(String(localized: .accountSelectArtemisInstanceError), isPresented: $showErrorAlert, actions: { })
+                .alert(.accountSelectArtemisInstanceError, isPresented: $showErrorAlert, actions: { })
         }
         .frame(maxWidth: .infinity)
         .padding(.l)
@@ -149,7 +149,7 @@ private struct InstanceCell: View {
         .padding(.l)
         .cardModifier()
         .loadingIndicator(isLoading: $isLoading)
-        .alert(String(localized: .accountSelectArtemisInstanceError), isPresented: $showErrorAlert, actions: { })
+        .alert(.accountSelectArtemisInstanceError, isPresented: $showErrorAlert, actions: { })
         .onTapGesture(perform: select)
     }
 

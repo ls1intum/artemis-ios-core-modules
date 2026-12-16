@@ -56,7 +56,7 @@ public struct AiExperienceSettingsView: View {
                 VStack(alignment: .leading, spacing: .s) {
                     Text(.aiExperienceFooter)
                     if viewModel.infoURL != nil {
-                        Button(String(localized: .aiLearnMoreLink)) {
+                        Button(.aiLearnMoreLink) {
                             isLearnMorePresented = true
                         }
                         .font(.footnote)
@@ -67,7 +67,7 @@ public struct AiExperienceSettingsView: View {
                 }
             }
         }
-        .navigationTitle(String(localized: .aiExperienceNavigationTitle))
+        .navigationTitle(.aiExperienceNavigationTitle)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $isLearnMorePresented) {
             if let infoURL = viewModel.infoURL {
@@ -78,11 +78,11 @@ public struct AiExperienceSettingsView: View {
         .task { await viewModel.load() }
         .loadingIndicator(isLoading: $viewModel.isLoading)
         .alert(viewModel.error?.title ?? "", isPresented: errorBinding) {
-            Button(String(localized: .close), role: .cancel) {}
+            Button(.close, role: .cancel) {}
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button(String(localized: .close)) {
+                Button(.close) {
                     dismiss()
                 }
             }
@@ -149,15 +149,15 @@ public struct AiExperienceSettingsView: View {
     private func badge(for option: AiSelectionDecision) -> some View {
         switch option {
         case .cloudAI:
-            badgeLabel(String(localized: .aiRecommendedBadge), color: .accentColor)
+            badgeLabel(.aiRecommendedBadge, color: .accentColor)
         case .localAI:
-            badgeLabel(String(localized: .aiExperimentalBadge), color: .orange)
+            badgeLabel(.aiExperimentalBadge, color: .orange)
         case .noAI:
             EmptyView()
         }
     }
 
-    private func badgeLabel(_ text: String, color: Color) -> some View {
+    private func badgeLabel(_ text: LocalizedStringResource, color: Color) -> some View {
         Text(text)
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, .s)

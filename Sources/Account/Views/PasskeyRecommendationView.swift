@@ -42,7 +42,7 @@ struct PasskeyRecommendationView: View {
                 }
                 .buttonStyle(.borderedProminent)
 
-                Button(String(localized: .notNow)) {
+                Button(.notNow) {
                     dismiss()
                 }
             }

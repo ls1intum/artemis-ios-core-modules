@@ -40,7 +40,7 @@ public struct NotificationSettingsView: View {
                 .listRowSpacing(.m)
             }
         }
-        .navigationTitle(String(localized: .notificationSettingsTitle))
+        .navigationTitle(.notificationSettingsTitle)
         .navigationBarTitleDisplayMode(.inline)
         .alert(isPresented: Binding(get: {
             viewModel.error != nil
