@@ -33,14 +33,14 @@ public struct PushNotificationSetupView: View {
             Text(.pushNotificationSettingsReceiveInformation)
                 .font(.caption)
                 .padding(.l)
-            Button("Register") {
+            Button(.register) {
                 viewModel.isLoading = true
                 Task {
                     await viewModel.register()
                 }
             }
                 .buttonStyle(ArtemisButton())
-            Button("Skip") {
+            Button(.skip) {
                 viewModel.skip()
                 if shouldCloseOnSkip {
                     dismiss()

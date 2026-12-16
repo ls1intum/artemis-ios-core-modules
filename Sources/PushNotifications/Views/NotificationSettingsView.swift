@@ -78,7 +78,7 @@ public struct NotificationSettingsView: View {
 
     var presetPicker: some View {
         Section {
-            Picker("Setting", selection: presetBinding) {
+            Picker(.setting, selection: presetBinding) {
                 ForEach(NotificationSettingsPresetIdentifier.allCases, id: \.self) { preset in
                     if preset != .unknown {
                         Button {

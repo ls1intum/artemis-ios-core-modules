@@ -1156,6 +1156,17 @@
         }
       }
     },
+    "Register" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Register"
+          }
+        }
+      }
+    },
     "removeChannelSettingsName" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1251,6 +1262,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Session expired"
+          }
+        }
+      }
+    },
+    "Setting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setting"
           }
         }
       }
