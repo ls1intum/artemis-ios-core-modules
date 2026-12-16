@@ -28,4 +28,10 @@ class UserSessionStub: UserSession, @unchecked Sendable {
     override func setUserLoggedIn(isLoggedIn: Bool) {
         super.setUserLoggedIn(isLoggedIn: true)
     }
+
+    /// The demo has no server to log in to, but the screens still send requests that the real server rejects with
+    /// "unauthorized", which would end the session and show the login. The demo session therefore never ends.
+    override func endSession(where shouldEnd: (UUID) -> Bool, whileEnding: (LoginSessionState) -> Void = { _ in }) -> UUID? {
+        nil
+    }
 }
