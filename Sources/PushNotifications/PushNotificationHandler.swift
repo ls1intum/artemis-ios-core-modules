@@ -71,6 +71,8 @@ public class PushNotificationHandler {
               let displayable = notificationDto.displayable else { return nil }
 
         let content = UNMutableNotificationContent()
+        // Without a sound iOS delivers the notification silently, with neither a tone nor a vibration.
+        content.sound = .default
         content.title = displayable.title
         if let subtitle = displayable.subtitle {
             content.subtitle = subtitle
