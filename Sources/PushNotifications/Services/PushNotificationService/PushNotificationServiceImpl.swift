@@ -15,6 +15,20 @@ final class PushNotificationServiceImpl: PushNotificationService {
 
     let client = APIClient()
 
+    private let session: UserSession
+    private let registrationQueue: PushRegistrationQueue
+    private let sendRegisterRequest: @Sendable (RegisterRequest) async -> Result<(RegisterResponse, Int), APIClientError>
+
+    init(session: UserSession = UserSessionFactory.shared,
+         registrationQueue: PushRegistrationQueue = .shared,
+         sendRegisterRequest: @escaping @Sendable (RegisterRequest) async -> Result<(RegisterResponse, Int), APIClientError> = {
+             await APIClient().sendRequest($0)
+         }) {
+        self.session = session
+        self.registrationQueue = registrationQueue
+        self.sendRegisterRequest = sendRegisterRequest
+    }
+
     struct UnregisterRequest: APIRequest {
         typealias Response = RawResponse
 
@@ -31,7 +45,19 @@ final class PushNotificationServiceImpl: PushNotificationService {
     }
 
     func unregister() async -> NetworkResponse {
-        guard let notificationConfiguration = UserSessionFactory.shared.getCurrentNotificationDeviceConfiguration(),
+        // A task already bound to a session, for example by a notification action, keeps that session.
+        guard let sessionID = UserSession.sessionOfNewRequest(in: session)?.sessionID else {
+            return .failure(error: APIClientError.sessionEnded)
+        }
+        return await registrationQueue.run(.unregister(sessionID: sessionID)) {
+            await UserSession.withRequiredSession(sessionID) {
+                await self.sendUnregister()
+            }
+        }
+    }
+
+    private func sendUnregister() async -> NetworkResponse {
+        guard let notificationConfiguration = session.getCurrentNotificationDeviceConfiguration(),
               !notificationConfiguration.skippedNotifications else {
             return .success
         }
@@ -74,16 +100,38 @@ final class PushNotificationServiceImpl: PushNotificationService {
     }
 
     func register(deviceToken: String) async -> NetworkResponse {
-        let result = await client.sendRequest(RegisterRequest(token: deviceToken))
-
-        switch result {
-        case .success(let response):
-            UserSessionFactory.shared.saveNotificationDeviceConfiguration(token: deviceToken, encryptionKey: response.0.secretKey, skippedNotifications: false)
-            return .success
-        case .failure(let error):
-            UserSessionFactory.shared.notificationSetupError = UserFacingError(error: error)
-            return .failure(error: error)
+        // A task already bound to a session, for example by a notification action, keeps that session.
+        guard let sessionID = UserSession.sessionOfNewRequest(in: session)?.sessionID else {
+            return .failure(error: APIClientError.sessionEnded)
         }
+        return await registrationQueue.run(.register(deviceToken: deviceToken, sessionID: sessionID)) {
+            let result = await UserSession.withRequiredSession(sessionID) {
+                await self.sendRegisterRequest(RegisterRequest(token: deviceToken))
+            }
+            return self.store(result, of: deviceToken, for: sessionID)
+        }
+    }
+
+    /// Keeps the key or the error of a registration, but only for the session that asked for it, never for one that
+    /// began while the request was running. No session begins or ends between the check and the update, and observers
+    /// learn of the update afterwards. Runs on the queue, so the keychain write keeps the order of the registrations
+    /// and does not block the main actor.
+    func store(_ result: Result<(RegisterResponse, Int), APIClientError>,
+               of deviceToken: String,
+               for sessionID: UUID) -> NetworkResponse {
+        let stored = session.performIfCurrent(sessionID) { () -> NetworkResponse in
+            switch result {
+            case .success(let registration):
+                session.saveNotificationDeviceConfiguration(token: deviceToken,
+                                                            encryptionKey: registration.0.secretKey,
+                                                            skippedNotifications: false)
+                return .success
+            case .failure(let error):
+                session.notificationSetupError = UserFacingError(error: error)
+                return .failure(error: error)
+            }
+        }
+        return stored ?? .failure(error: APIClientError.sessionEnded)
     }
 
     struct GetNotificationSettingsInfoRequest: APIRequest {

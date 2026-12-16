@@ -1,3 +1,4 @@
+import Common
 import Foundation
 
 /// The state of the login session of a `UserSession`. Only accessed while holding its session lock. A class, so that
@@ -7,6 +8,7 @@ final class LoginSessionState {
     /// Changes whenever a session begins or ends, so that it also tells apart two logged-out phases.
     var generation = 0
     var tokenExpired = false
+    var notificationSetupError: UserFacingError?
     var username: String?
     var password: String?
     var notificationDeviceConfigurations: [NotificationDeviceConfiguration] = []

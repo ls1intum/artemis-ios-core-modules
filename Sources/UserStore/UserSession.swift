@@ -18,21 +18,20 @@ import Synchronization
 /// The class is not `final` because tests substitute `UserSessionStub`, which is why `Sendable` is `@unchecked`: subclasses must keep
 /// their own state behind a lock or not have any.
 ///
-/// Locking: the login session (`sessionID`, `tokenExpired`, `username`, `password`, `notificationDeviceConfigurations`, the end
-/// handlers) sits in `sessionState` behind the recursive `lock`, because a session begins and ends together with its keychain items
-/// and an operation bound to a session may read the session again. Everything else sits in `state` behind its mutex. The mutex is
-/// only ever taken last and never held while taking `lock`, so the two cannot deadlock. Observers of the login session are notified
-/// after both locks are released. The other properties notify their observers at once, so they must not be written inside a
-/// transaction or `performIfCurrent`.
+/// Locking: the login session (`sessionID`, `tokenExpired`, `notificationSetupError`, `username`, `password`,
+/// `notificationDeviceConfigurations`, the end handlers) sits in `sessionState` behind the recursive `lock`, because a session
+/// begins and ends together with its keychain items and an operation bound to a session may read the session again. Everything else
+/// sits in `state` behind its mutex. The mutex is only ever taken last and never held while taking `lock`, so the two cannot
+/// deadlock. Observers of the login session are notified after both locks are released. The other properties notify their observers
+/// at once, so they must not be written inside a transaction or `performIfCurrent`.
 public class UserSession: Observable, @unchecked Sendable {
 
     private struct State {
         var didLogInWithPassword = false
-        var notificationSetupError: UserFacingError?
         var institution: InstitutionIdentifier?
     }
 
-    private let registrar = ObservationRegistrar()
+    let registrar = ObservationRegistrar()
     private let state = Mutex(State())
 
     /// The user defaults key under which the account of the logged-in user is cached.
@@ -82,11 +81,6 @@ public class UserSession: Observable, @unchecked Sendable {
             }
         }
     }
-    public var notificationSetupError: UserFacingError? {
-        get { read(\.notificationSetupError, of: \.notificationSetupError) }
-        set { write(\.notificationSetupError, of: \.notificationSetupError, newValue) }
-    }
-
     // Institution Selection
     public internal(set) var institution: InstitutionIdentifier? {
         get { read(\.institution, of: \.institution) }
@@ -241,10 +235,12 @@ public class UserSession: Observable, @unchecked Sendable {
             KeychainHelper.shared.save(Data(sessionID.uuidString.utf8), service: .endingSessionKey, account: "Artemis")
             state.sessionID = nil
             state.generation += 1
+            state.notificationSetupError = nil
             Self.persistEnd(of: state)
             notifyAfterTransaction(state)
             state.afterTransaction.append { [weak self] in
                 self?.notifyObservers(of: \.tokenExpired)
+                self?.notifyObservers(of: \.notificationSetupError)
             }
             let handlers = state.endHandlers
             state.afterTransaction.append {
