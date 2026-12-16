@@ -117,11 +117,9 @@ let package = Package(
             dependencies: [
                 "Common",
                 "Kingfisher",
-                "UserStore",
-                .product(name: "RswiftLibrary", package: "R.swift")
+                "UserStore"
             ],
             plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift"),
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")
             ]
         ),
@@ -173,12 +171,10 @@ let package = Package(
                 "Common",
                 "DesignLibrary",
                 "UserStore",
-                .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
-                .product(name: "RswiftLibrary", package: "R.swift")
+                .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime")
             ],
             plugins: [
                 .plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator"),
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift"),
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")
             ]
         ),
