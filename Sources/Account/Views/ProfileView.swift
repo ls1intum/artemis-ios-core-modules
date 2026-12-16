@@ -54,7 +54,7 @@ struct ProfileView: View {
             .navigationTitle(R.string.localizable.accountInformationNavigationTitle())
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(R.string.localizable.close()) {
+                        Button(role: .close) {
                             dismiss()
                         }
                     }
@@ -94,27 +94,15 @@ struct ProfileView: View {
 
     private var profilePictureSection: some View {
         Section {
-            VStack(spacing: .m) {
-                picture
-                    .frame(width: 100, height: 100)
-                    .clipShape(.rect(cornerRadius: .m))
-                    .overlay {
-                        if viewModel.isSaving {
-                            ProgressView()
-                                .padding(.m)
-                                .background(.regularMaterial, in: .rect(cornerRadius: .m))
-                        }
-                    }
-                    .accessibilityHidden(true)
-                PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                    Label(R.string.localizable.chooseProfilePicture(), systemImage: "photo")
+            // Next to the picture as long as the buttons fit, below it at the large text sizes.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: .l) {
+                    pictureView
+                    pictureActions(alignment: .leading)
                 }
-                .disabled(viewModel.isSaving)
-                if viewModel.hasPicture {
-                    Button(R.string.localizable.removeProfilePicture(), systemImage: "trash", role: .destructive) {
-                        isConfirmingDeletion = true
-                    }
-                    .disabled(viewModel.isSaving)
+                VStack(spacing: .m) {
+                    pictureView
+                    pictureActions(alignment: .center)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -122,6 +110,37 @@ struct ProfileView: View {
         } footer: {
             Text(R.string.localizable.profilePictureRequirements())
         }
+    }
+
+    private var pictureView: some View {
+        picture
+            .frame(width: 100, height: 100)
+            .clipShape(.rect(cornerRadius: .m))
+            .overlay {
+                if viewModel.isSaving {
+                    ProgressView()
+                        .padding(.m)
+                        .background(.regularMaterial, in: .rect(cornerRadius: .m))
+                }
+            }
+            .accessibilityHidden(true)
+    }
+
+    private func pictureActions(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: .m) {
+            PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                Label(R.string.localizable.chooseProfilePicture(), systemImage: "photo")
+            }
+            .disabled(viewModel.isSaving)
+            if viewModel.hasPicture {
+                Button(R.string.localizable.removeProfilePicture(), systemImage: "trash", role: .destructive) {
+                    isConfirmingDeletion = true
+                }
+                .disabled(viewModel.isSaving)
+            }
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
     }
 
     @ViewBuilder private var picture: some View {
