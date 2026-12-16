@@ -11,19 +11,19 @@ import SharedModels
 
 struct CourseServiceStub: CourseService {
     func getCourses() async -> DataState<CoursesForDashboardDTO> {
-        return .done(response: .mock)
+        return .done(response: DemoData.courses)
     }
 
     func getCourse(courseId: Int) async -> DataState<CourseForOverviewDTO> {
-        return .done(response: .mock)
+        return .done(response: DemoData.overview(ofCourse: courseId))
     }
 
     func getExerciseOverview(courseId: Int) async -> DataState<CourseExercisesForOverviewDTO> {
-        return .done(response: .mock)
+        return .done(response: DemoData.exerciseOverview)
     }
 
     func getLectureOverview(courseId: Int) async -> DataState<[Lecture]> {
-        return .loading
+        return .done(response: DemoData.lectures)
     }
 
     func getAvailableTabs(courseId: Int) async -> DataState<CourseAvailableTabsDTO> {

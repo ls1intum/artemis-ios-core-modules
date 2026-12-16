@@ -10,7 +10,7 @@ import SharedModels
 
 struct ExerciseServiceStub: ExerciseService {
     func getExercise(exerciseId: Int) async -> DataState<Exercise> {
-        return .done(response: .programming(exercise: .mockPastDeadline))
+        return .done(response: DemoData.exercise(withId: exerciseId))
     }
 
     func getExerciseStatsForDashboard(exerciseId: Int) async -> DataState<ExerciseStatistics> {
