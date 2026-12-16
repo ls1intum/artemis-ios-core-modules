@@ -8,11 +8,19 @@ public enum DemoData {
         Date.now.addingTimeInterval(count * 24 * 60 * 60)
     }
 
+    private struct CourseDefinition {
+        let id: Int
+        let title: String
+        let color: String
+        let score: Double
+        let maxPoints: Double
+    }
+
     public static let courses: CoursesForDashboardDTO = {
-        let definitions: [(id: Int, title: String, color: String, score: Double, maxPoints: Double)] = [
-            (1, "Interactive Learning", "#3E8ACC", 10, 15),
-            (2, "Introduction to Software Engineering", "#6C4DC2", 34, 40),
-            (3, "Applied Machine Learning", "#2C9C7A", 12, 30)
+        let definitions = [
+            CourseDefinition(id: 1, title: "Interactive Learning", color: "#3E8ACC", score: 10, maxPoints: 15),
+            CourseDefinition(id: 2, title: "Introduction to Software Engineering", color: "#6C4DC2", score: 34, maxPoints: 40),
+            CourseDefinition(id: 3, title: "Applied Machine Learning", color: "#2C9C7A", score: 12, maxPoints: 30)
         ]
         let courses = definitions.map { definition -> CourseForDashboardDTO in
             var course = Course(id: definition.id, title: definition.title,
