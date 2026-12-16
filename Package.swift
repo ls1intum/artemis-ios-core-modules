@@ -47,7 +47,6 @@ let package = Package(
         // Dependencies declare other packages that this package depends on.
         .package(url: "https://github.com/gonzalezreal/swift-markdown-ui", .upToNextMajor(from: "2.4.1")),
         .package(url: "https://github.com/krzyzanowskim/CryptoSwift.git", .upToNextMajor(from: "1.10.0")),
-        .package(url: "https://github.com/mac-cain13/R.swift.git", .upToNextMajor(from: "7.8.0")),
         .package(url: "https://github.com/onevcat/Kingfisher.git", .upToNextMajor(from: "8.17.1")),
         .package(url: "https://github.com/Romixery/SwiftStomp.git", .upToNextMinor(from: "1.2.1")),
         .package(url: "https://github.com/SimplyDanny/SwiftLintPlugins", .upToNextMinor(from: "0.65.1")),
@@ -157,11 +156,9 @@ let package = Package(
                 "CryptoSwift",
                 "DesignLibrary",
                 "SharedModels",
-                "UserStore",
-                .product(name: "RswiftLibrary", package: "R.swift")
+                "UserStore"
             ],
             plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift"),
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")
             ]
         ),
@@ -193,11 +190,9 @@ let package = Package(
         .target(
             name: "UserStore",
             dependencies: [
-                "Common",
-                .product(name: "RswiftLibrary", package: "R.swift")
+                "Common"
             ],
             plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift"),
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")
             ]
         ),

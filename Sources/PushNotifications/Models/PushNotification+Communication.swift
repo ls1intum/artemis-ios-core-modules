@@ -7,14 +7,13 @@
 
 import ArtemisMarkdown
 import Foundation
-import RswiftResources
 
 extension CoursePushNotification {
     var communicationInfo: PushNotificationCommunicationInfo? {
         switch self {
         case .newAnnouncement(let notification):
             return PushNotificationCommunicationInfo(author: notification.authorName ?? "",
-                                                     channel: R.string.localizable.artemisAppGroupNotificationTitleNewAnnouncementPost(),
+                                                     channel: String(localized: .artemisAppGroupNotificationTitleNewAnnouncementPost),
                                                      course: notification.courseTitle ?? "",
                                                      userId: notification.authorId ?? 0,
                                                      courseId: notification.courseId ?? 0,
@@ -25,7 +24,7 @@ extension CoursePushNotification {
                                                      messageContent: notification.previewText,
                                                      isReply: false)
         case .newAnswer(let notification):
-            return PushNotificationCommunicationInfo(author: R.string.localizable.repliedTo(notification.replyAuthorName ?? "", notification.postAuthorName ?? ""),
+            return PushNotificationCommunicationInfo(author: String(localized: .repliedTo(notification.replyAuthorName ?? "", notification.postAuthorName ?? "")),
                                                      channel: notification.channelName ?? "",
                                                      course: notification.courseTitle ?? "",
                                                      userId: notification.replyAuthorId ?? 0,

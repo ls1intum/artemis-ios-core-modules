@@ -5,7 +5,7 @@
 //  Created by Anian Schleyer on 27.04.25.
 //
 
-import RswiftResources
+import Foundation
 
 public struct DuplicateTestCaseNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
@@ -21,11 +21,11 @@ public struct DuplicateTestCaseNotification: CourseBaseNotification, Sendable {
 
 extension DuplicateTestCaseNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.artemisAppGroupNotificationTitleDuplicateTestCase()
+        String(localized: .artemisAppGroupNotificationTitleDuplicateTestCase)
     }
 
     public var body: String? {
-        R.string.localizable.duplicateTestCaseBody(exerciseTitle ?? "")
+        String(localized: .duplicateTestCaseBody(exerciseTitle ?? ""))
     }
 }
 

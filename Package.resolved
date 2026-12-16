@@ -1,5 +1,5 @@
 {
-  "originHash" : "f5fafd793eab9334cebea21c3296df1526d927dfbb532e150971c447c94cab16",
+  "originHash" : "c3624efb444836dc3255af7c6820aba941c4e7afd2ba031e56547ed09e12f1b7",
   "pins" : [
     {
       "identity" : "cryptoswift",
@@ -44,15 +44,6 @@
       "state" : {
         "revision" : "5b72eb9a6b23b1fec439d9a0bf38f115400421f9",
         "version" : "6.4.0"
-      }
-    },
-    {
-      "identity" : "r.swift",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/mac-cain13/R.swift.git",
-      "state" : {
-        "revision" : "a9abc6b0afe0fc4a5a71e1d7d2872143dff2d2f1",
-        "version" : "7.8.0"
       }
     },
     {
@@ -179,15 +170,6 @@
       "state" : {
         "revision" : "8cba041db09596183331d123f337d0eb2e6e8e91",
         "version" : "2.1.1"
-      }
-    },
-    {
-      "identity" : "xcodeedit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/tomlokhorst/XcodeEdit",
-      "state" : {
-        "revision" : "0e550cdee72844b35431afc3a1e176042be6d0f0",
-        "version" : "2.13.0"
       }
     },
     {

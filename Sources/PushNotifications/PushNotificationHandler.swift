@@ -8,7 +8,6 @@
 
 import Foundation
 import Common
-import RswiftResources
 import SwiftyBeaver
 import UserNotifications
 import UserStore
@@ -104,24 +103,24 @@ public class PushNotificationHandler {
     static func communicationCategory() -> UNNotificationCategory {
         let replyAction = UNTextInputNotificationAction(
             identifier: PushNotificationActionIdentifiers.reply,
-            title: R.string.localizable.reply(),
+            title: String(localized: .reply),
             icon: .init(systemImageName: "arrowshape.turn.up.left"),
-            textInputButtonTitle: R.string.localizable.send(),
-            textInputPlaceholder: R.string.localizable.reply())
+            textInputButtonTitle: String(localized: .send),
+            textInputPlaceholder: String(localized: .reply))
 
         let markAsReadAction = UNNotificationAction(
             identifier: PushNotificationActionIdentifiers.markAsRead,
-            title: R.string.localizable.markAsRead(),
+            title: String(localized: .markAsRead),
             icon: .init(systemImageName: "checkmark.message"))
 
         let saveMessageAction = UNNotificationAction(
             identifier: PushNotificationActionIdentifiers.saveMessage,
-            title: R.string.localizable.saveMessage(),
+            title: String(localized: .saveMessage),
             icon: .init(systemImageName: "bookmark"))
 
         let muteChannelAction = UNNotificationAction(
             identifier: PushNotificationActionIdentifiers.muteChannel,
-            title: R.string.localizable.muteChannel(),
+            title: String(localized: .muteChannel),
             icon: .init(systemImageName: "speaker.slash"))
 
         return UNNotificationCategory(
@@ -148,8 +147,8 @@ public class PushNotificationHandler {
                                                         repeats: false)
 
             let content = UNMutableNotificationContent()
-            content.title = R.string.localizable.sessionExpiredTitle()
-            content.body = R.string.localizable.sessionExpiredBody()
+            content.title = String(localized: .sessionExpiredTitle)
+            content.body = String(localized: .sessionExpiredBody)
             content.userInfo[PushNotificationUserInfoKeys.sessionID] = sessionID.uuidString
 
             let notification = UNNotificationRequest(identifier: LocalNotificationIdentifiers.sessionExpired,

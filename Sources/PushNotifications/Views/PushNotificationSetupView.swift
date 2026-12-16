@@ -5,7 +5,6 @@
 //  Created by Sven Andabaka on 11.03.23.
 //
 
-import RswiftResources
 import SwiftUI
 import DesignLibrary
 
@@ -29,9 +28,9 @@ public struct PushNotificationSetupView: View {
                 .containerRelativeFrame(.horizontal) { width, _ in
                     width * 0.8
                 }
-            Text(R.string.localizable.push_notification_settings_receive_label())
+            Text(.pushNotificationSettingsReceiveLabel)
                 .bold()
-            Text(R.string.localizable.push_notification_settings_receive_information())
+            Text(.pushNotificationSettingsReceiveInformation)
                 .font(.caption)
                 .padding(.l)
             Button("Register") {

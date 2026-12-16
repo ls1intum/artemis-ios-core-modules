@@ -5,7 +5,7 @@
 //  Created by Anian Schleyer on 27.04.25.
 //
 
-import RswiftResources
+import Foundation
 
 public struct ProgrammingTestCasesChangedNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
@@ -19,11 +19,11 @@ public struct ProgrammingTestCasesChangedNotification: CourseBaseNotification, S
 
 extension ProgrammingTestCasesChangedNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.artemisAppGroupNotificationTitleProgrammingTestCasesChanged()
+        String(localized: .artemisAppGroupNotificationTitleProgrammingTestCasesChanged)
     }
 
     public var body: String? {
-        R.string.localizable.artemisAppGroupNotificationTextProgrammingTestCasesChanged(courseTitle ?? "", exerciseTitle ?? "")
+        String(localized: .artemisAppGroupNotificationTextProgrammingTestCasesChanged(courseTitle ?? "", exerciseTitle ?? ""))
     }
 }
 

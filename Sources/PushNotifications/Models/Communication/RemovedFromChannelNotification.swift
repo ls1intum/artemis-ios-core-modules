@@ -5,7 +5,7 @@
 //  Created by Anian Schleyer on 27.04.25.
 //
 
-import RswiftResources
+import Foundation
 
 public struct RemovedFromChannelNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
@@ -21,9 +21,9 @@ extension RemovedFromChannelNotification: DisplayableNotification {
     public var title: String {
         switch MembershipConversation(name: channelName) {
         case .channel:
-            R.string.localizable.artemisAppSingleUserNotificationTitleRemoveUserChannel()
+            String(localized: .artemisAppSingleUserNotificationTitleRemoveUserChannel)
         case .groupChat:
-            R.string.localizable.artemisAppSingleUserNotificationTitleRemoveUserGroupChat()
+            String(localized: .artemisAppSingleUserNotificationTitleRemoveUserGroupChat)
         }
     }
 
@@ -31,14 +31,14 @@ extension RemovedFromChannelNotification: DisplayableNotification {
         switch MembershipConversation(name: channelName) {
         case .channel(let name):
             guard let moderator = channelModerator.nonBlank else {
-                return R.string.localizable.artemisAppSingleUserNotificationTextRemoveUserChannelWithoutActor(name)
+                return String(localized: .artemisAppSingleUserNotificationTextRemoveUserChannelWithoutActor(name))
             }
-            return R.string.localizable.artemisAppSingleUserNotificationTextRemoveUserChannel(name, moderator)
+            return String(localized: .artemisAppSingleUserNotificationTextRemoveUserChannel(name, moderator))
         case .groupChat:
             guard let course = courseTitle.nonBlank, let moderator = channelModerator.nonBlank else {
-                return R.string.localizable.artemisAppSingleUserNotificationTextRemoveUserGroupChatWithoutDetails()
+                return String(localized: .artemisAppSingleUserNotificationTextRemoveUserGroupChatWithoutDetails)
             }
-            return R.string.localizable.artemisAppSingleUserNotificationTextRemoveUserGroupChat(course, moderator)
+            return String(localized: .artemisAppSingleUserNotificationTextRemoveUserGroupChat(course, moderator))
         }
     }
 }
