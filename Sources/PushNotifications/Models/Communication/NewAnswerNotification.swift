@@ -6,7 +6,7 @@
 //
 
 import ArtemisMarkdown
-import RswiftResources
+import Foundation
 
 public struct NewAnswerNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
@@ -29,7 +29,7 @@ public struct NewAnswerNotification: CourseBaseNotification, Sendable {
 
 extension NewAnswerNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.newReply()
+        String(localized: .newReply)
     }
 
     public var subtitle: String? {

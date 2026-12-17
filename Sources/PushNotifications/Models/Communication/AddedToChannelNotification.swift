@@ -5,7 +5,7 @@
 //  Created by Anian Schleyer on 27.04.25.
 //
 
-import RswiftResources
+import Foundation
 
 public struct AddedToChannelNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
@@ -21,9 +21,9 @@ extension AddedToChannelNotification: DisplayableNotification {
     public var title: String {
         switch MembershipConversation(name: channelName) {
         case .channel:
-            R.string.localizable.artemisAppSingleUserNotificationTitleAddUserChannel()
+            String(localized: .artemisAppSingleUserNotificationTitleAddUserChannel)
         case .groupChat:
-            R.string.localizable.artemisAppSingleUserNotificationTitleAddUserGroupChat()
+            String(localized: .artemisAppSingleUserNotificationTitleAddUserGroupChat)
         }
     }
 
@@ -31,14 +31,14 @@ extension AddedToChannelNotification: DisplayableNotification {
         switch MembershipConversation(name: channelName) {
         case .channel(let name):
             guard let moderator = channelModerator.nonBlank else {
-                return R.string.localizable.artemisAppSingleUserNotificationTextAddUserChannelWithoutActor(name)
+                return String(localized: .artemisAppSingleUserNotificationTextAddUserChannelWithoutActor(name))
             }
-            return R.string.localizable.artemisAppSingleUserNotificationTextAddUserChannel(name, moderator)
+            return String(localized: .artemisAppSingleUserNotificationTextAddUserChannel(name, moderator))
         case .groupChat:
             guard let course = courseTitle.nonBlank, let moderator = channelModerator.nonBlank else {
-                return R.string.localizable.artemisAppSingleUserNotificationTextAddUserGroupChatWithoutDetails()
+                return String(localized: .artemisAppSingleUserNotificationTextAddUserGroupChatWithoutDetails)
             }
-            return R.string.localizable.artemisAppSingleUserNotificationTextAddUserGroupChat(course, moderator)
+            return String(localized: .artemisAppSingleUserNotificationTextAddUserGroupChat(course, moderator))
         }
     }
 }

@@ -6,7 +6,7 @@
 //
 
 import ArtemisMarkdown
-import RswiftResources
+import Foundation
 
 public struct NewMentionNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
@@ -36,7 +36,7 @@ extension NewMentionNotification {
 
 extension NewMentionNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.newMentionSettingsName()
+        String(localized: .newMentionSettingsName)
     }
 
     public var body: String? {

@@ -7,7 +7,6 @@
 
 import AuthenticationServices
 import DesignLibrary
-import RswiftResources
 import SwiftUI
 
 struct PasskeySettingsView: View {
@@ -27,12 +26,12 @@ struct PasskeySettingsView: View {
                             .font(.headline)
 
                         Group {
-                            Text("Created at \(Text(passkey.created, style: .date))")
+                            Text("\(Text(.createdAt)) \(Text(passkey.created, style: .date))")
                         }
                         .font(.footnote)
                     }
                     .swipeActions(edge: .trailing) {
-                        Button("Delete", systemImage: "minus.circle", role: .destructive) {
+                        Button(.delete, systemImage: "minus.circle", role: .destructive) {
                             Task {
                                 await viewModel.deletePasskey(passkey)
                             }
@@ -41,13 +40,13 @@ struct PasskeySettingsView: View {
                 }
 
                 if passkeys.isEmpty {
-                    ContentUnavailableView(R.string.localizable.noPasskeys(),
+                    ContentUnavailableView(.noPasskeys,
                                            systemImage: "key.fill",
-                                           description: Text(R.string.localizable.noPasskeysDescription))
+                                           description: Text(.noPasskeysDescription))
                 }
 
                 Section {
-                    Button("Add new key", systemImage: "key.fill") {
+                    Button(.addNewKey, systemImage: "key.fill") {
                         Task {
                             await viewModel.registerPasskey(controller: authorizationController)
                         }
@@ -60,11 +59,11 @@ struct PasskeySettingsView: View {
                 await viewModel.loadPasskeys()
             }
         }
-        .navigationTitle(R.string.localizable.passkeys())
+        .navigationTitle(.passkeys)
         .loadingIndicator(isLoading: $viewModel.isLoading)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button(R.string.localizable.close()) {
+                Button(.close) {
                     if let parentDismiss {
                         parentDismiss()
                     } else {

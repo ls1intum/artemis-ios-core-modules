@@ -6,7 +6,7 @@
 //
 
 import ArtemisMarkdown
-import RswiftResources
+import Foundation
 
 public struct NewPostNotification: CourseBaseNotification {
     public var courseId: Int?
@@ -25,7 +25,7 @@ public struct NewPostNotification: CourseBaseNotification {
 
 extension NewPostNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.artemisAppConversationNotificationTitleNewMessage()
+        String(localized: .artemisAppConversationNotificationTitleNewMessage)
     }
 
     public var subtitle: String? {

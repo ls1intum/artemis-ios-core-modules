@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import RswiftResources
 import SharedModels
 
 public struct NotificationSettingsInfo: Codable, Sendable {
@@ -31,55 +30,55 @@ extension CourseNotificationType {
     var settingsTitle: String {
         switch self {
         case .addedToChannelNotification:
-            R.string.localizable.addChannelSettingsName()
+            String(localized: .addChannelSettingsName)
         case .channelDeletedNotification:
-            R.string.localizable.deleteChannelSettingsName()
+            String(localized: .deleteChannelSettingsName)
         case .newAnnouncementNotification:
-            R.string.localizable.newAnnouncementSettingsName()
+            String(localized: .newAnnouncementSettingsName)
         case .newAnswerNotification:
-            R.string.localizable.newReplySettingsName()
+            String(localized: .newReplySettingsName)
         case .newMentionNotification:
-            R.string.localizable.newMentionSettingsName()
+            String(localized: .newMentionSettingsName)
         case .newPostNotification:
-            R.string.localizable.newMessageSettingsName()
+            String(localized: .newMessageSettingsName)
         case .removedFromChannelNotification:
-            R.string.localizable.removeChannelSettingsName()
+            String(localized: .removeChannelSettingsName)
         case .attachmentChangedNotification:
-            R.string.localizable.attachmentChangedSettingsName()
+            String(localized: .attachmentChangedSettingsName)
         case .deregisteredFromTutorialGroupNotification:
-            R.string.localizable.tutorialDeregisteredSettingsName()
+            String(localized: .tutorialDeregisteredSettingsName)
         case .duplicateTestCaseNotification:
-            R.string.localizable.duplicateTestSettingsName()
+            String(localized: .duplicateTestSettingsName)
         case .exerciseAssessedNotification:
-            R.string.localizable.exerciseAssessedSettingsName()
+            String(localized: .exerciseAssessedSettingsName)
         case .exerciseOpenForPracticeNotification:
-            R.string.localizable.exerciseOpenForPracticeSettingsName()
+            String(localized: .exerciseOpenForPracticeSettingsName)
         case .exerciseUpdatedNotification:
-            R.string.localizable.exerciseUpdatedSettingsName()
+            String(localized: .exerciseUpdatedSettingsName)
         case .newCpcPlagiarismCaseNotification:
-            R.string.localizable.newSimilaritySettingsName()
+            String(localized: .newSimilaritySettingsName)
         case .newExerciseNotification:
-            R.string.localizable.exerciseReleasedSettingsName()
+            String(localized: .exerciseReleasedSettingsName)
         case .newManualFeedbackRequestNotification:
-            R.string.localizable.feedbackRequestSettingsName()
+            String(localized: .feedbackRequestSettingsName)
         case .newPlagiarismCaseNotification:
-            R.string.localizable.newPlagiarismSettingsName()
+            String(localized: .newPlagiarismSettingsName)
         case .plagiarismCaseVerdictNotification:
-            R.string.localizable.plagiarismVerdictSettingsName()
+            String(localized: .plagiarismVerdictSettingsName)
         case .programmingBuildRunUpdateNotification:
-            R.string.localizable.buildUpdateSettingsName()
+            String(localized: .buildUpdateSettingsName)
         case .programmingTestCasesChangedNotification:
-            R.string.localizable.testCaseChangedSettingsName()
+            String(localized: .testCaseChangedSettingsName)
         case .quizExerciseStartedNotification:
-            R.string.localizable.quizStartedSettingsName()
+            String(localized: .quizStartedSettingsName)
         case .registeredToTutorialGroupNotification:
-            R.string.localizable.tutorialRegisteredSettingsName()
+            String(localized: .tutorialRegisteredSettingsName)
         case .tutorialGroupAssignedNotification:
-            R.string.localizable.tutorialAssignedSettingsName()
+            String(localized: .tutorialAssignedSettingsName)
         case .tutorialGroupDeletedNotification:
-            R.string.localizable.tutorialDeletedSettingsName()
+            String(localized: .tutorialDeletedSettingsName)
         case .tutorialGroupUnassignedNotification:
-            R.string.localizable.tutorialUnassignedSettingsName()
+            String(localized: .tutorialUnassignedSettingsName)
         case .irisResponseNotification:
             "Iris"
         // The following types are not displayed in Settings (e.g. not available for push)
@@ -91,33 +90,33 @@ extension CourseNotificationType {
     var settingsSubtitle: String? {
         switch self {
         case .addedToChannelNotification:
-            R.string.localizable.addChannelSettingsSubtitle()
+            String(localized: .addChannelSettingsSubtitle)
         case .channelDeletedNotification:
-            R.string.localizable.deleteChannelSettingsSubtitle()
+            String(localized: .deleteChannelSettingsSubtitle)
         case .newAnswerNotification:
-            R.string.localizable.newReplySettingsSubtitle()
+            String(localized: .newReplySettingsSubtitle)
         case .newMentionNotification:
-            R.string.localizable.newMentionSettingsSubtitle()
+            String(localized: .newMentionSettingsSubtitle)
         case .newPostNotification:
-            R.string.localizable.newMessageSettingsSubtitle()
+            String(localized: .newMessageSettingsSubtitle)
         case .removedFromChannelNotification:
-            R.string.localizable.removeChannelSettingsSubtitle()
+            String(localized: .removeChannelSettingsSubtitle)
         case .attachmentChangedNotification:
-            R.string.localizable.attachmentChangedSettingsSubtitle()
+            String(localized: .attachmentChangedSettingsSubtitle)
         case .deregisteredFromTutorialGroupNotification:
-            R.string.localizable.tutorialDeregisteredSettingsSubtitle()
+            String(localized: .tutorialDeregisteredSettingsSubtitle)
         case .duplicateTestCaseNotification:
-            R.string.localizable.duplicateTestSettingsSubtitle()
+            String(localized: .duplicateTestSettingsSubtitle)
         case .newExerciseNotification:
-            R.string.localizable.exerciseReleasedSettingsSubtitle()
+            String(localized: .exerciseReleasedSettingsSubtitle)
         case .newManualFeedbackRequestNotification:
-            R.string.localizable.feedbackRequestSettingsSubtitle()
+            String(localized: .feedbackRequestSettingsSubtitle)
         case .registeredToTutorialGroupNotification:
-            R.string.localizable.tutorialRegisteredSettingsSubtitle()
+            String(localized: .tutorialRegisteredSettingsSubtitle)
         case .tutorialGroupAssignedNotification:
-            R.string.localizable.tutorialAssignedSettingsSubtitle()
+            String(localized: .tutorialAssignedSettingsSubtitle)
         case .tutorialGroupUnassignedNotification:
-            R.string.localizable.tutorialUnassignedSettingsSubtitle()
+            String(localized: .tutorialUnassignedSettingsSubtitle)
         default:
             nil
         }

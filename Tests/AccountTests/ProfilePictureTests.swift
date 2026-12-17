@@ -1,5 +1,4 @@
 import Common
-import RswiftResources
 import SharedModels
 import UIKit
 import XCTest
@@ -115,7 +114,7 @@ final class ProfilePictureTests: XCTestCase {
         await viewModel.upload(imageData: Data("nope".utf8))
 
         XCTAssertEqual(service.uploads.count, 0)
-        XCTAssertEqual(viewModel.state, .failed(UserFacingError(title: R.string.localizable.profilePictureUnusable())))
+        XCTAssertEqual(viewModel.state, .failed(UserFacingError(title: String(localized: .profilePictureUnusable))))
     }
 
     func testFailedUploadShowsTheErrorOfTheServer() async {

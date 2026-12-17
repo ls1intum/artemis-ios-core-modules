@@ -5,7 +5,7 @@
 //  Created by Anian Schleyer on 28.03.25.
 //
 
-import RswiftResources
+import Foundation
 
 public struct ExerciseOpenForPracticeNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
@@ -18,11 +18,11 @@ public struct ExerciseOpenForPracticeNotification: CourseBaseNotification, Senda
 
 extension ExerciseOpenForPracticeNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.artemisAppGroupNotificationTitleExercisePractice()
+        String(localized: .artemisAppGroupNotificationTitleExercisePractice)
     }
 
     public var body: String? {
-        R.string.localizable.artemisAppGroupNotificationTextExercisePractice(exerciseTitle ?? "")
+        String(localized: .artemisAppGroupNotificationTextExercisePractice(exerciseTitle ?? ""))
     }
 }
 

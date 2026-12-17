@@ -1,7 +1,6 @@
 import Common
 import Foundation
 import Observation
-import RswiftResources
 import SharedModels
 
 /// Changing and removing the profile picture of the signed-in user.
@@ -38,7 +37,7 @@ final class ProfilePictureViewModel {
             return
         }
         guard let jpegData = ProfilePictureImage.jpegData(from: imageData) else {
-            state = .failed(UserFacingError(title: R.string.localizable.profilePictureUnusable()))
+            state = .failed(UserFacingError(title: String(localized: .profilePictureUnusable)))
             return
         }
         state = .saving
@@ -54,7 +53,7 @@ final class ProfilePictureViewModel {
     }
 
     func failedToLoadImage() {
-        state = .failed(UserFacingError(title: R.string.localizable.profilePictureUnusable()))
+        state = .failed(UserFacingError(title: String(localized: .profilePictureUnusable)))
     }
 
     func dismissError() {

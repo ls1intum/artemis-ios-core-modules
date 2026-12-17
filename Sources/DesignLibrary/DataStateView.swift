@@ -5,7 +5,6 @@
 //  Created by Sven Andabaka on 26.01.23.
 //
 
-import RswiftResources
 import SwiftUI
 import Common
 
@@ -42,7 +41,7 @@ public struct DataStateView<T, Content: View>: View {
                         Text(detail)
                     }
                 } actions: {
-                    Button(R.string.localizable.retryButton()) {
+                    Button(.retryButton) {
                         data = .loading
                         Task {
                             await retryHandler()

@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import RswiftResources
 import SwiftUI
 
 public struct GroupChat: BaseConversation, Sendable {
@@ -34,14 +33,14 @@ public struct GroupChat: BaseConversation, Sendable {
         // fallback to the list of members if no name is set
         let membersWithoutUser = (members ?? []).filter { $0.isRequestingUser == false }
         if membersWithoutUser.isEmpty {
-            return R.string.localizable.onlyYou()
+            return String(localized: .onlyYou)
         }
         if membersWithoutUser.count < 3 {
             return membersWithoutUser
                 .map { $0.name ?? "" }
                 .joined(separator: ", ")
         }
-        return "\(membersWithoutUser.map { $0.name ?? "" }.prefix(2).joined(separator: ", ")), \(R.string.localizable.others(membersWithoutUser.count - 2))"
+        return "\(membersWithoutUser.map { $0.name ?? "" }.prefix(2).joined(separator: ", ")), \(String(localized: .others(membersWithoutUser.count - 2)))"
     }
 
     @MainActor public var icon: AnyView? {

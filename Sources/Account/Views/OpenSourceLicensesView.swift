@@ -3,7 +3,6 @@
 //  ArtemisCore
 //
 
-import RswiftResources
 import SwiftUI
 
 /// The third-party libraries of the app, each with the name of its license and a link to the license text.
@@ -12,7 +11,7 @@ struct OpenSourceLicensesView: View {
 
     var body: some View {
         List {
-            Section(footer: Text(R.string.localizable.aboutLicensesFooter())) {
+            Section(footer: Text(.aboutLicensesFooter)) {
                 ForEach(libraries) { library in
                     Link(destination: library.licenseURL) {
                         LabeledContent(library.name, value: library.license)
@@ -20,7 +19,7 @@ struct OpenSourceLicensesView: View {
                 }
             }
         }
-        .navigationTitle(R.string.localizable.aboutLicenses())
+        .navigationTitle(.aboutLicenses)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

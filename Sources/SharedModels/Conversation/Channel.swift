@@ -7,7 +7,6 @@
 
 import Common
 import Foundation
-import RswiftResources
 import SwiftUI
 
 public struct Channel: BaseConversation, Sendable {
@@ -43,7 +42,7 @@ public struct Channel: BaseConversation, Sendable {
 
     public var conversationName: String {
         if isArchived ?? false {
-            return "\(name ?? "") \(R.string.localizable.archived())"
+            return "\(name ?? "") \(String(localized: .archived))"
         }
         return name ?? ""
     }

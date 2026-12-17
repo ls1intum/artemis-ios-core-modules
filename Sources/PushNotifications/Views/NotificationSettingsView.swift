@@ -6,7 +6,6 @@
 //
 
 import DesignLibrary
-import RswiftResources
 import SwiftUI
 
 public struct NotificationSettingsView: View {
@@ -28,7 +27,7 @@ public struct NotificationSettingsView: View {
                     presetPicker
 
                     Section {
-                        ArtemisHintBox(text: R.string.localizable.settingsDisclaimer(), hintType: .info)
+                        ArtemisHintBox(text: String(localized: .settingsDisclaimer), hintType: .info)
                             .listRowInsets(EdgeInsets(top: -1, leading: -1, bottom: -1, trailing: -1))
                     }
 
@@ -41,7 +40,7 @@ public struct NotificationSettingsView: View {
                 .listRowSpacing(.m)
             }
         }
-        .navigationTitle(R.string.localizable.notificationSettingsTitle())
+        .navigationTitle(.notificationSettingsTitle)
         .navigationBarTitleDisplayMode(.inline)
         .alert(isPresented: Binding(get: {
             viewModel.error != nil
@@ -79,7 +78,7 @@ public struct NotificationSettingsView: View {
 
     var presetPicker: some View {
         Section {
-            Picker("Setting", selection: presetBinding) {
+            Picker(.setting, selection: presetBinding) {
                 ForEach(NotificationSettingsPresetIdentifier.allCases, id: \.self) { preset in
                     if preset != .unknown {
                         Button {

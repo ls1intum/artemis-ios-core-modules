@@ -7,7 +7,6 @@
 
 import Common
 import DesignLibrary
-import RswiftResources
 import SafariServices
 import SharedModels
 import SwiftUI
@@ -48,27 +47,27 @@ public struct AiExperienceSettingsView: View {
                 }
             } header: {
                 VStack(alignment: .leading, spacing: .s) {
-                    Text(R.string.localizable.aiExperienceHeader())
+                    Text(.aiExperienceHeader)
                         .font(.headline)
-                    Text(R.string.localizable.aiExperienceSubtitle())
+                    Text(.aiExperienceSubtitle)
                         .font(.subheadline)
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: .s) {
-                    Text(R.string.localizable.aiExperienceFooter())
+                    Text(.aiExperienceFooter)
                     if viewModel.infoURL != nil {
-                        Button(R.string.localizable.aiLearnMoreLink()) {
+                        Button(.aiLearnMoreLink) {
                             isLearnMorePresented = true
                         }
                         .font(.footnote)
                     }
                     if let timestamp = viewModel.selectionTimestamp {
-                        Text("\(R.string.localizable.aiLastChangedLabel()) \(Text(timestamp, style: .date))")
+                        Text("\(String(localized: .aiLastChangedLabel)) \(Text(timestamp, style: .date))")
                     }
                 }
             }
         }
-        .navigationTitle(R.string.localizable.aiExperienceNavigationTitle())
+        .navigationTitle(.aiExperienceNavigationTitle)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $isLearnMorePresented) {
             if let infoURL = viewModel.infoURL {
@@ -79,11 +78,11 @@ public struct AiExperienceSettingsView: View {
         .task { await viewModel.load() }
         .loadingIndicator(isLoading: $viewModel.isLoading)
         .alert(viewModel.error?.title ?? "", isPresented: errorBinding) {
-            Button(R.string.localizable.close(), role: .cancel) {}
+            Button(.close, role: .cancel) {}
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button(R.string.localizable.close()) {
+                Button(.close) {
                     dismiss()
                 }
             }
@@ -132,17 +131,17 @@ public struct AiExperienceSettingsView: View {
 
     private func title(for option: AiSelectionDecision) -> String {
         switch option {
-        case .cloudAI: R.string.localizable.aiCloudTitle()
-        case .localAI: R.string.localizable.aiLocalTitle()
-        case .noAI: R.string.localizable.aiNoneTitle()
+        case .cloudAI: String(localized: .aiCloudTitle)
+        case .localAI: String(localized: .aiLocalTitle)
+        case .noAI: String(localized: .aiNoneTitle)
         }
     }
 
     private func description(for option: AiSelectionDecision) -> String {
         switch option {
-        case .cloudAI: R.string.localizable.aiCloudDescription()
-        case .localAI: R.string.localizable.aiLocalDescription()
-        case .noAI: R.string.localizable.aiNoneDescription()
+        case .cloudAI: String(localized: .aiCloudDescription)
+        case .localAI: String(localized: .aiLocalDescription)
+        case .noAI: String(localized: .aiNoneDescription)
         }
     }
 
@@ -150,15 +149,15 @@ public struct AiExperienceSettingsView: View {
     private func badge(for option: AiSelectionDecision) -> some View {
         switch option {
         case .cloudAI:
-            badgeLabel(R.string.localizable.aiRecommendedBadge(), color: .accentColor)
+            badgeLabel(.aiRecommendedBadge, color: .accentColor)
         case .localAI:
-            badgeLabel(R.string.localizable.aiExperimentalBadge(), color: .orange)
+            badgeLabel(.aiExperimentalBadge, color: .orange)
         case .noAI:
             EmptyView()
         }
     }
 
-    private func badgeLabel(_ text: String, color: Color) -> some View {
+    private func badgeLabel(_ text: LocalizedStringResource, color: Color) -> some View {
         Text(text)
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, .s)
@@ -176,19 +175,19 @@ public struct AiExperienceSettingsView: View {
         switch option {
         case .cloudAI:
             [
-                AiFeature(text: R.string.localizable.aiCloudFeatureLLM(), systemName: "checkmark", color: .green),
-                AiFeature(text: R.string.localizable.aiCloudFeatureQuality(), systemName: "checkmark", color: .green),
-                AiFeature(text: R.string.localizable.aiCloudFeatureSpeed(), systemName: "checkmark", color: .green),
-                AiFeature(text: R.string.localizable.aiCloudFeatureGdpr(), systemName: "checkmark", color: .green),
-                AiFeature(text: R.string.localizable.aiCloudFeatureData(), systemName: "checkmark", color: .green)
+                AiFeature(text: String(localized: .aiCloudFeatureLLM), systemName: "checkmark", color: .green),
+                AiFeature(text: String(localized: .aiCloudFeatureQuality), systemName: "checkmark", color: .green),
+                AiFeature(text: String(localized: .aiCloudFeatureSpeed), systemName: "checkmark", color: .green),
+                AiFeature(text: String(localized: .aiCloudFeatureGdpr), systemName: "checkmark", color: .green),
+                AiFeature(text: String(localized: .aiCloudFeatureData), systemName: "checkmark", color: .green)
             ]
         case .localAI:
             [
-                AiFeature(text: R.string.localizable.aiLocalFeatureLLM(), systemName: "checkmark", color: .green),
-                AiFeature(text: R.string.localizable.aiLocalFeatureQuality(), systemName: "info.circle", color: .secondary),
-                AiFeature(text: R.string.localizable.aiLocalFeatureSpeed(), systemName: "info.circle", color: .secondary),
-                AiFeature(text: R.string.localizable.aiLocalFeatureProcessing(), systemName: "checkmark", color: .green),
-                AiFeature(text: R.string.localizable.aiLocalFeatureData(), systemName: "checkmark", color: .green)
+                AiFeature(text: String(localized: .aiLocalFeatureLLM), systemName: "checkmark", color: .green),
+                AiFeature(text: String(localized: .aiLocalFeatureQuality), systemName: "info.circle", color: .secondary),
+                AiFeature(text: String(localized: .aiLocalFeatureSpeed), systemName: "info.circle", color: .secondary),
+                AiFeature(text: String(localized: .aiLocalFeatureProcessing), systemName: "checkmark", color: .green),
+                AiFeature(text: String(localized: .aiLocalFeatureData), systemName: "checkmark", color: .green)
             ]
         case .noAI:
             nil
