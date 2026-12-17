@@ -159,5 +159,6 @@ final class GeneralNotificationTests: XCTestCase {
         XCTAssertEqual(content?.title, "Verdict for your plagiarism case")
         XCTAssertEqual(content?.body, "Your plagiarism case concerning the text exercise \"Sorting\" has a verdict.")
         XCTAssertEqual(content?.userInfo[PushNotificationUserInfoKeys.target] as? String, "courses/3/exercises/7")
+        XCTAssertEqual(content?.sound, .default, "A notification without a sound arrives with neither a tone nor a vibration")
     }
 }
