@@ -1,0 +1,212 @@
+import Foundation
+import SwiftStomp
+import XCTest
+@testable import APIClient
+
+final class ArtemisStompClientReconnectTests: XCTestCase {
+    private let topic = "/topic/communication/courses/1"
+    private let scheduler = RecordingReconnectScheduler()
+    private lazy var client = scheduler.makeClient()
+    /// The stream of the subscription. A stream that is released ends its subscription, so the test keeps it.
+    private var messages: AsyncStream<(any Sendable)?>?
+
+    private func stomp() throws -> SwiftStomp {
+        SwiftStomp(host: try XCTUnwrap(URL(string: "wss://artemis.example.org/websocket/websocket")))
+    }
+
+    /// A connection that is current, with a subscription to `topic`. The client exists before the subscription, so subscribing opens no socket.
+    @discardableResult
+    private func subscribedConnection() throws -> SwiftStomp {
+        let connection = try stomp()
+        client.adopt(connection)
+        messages = client.subscribe(to: topic)
+        return connection
+    }
+
+    /// The first `count` elements of `stream`, or a failure through the timeout if fewer arrive.
+    private func first<Element: Sendable>(_ count: Int, of stream: AsyncStream<Element>) async -> [Element] {
+        let allReceived = expectation(description: "\(count) elements")
+        let reader = Task { () -> [Element] in
+            var received: [Element] = []
+            for await element in stream.prefix(count) {
+                received.append(element)
+            }
+            allReceived.fulfill()
+            return received
+        }
+        await fulfillment(of: [allReceived], timeout: 5)
+        reader.cancel()
+        return await reader.value
+    }
+
+    func testReadFailureOfTheConnectionDisconnectsItAndSchedulesOneReconnect() async throws {
+        let connection = try subscribedConnection()
+        let events = client.connectionEvents()
+
+        // SwiftStomp reports a failed read as an error of type `.fromStomp`, and nothing else.
+        client.onError(swiftStomp: connection, briefDescription: "Stomp Error", fullDescription: "The network connection was lost.",
+                       receiptId: nil, type: .fromStomp)
+
+        let received = await first(1, of: events)
+        XCTAssertEqual(received, [.disconnected])
+        XCTAssertEqual(scheduler.pending.count, 1)
+        let delay = try XCTUnwrap(scheduler.pending.first?.delay)
+        XCTAssert((0.5...1).contains(delay), "first delay \(delay)")
+    }
+
+    func testDueReconnectStartsANewConnection() throws {
+        let connection = try subscribedConnection()
+        client.onDisconnect(swiftStomp: connection, disconnectType: .fromSocket)
+        XCTAssertEqual(scheduler.startedConnections, 0)
+
+        scheduler.fire(0)
+
+        XCTAssertEqual(scheduler.startedConnections, 1)
+    }
+
+    func testSocketErrorAfterTheDisconnectAddsNothing() async throws {
+        let connection = try subscribedConnection()
+        let events = client.connectionEvents()
+
+        // A socket error: SwiftStomp reports the disconnect, then the error, and the failed read of the cancelled socket.
+        client.onDisconnect(swiftStomp: connection, disconnectType: .fromSocket)
+        client.onError(swiftStomp: connection, briefDescription: "Socket Error", fullDescription: nil, receiptId: nil, type: .fromSocket)
+        client.onError(swiftStomp: connection, briefDescription: "Stomp Error", fullDescription: nil, receiptId: nil, type: .fromStomp)
+        let next = try stomp()
+        client.adopt(next)
+        client.onConnect(swiftStomp: next, connectType: .toStomp)
+
+        let received = await first(2, of: events)
+        XCTAssertEqual(received, [.disconnected, .connected])
+        XCTAssertEqual(scheduler.all.count, 1)
+    }
+
+    func testCallbacksOfAReplacedConnectionAreIgnored() async throws {
+        let replaced = try subscribedConnection()
+        let current = try stomp()
+        client.adopt(current)
+        let events = client.connectionEvents()
+
+        client.onMessageReceived(swiftStomp: replaced, message: "stale", messageId: "1", destination: topic, headers: [:])
+        client.onConnect(swiftStomp: replaced, connectType: .toStomp)
+        client.onError(swiftStomp: replaced, briefDescription: "Stomp Error", fullDescription: nil, receiptId: nil, type: .fromStomp)
+        client.onDisconnect(swiftStomp: replaced, disconnectType: .fromSocket)
+        client.onMessageReceived(swiftStomp: current, message: "current", messageId: "2", destination: topic, headers: [:])
+        client.onConnect(swiftStomp: current, connectType: .toStomp)
+
+        let receivedEvents = await first(1, of: events)
+        let receivedMessages = await first(1, of: try XCTUnwrap(messages))
+        XCTAssertEqual(receivedEvents, [.connected])
+        XCTAssertEqual(receivedMessages.first as? String, "current")
+        XCTAssert(scheduler.all.isEmpty)
+    }
+
+    func testNoReconnectWithoutSubscriptions() async throws {
+        let connection = try stomp()
+        client.adopt(connection)
+        let events = client.connectionEvents()
+
+        client.onDisconnect(swiftStomp: connection, disconnectType: .fromSocket)
+
+        let received = await first(1, of: events)
+        XCTAssertEqual(received, [.disconnected])
+        XCTAssert(scheduler.all.isEmpty)
+    }
+
+    func testBackoffGrowsUpTo30SecondsAndRestartsAfterASession() throws {
+        try subscribedConnection()
+        let ranges: [ClosedRange<TimeInterval>] = [0.5...1, 1...2, 2...4, 4...8, 8...16, 15...30, 15...30]
+
+        for _ in ranges {
+            // The reconnect creates a new connection, which fails again before its session is established.
+            let connection = try stomp()
+            client.adopt(connection)
+            client.onDisconnect(swiftStomp: connection, disconnectType: .fromSocket)
+        }
+        let connected = try stomp()
+        client.adopt(connected)
+        client.onConnect(swiftStomp: connected, connectType: .toStomp)
+        client.onDisconnect(swiftStomp: connected, disconnectType: .fromSocket)
+
+        let delays = scheduler.all.map(\.delay)
+        XCTAssertEqual(delays.count, ranges.count + 1)
+        for (delay, range) in zip(delays, ranges + [0.5...1]) {
+            XCTAssert(range.contains(delay), "delay \(delay) outside \(range)")
+        }
+    }
+
+    func testAtMostOneReconnectIsPending() throws {
+        try subscribedConnection()
+
+        for _ in 0..<3 {
+            let connection = try stomp()
+            client.adopt(connection)
+            client.onDisconnect(swiftStomp: connection, disconnectType: .fromSocket)
+        }
+
+        XCTAssertEqual(scheduler.all.count, 3)
+        XCTAssertEqual(scheduler.pending.count, 1)
+    }
+
+    func testEndingTheLastSubscriptionCancelsThePendingReconnect() throws {
+        let connection = try subscribedConnection()
+        client.onDisconnect(swiftStomp: connection, disconnectType: .fromSocket)
+        XCTAssertEqual(scheduler.pending.count, 1)
+
+        client.unsubscribe(from: topic)
+        scheduler.fire(0)
+
+        XCTAssert(scheduler.pending.isEmpty)
+        XCTAssertEqual(scheduler.startedConnections, 0)
+    }
+
+    func testReconnectNowConnectsAtOnceAndCancelsTheWait() throws {
+        let connection = try subscribedConnection()
+        client.onDisconnect(swiftStomp: connection, disconnectType: .fromSocket)
+
+        client.reconnectNow()
+        scheduler.fire(0)
+
+        XCTAssertEqual(scheduler.startedConnections, 1)
+        XCTAssert(scheduler.pending.isEmpty)
+    }
+
+    func testReconnectNowKeepsAnExistingConnection() async throws {
+        let connection = try subscribedConnection()
+        let events = client.connectionEvents()
+
+        client.reconnectNow()
+        client.onConnect(swiftStomp: connection, connectType: .toStomp)
+        client.reconnectNow()
+
+        let received = await first(1, of: events)
+        XCTAssertEqual(received, [.connected])
+        XCTAssertEqual(scheduler.startedConnections, 0)
+    }
+
+    func testReconnectNowWithoutSubscriptionsDoesNothing() {
+        client.reconnectNow()
+
+        XCTAssertEqual(scheduler.startedConnections, 0)
+    }
+
+    func testReturningNetworkReconnectsAtOnce() throws {
+        let connection = try subscribedConnection()
+        client.onDisconnect(swiftStomp: connection, disconnectType: .fromSocket)
+
+        // The first path is the current one, not a change.
+        client.networkPathChanged(isSatisfied: true)
+        XCTAssertEqual(scheduler.startedConnections, 0)
+        client.networkPathChanged(isSatisfied: false)
+        client.networkPathChanged(isSatisfied: true)
+        XCTAssertEqual(scheduler.startedConnections, 1)
+        // Another satisfied path, for example a switch from Wi-Fi to cellular, is no return of the network.
+        client.networkPathChanged(isSatisfied: true)
+        XCTAssertEqual(scheduler.startedConnections, 1)
+    }
+
+    func testConnectHeadersRequestHeartbeatsOnlyFromTheServer() {
+        XCTAssertEqual(ArtemisStompClient.connectHeaders["heart-beat"], "0,10000")
+        XCTAssertNil(ArtemisStompClient.connectHeaders["heartbeat"])
+    }
+}

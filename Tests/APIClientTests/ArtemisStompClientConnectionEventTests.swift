@@ -4,10 +4,13 @@ import XCTest
 @testable import APIClient
 
 final class ArtemisStompClientConnectionEventTests: XCTestCase {
-    private let client = ArtemisStompClient.shared
+    private let client = RecordingReconnectScheduler().makeClient()
 
+    /// A connection that the client takes as its current one. The client ignores the callbacks of any other connection.
     private func stomp() throws -> SwiftStomp {
-        SwiftStomp(host: try XCTUnwrap(URL(string: "wss://artemis.example.org/websocket/websocket")))
+        let connection = SwiftStomp(host: try XCTUnwrap(URL(string: "wss://artemis.example.org/websocket/websocket")))
+        client.adopt(connection)
+        return connection
     }
 
     /// The first `count` events of `stream`. The client publishes in the delegate callbacks, so they are there as soon as
@@ -39,8 +42,9 @@ final class ArtemisStompClientConnectionEventTests: XCTestCase {
     func testSocketConnectionAloneDoesNotEmitConnected() async throws {
         let stream = client.connectionEvents()
 
-        client.onConnect(swiftStomp: try stomp(), connectType: .toSocketEndpoint)
-        client.onDisconnect(swiftStomp: try stomp(), disconnectType: .fromSocket)
+        let failed = try stomp()
+        client.onConnect(swiftStomp: failed, connectType: .toSocketEndpoint)
+        client.onDisconnect(swiftStomp: failed, disconnectType: .fromSocket)
         client.onConnect(swiftStomp: try stomp(), connectType: .toStomp)
 
         let received = await events(stream, count: 2)
