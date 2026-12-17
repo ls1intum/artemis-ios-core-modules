@@ -1189,17 +1189,6 @@
         }
       }
     },
-    "repliedTo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ (replied to %2$@)"
-          }
-        }
-      }
-    },
     "reply" : {
       "extractionState" : "manual",
       "localizations" : {
