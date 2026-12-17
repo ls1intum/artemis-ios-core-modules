@@ -3,7 +3,11 @@ import Synchronization
 
 /// Hands the connection events and states of `ArtemisStompClient` to every reader.
 ///
-/// It has locks of its own, apart from the one of the client's state, so that a stream that ends while a topic changes cannot meet that lock.
+/// It has locks of its own and never takes the one of the client's state, so the client can publish while holding that lock.
+///
+/// Every publication yields while holding its lock, so that readers receive the changes in the order they were recorded. That cannot
+/// deadlock: `yield` never runs a termination handler (AsyncStream runs it only when the stream finishes, its reader is cancelled or the
+/// stream is released, after releasing its own lock), and a reader cancelled meanwhile on another thread just waits for the lock in it.
 final class StompConnectionBroadcast: Sendable {
 
     private struct StateReaders {
@@ -39,8 +43,7 @@ final class StompConnectionBroadcast: Sendable {
         }
         stateReaders.withLock { readers in
             readers.continuations[id] = continuation
-            // Yielded under the lock, so that no change can reach the stream before the state it changes. The stream is new, so
-            // nothing can have ended it, and yielding does not run its termination handler.
+            // Yielded under the lock, so that no change can reach the stream before the state it changes.
             continuation.yield(readers.current)
         }
         return stream
@@ -48,21 +51,20 @@ final class StompConnectionBroadcast: Sendable {
 
     /// Sends the event, and the state it leads to.
     func publish(_ event: ArtemisStompConnectionEvent) {
-        // Yield outside of the lock, because a continuation can run its termination handler while it yields.
-        let receivers = eventContinuations.withLock { Array($0.values) }
-        receivers.forEach { $0.yield(event) }
+        eventContinuations.withLock { continuations in
+            continuations.values.forEach { $0.yield(event) }
+        }
         publish(event == .connected ? ArtemisStompConnectionState.connected : .disconnected)
     }
 
     /// Sends the state if it differs from the current one.
     func publish(_ state: ArtemisStompConnectionState) {
-        let receivers = stateReaders.withLock { readers -> [AsyncStream<ArtemisStompConnectionState>.Continuation] in
+        stateReaders.withLock { readers in
             guard readers.current != state else {
-                return []
+                return
             }
             readers.current = state
-            return Array(readers.continuations.values)
+            readers.continuations.values.forEach { $0.yield(state) }
         }
-        receivers.forEach { $0.yield(state) }
     }
 }

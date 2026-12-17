@@ -49,4 +49,22 @@ final class ArtemisStompClientConnectionStateTests: XCTestCase {
 
         XCTAssertEqual(received, [.connected])
     }
+
+    /// Connections replaced from several threads at once. The last one adopted is current and its session is established, so that is
+    /// the state every reader must see last, whatever order the threads ran in.
+    func testConcurrentReplacementsEndInTheStateOfTheCurrentConnection() async throws {
+        for _ in 0..<200 {
+            let client = scheduler.makeClient()
+            let connections = try (0..<4).map { _ in try stomp() }
+
+            DispatchQueue.concurrentPerform(iterations: connections.count) { index in
+                client.adopt(connections[index])
+                client.onConnect(swiftStomp: connections[index], connectType: .toStomp)
+            }
+
+            var states = client.connectionStates().makeAsyncIterator()
+            let current = await states.next()
+            XCTAssertEqual(current, .connected)
+        }
+    }
 }

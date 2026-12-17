@@ -1,5 +1,6 @@
 import Foundation
 import SwiftStomp
+import Synchronization
 import XCTest
 @testable import APIClient
 
@@ -202,6 +203,40 @@ final class ArtemisStompClientReconnectTests: XCTestCase {
         XCTAssertEqual(scheduler.startedConnections, 1)
         // Another satisfied path, for example a switch from Wi-Fi to cellular, is no return of the network.
         client.networkPathChanged(isSatisfied: true)
+        XCTAssertEqual(scheduler.startedConnections, 1)
+    }
+
+    func testSubscriptionOnAnEstablishedSessionIsSentAtOnce() async throws {
+        let connection = try stomp()
+        client.adopt(connection)
+        client.onConnect(swiftStomp: connection, connectType: .toStomp)
+
+        let messages = client.subscribe(to: topic)
+        // The broker names the subscription by the id of its SUBSCRIBE frame, which only exists once the frame was sent.
+        client.onMessageReceived(swiftStomp: connection, message: "sent", messageId: "1", destination: topic, headers: ["subscription": "sub-1"])
+
+        let received = await first(1, of: messages)
+        XCTAssertEqual(received.first as? String, "sent")
+    }
+
+    func testSubscriptionsWithoutAConnectionStartOnlyOne() {
+        let first = client.subscribe(to: topic)
+        let second = client.subscribe(to: "/topic/other")
+
+        XCTAssertEqual(scheduler.startedConnections, 1)
+        withExtendedLifetime((first, second)) {}
+    }
+
+    func testConcurrentSubscriptionsWithoutAConnectionStartOnlyOne() {
+        let streams = Mutex<[AsyncStream<(any Sendable)?>]>([])
+        // Read once here: a lazy property that the threads initialise at the same time would make a client for each of them.
+        let client = client
+
+        DispatchQueue.concurrentPerform(iterations: 8) { index in
+            let stream = client.subscribe(to: "/topic/\(index)")
+            streams.withLock { $0.append(stream) }
+        }
+
         XCTAssertEqual(scheduler.startedConnections, 1)
     }
 

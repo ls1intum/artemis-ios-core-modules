@@ -19,13 +19,6 @@ import Common
 /// whichever thread asks. The checker cannot verify that `SwiftStomp` tolerates this.
 public final class ArtemisStompClient: @unchecked Sendable {
 
-    /// Runs the action once after the delay in seconds, and returns what cancels it. It must not run the action before it returns,
-    /// because it is called while the lock of `state` is held.
-    typealias ReconnectScheduler = @Sendable (_ delay: TimeInterval, _ action: @escaping @Sendable () -> Void) -> @Sendable () -> Void
-
-    /// Starts a new connection when a reconnect is due. Tests replace it, because `setup()` opens a real socket.
-    typealias ConnectionStarter = @Sendable (ArtemisStompClient) -> Void
-
     private struct PendingReconnect {
         let id: UUID
         let cancel: @Sendable () -> Void
@@ -38,10 +31,16 @@ public final class ArtemisStompClient: @unchecked Sendable {
         var subscriptions = StompSubscriptions()
         var backoff = ReconnectBackoff()
         var pendingReconnect: PendingReconnect?
+        /// Whether `client` has reported its STOMP session, so that a new subscription can be sent on it at once.
+        var hasSession = false
+        /// Whether a new connection is being started and has not been adopted yet, so that no second one is started meanwhile.
+        var isStartingConnection = false
     }
 
     /// The socket calls its delegate from its own threads and the app subscribes from the main actor, so every read and write goes through this lock.
     /// The lock is not reentrant: never call into `SwiftStomp` or release a continuation (its termination handler calls `unsubscribe`) while holding it.
+    /// Every change of the connection is published to `broadcast` while this lock is held, so that its readers see the changes in the order
+    /// they happen here. That is safe because the broadcast never takes this lock and yielding to its streams runs no termination handler.
     private let state = Mutex(State())
 
     /// The readers of `connectionEvents()` and `connectionStates()`.
@@ -55,6 +54,10 @@ public final class ArtemisStompClient: @unchecked Sendable {
     private let pathMonitor: NWPathMonitor?
 
     public static let shared = ArtemisStompClient()
+
+    deinit {
+        pathMonitor?.cancel()
+    }
 
     init(
         scheduleReconnect: @escaping ReconnectScheduler = ArtemisStompClient.mainActorScheduler,
@@ -76,52 +79,12 @@ public final class ArtemisStompClient: @unchecked Sendable {
         monitor.start(queue: .main)
     }
 
-    /// Runs the reconnects on the main actor, where SwiftStomp calls its delegate as well.
-    static let mainActorScheduler: ReconnectScheduler = { delay, action in
-        let task = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(delay))
-            guard !Task.isCancelled else { return }
-            action()
-        }
-        return { task.cancel() }
-    }
-
-    static func webSocketURL(for baseURL: URL) -> URL? {
-        guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false),
-              let host = components.host, !host.isEmpty else { return nil }
-
-        switch components.scheme?.lowercased() {
-        case "http":
-            components.scheme = "ws"
-        case "https":
-            components.scheme = "wss"
-        default:
-            return nil
-        }
-
-        if components.percentEncodedPath.hasSuffix("/") {
-            components.percentEncodedPath.removeLast()
-        }
-        components.percentEncodedPath += "/websocket/websocket"
-        components.user = nil
-        components.password = nil
-        components.query = nil
-        components.fragment = nil
-        return components.url
-    }
-
-    /// The headers of the STOMP CONNECT frame.
-    static let connectHeaders = [
-        // The client sends no heartbeats, because SwiftStomp has none to send; announcing some would make the server close the
-        // connection. The server sends one every 10 s, which keeps idle connections open through NATs and proxies.
-        "heart-beat": "0,10000",
-        "debug": "false",
-        "protocols": "['v12.stomp']"
-    ]
-
     public func setup() {
         guard let baseURL = UserSessionFactory.shared.institution?.baseURL,
-              let stompUrl = Self.webSocketURL(for: baseURL) else { return }
+              let stompUrl = Self.webSocketURL(for: baseURL) else {
+            state.withLock { $0.isStartingConnection = false }
+            return
+        }
 
         // Every SwiftStomp creates a URLSession with itself as delegate and never invalidates it, so neither is ever released. This is
         // a limit of SwiftStomp; the backoff of the reconnects bounds how many accumulate. SwiftStomp's own reconnect stays off,
@@ -142,15 +105,17 @@ public final class ArtemisStompClient: @unchecked Sendable {
             let cancel = current.pendingReconnect?.cancel
             current.pendingReconnect = nil
             current.client = client
+            current.hasSession = false
+            current.isStartingConnection = false
             // nothing has been sent on the new connection yet
             current.subscriptions.connectionLost()
+            if previous != nil {
+                broadcast.publish(ArtemisStompConnectionEvent.disconnected)
+            }
+            broadcast.publish(.connecting)
             return (previous, cancel)
         }
         cancelReconnect?()
-        if previous != nil {
-            broadcast.publish(ArtemisStompConnectionEvent.disconnected)
-        }
-        broadcast.publish(.connecting)
         return previous
     }
 
@@ -160,7 +125,7 @@ public final class ArtemisStompClient: @unchecked Sendable {
     /// tears down a working connection. Call it when the app comes to the foreground.
     public func reconnectNow() {
         let (shouldConnect, cancelReconnect) = state.withLock { current -> (Bool, (@Sendable () -> Void)?) in
-            guard current.client == nil, !current.subscriptions.isEmpty else {
+            guard !current.subscriptions.isEmpty, Self.claimConnectionStart(&current) else {
                 return (false, nil)
             }
             let cancel = current.pendingReconnect?.cancel
@@ -188,18 +153,31 @@ public final class ArtemisStompClient: @unchecked Sendable {
 
     /// Subscribes to the topic. Every call is a subscription of its own, with a stream of its own; it ends when the stream is cancelled.
     public func subscribe(to topic: String) -> AsyncStream<(any Sendable)?> {
-        if state.withLock({ $0.client }) == nil {
-            setup()
-        }
-
         // The stream is registered together with the subscriber, so that no message for it can arrive before there is a stream to receive it.
+        // Whether a connection has to be started is decided in the same step, so that subscribers that come at once start only one.
         let (stream, continuation) = AsyncStream.makeStream(of: (any Sendable)?.self)
-        let key = state.withLock { $0.subscriptions.add(topic: topic, continuation: continuation) }
+        let (key, needsConnection) = state.withLock { current in
+            (current.subscriptions.add(topic: topic, continuation: continuation), Self.claimConnectionStart(&current))
+        }
         continuation.onTermination = { [weak self] _ in
             self?.unsubscribe(key)
         }
-        subscribeIfConnected(key)
+        if needsConnection {
+            // The new connection subscribes it in `onConnect`.
+            startConnection(self)
+        } else {
+            subscribeIfConnected(key)
+        }
         return stream
+    }
+
+    /// Claims the start of a new connection if there is none and none is being started.
+    private static func claimConnectionStart(_ current: inout State) -> Bool {
+        guard current.client == nil, !current.isStartingConnection else {
+            return false
+        }
+        current.isStartingConnection = true
+        return true
     }
 
     /// Ends every subscription to the topic.
@@ -232,13 +210,16 @@ public final class ArtemisStompClient: @unchecked Sendable {
             let client = current.client
             let cancel = current.pendingReconnect?.cancel
             current.client = nil
+            current.hasSession = false
             current.pendingReconnect = nil
             current.backoff.reset()
+            if client != nil {
+                broadcast.publish(ArtemisStompConnectionEvent.disconnected)
+            }
             return (client, cancel)
         }
         cancelReconnect?()
         if let clientToDisconnect {
-            broadcast.publish(ArtemisStompConnectionEvent.disconnected)
             // SwiftStomp sends the DISCONNECT frame only on an established session and drops it otherwise, which would leave a socket
             // that is still connecting open; such a socket is closed at once.
             clientToDisconnect.disconnect(force: clientToDisconnect.connectionStatus != .fullyConnected)
@@ -274,16 +255,17 @@ public final class ArtemisStompClient: @unchecked Sendable {
                 return false
             }
             current.client = nil
+            current.hasSession = false
             current.subscriptions.connectionLost()
             if !current.subscriptions.isEmpty {
                 scheduleReconnectLocked(&current)
             }
+            broadcast.publish(ArtemisStompConnectionEvent.disconnected)
             return true
         }
         guard wasCurrent else {
             return
         }
-        broadcast.publish(ArtemisStompConnectionEvent.disconnected)
         client.disconnect(force: true)
     }
 
@@ -306,20 +288,28 @@ public final class ArtemisStompClient: @unchecked Sendable {
                 return false
             }
             current.pendingReconnect = nil
-            return current.client == nil && !current.subscriptions.isEmpty
+            return !current.subscriptions.isEmpty && Self.claimConnectionStart(&current)
         }
         if shouldConnect {
             startConnection(self)
         }
     }
 
-    /// Sends the subscription unless the connection is not established yet, in which case `onConnect` sends it.
+    /// Sends the subscription unless the session is not established yet, in which case `onConnect` sends it.
+    ///
+    /// The frame is marked as sent in the same step that reads the client. If that client is replaced before the frame goes out,
+    /// adopting the new one marks every frame unsent again, so its `onConnect` sends this one too.
     private func subscribeIfConnected(_ key: Int) {
-        guard let client = state.withLock({ $0.client }), client.connectionStatus == .fullyConnected,
-              let frame = state.withLock({ $0.subscriptions.subscribeFrame(for: key) }) else {
-            return
+        let sending = state.withLock { current -> (SwiftStomp, StompSubscriptions.Frame)? in
+            guard let client = current.client, current.hasSession,
+                  let frame = current.subscriptions.subscribeFrame(for: key) else {
+                return nil
+            }
+            return (client, frame)
         }
-        send(frame, with: client)
+        if let (client, frame) = sending {
+            send(frame, with: client)
+        }
     }
 
     private func send(_ frame: StompSubscriptions.Frame, with client: SwiftStomp) {
@@ -340,13 +330,19 @@ extension ArtemisStompClient: SwiftStompDelegate {
                 return nil
             }
             current.backoff.reset()
+            current.hasSession = true
             return current.subscriptions.unsentSubscribeFrames()
         }
         guard let frames else {
             return
         }
         frames.forEach { send($0, with: swiftStomp) }
-        broadcast.publish(ArtemisStompConnectionEvent.connected)
+        // Published after the subscriptions are sent, unless the connection was replaced or dropped meanwhile.
+        state.withLock { current in
+            if current.client === swiftStomp && current.hasSession {
+                broadcast.publish(ArtemisStompConnectionEvent.connected)
+            }
+        }
     }
 
     public func onDisconnect(swiftStomp: SwiftStomp, disconnectType: StompDisconnectType) {
