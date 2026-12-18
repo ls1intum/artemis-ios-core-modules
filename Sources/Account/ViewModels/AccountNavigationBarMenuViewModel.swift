@@ -24,17 +24,37 @@ class AccountNavigationBarMenuViewModel {
 
     var recommendPasskey = false
 
-    init() {
+    private let accountService: AccountService
+    private let cachedAccount: () -> Account?
+    /// The request that fetches the account while the app has none cached, so that a retry does not start a second one.
+    private(set) var loadTask: Task<Void, Never>?
+
+    init(accountService: AccountService = AccountServiceFactory.shared,
+         cachedAccount: @escaping () -> Account? = { UserSessionFactory.shared.user }) {
+        self.accountService = accountService
+        self.cachedAccount = cachedAccount
         getAccount()
     }
 
+    /// Shows the account that the app keeps. The menu can appear before the app has stored the account (right after
+    /// a login) or after it lost the stored one, so without one the account is loaded from the server.
     func getAccount() {
-        if let user = UserSessionFactory.shared.user {
+        if let user = cachedAccount() {
             account = .done(response: user)
-            profilePicUrl = account.value?.imagePath
-        } else {
+            profilePicUrl = user.imagePath
+        } else if loadTask == nil {
             account = .loading
+            loadTask = Task { [weak self] in
+                await self?.loadAccount()
+            }
         }
+    }
+
+    private func loadAccount() async {
+        let result = await accountService.getAccount()
+        account = result
+        profilePicUrl = result.value?.imagePath
+        loadTask = nil
     }
 
     func checkPasskeyRecommendation() {
