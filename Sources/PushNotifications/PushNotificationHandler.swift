@@ -72,6 +72,9 @@ public class PushNotificationHandler {
         let content = UNMutableNotificationContent()
         // Without a sound iOS delivers the notification silently, with neither a tone nor a vibration.
         content.sound = .default
+        content.relevanceScore = notificationDto.priorityClass.relevanceScore
+        // Time sensitive would need an entitlement and break through Focus, which no course notification warrants.
+        content.interruptionLevel = .active
         content.title = displayable.title
         if let subtitle = displayable.subtitle {
             content.subtitle = subtitle
