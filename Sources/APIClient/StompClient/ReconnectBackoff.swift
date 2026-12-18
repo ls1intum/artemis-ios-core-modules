@@ -7,7 +7,7 @@ import Foundation
 struct ReconnectBackoff {
     static let baseDelays: [TimeInterval] = [1, 2, 4, 8, 16, 30]
 
-    /// The number of reconnects scheduled since the last established STOMP session.
+    /// The number of reconnects scheduled since the last STOMP session that lasted long enough to count as stable.
     private(set) var attempt = 0
 
     /// The delay of the next reconnect. `randomFraction` is in `0...1`; it is a parameter so that tests can choose it.

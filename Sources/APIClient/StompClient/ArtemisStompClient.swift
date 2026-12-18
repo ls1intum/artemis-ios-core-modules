@@ -19,24 +19,6 @@ import Common
 /// whichever thread asks. The checker cannot verify that `SwiftStomp` tolerates this.
 public final class ArtemisStompClient: @unchecked Sendable {
 
-    private struct PendingReconnect {
-        let id: UUID
-        let cancel: @Sendable () -> Void
-    }
-
-    private struct State {
-        /// The only connection whose delegate callbacks count. Callbacks of any other `SwiftStomp` come from a connection that was
-        /// replaced or dropped and are ignored.
-        var client: SwiftStomp?
-        var subscriptions = StompSubscriptions()
-        var backoff = ReconnectBackoff()
-        var pendingReconnect: PendingReconnect?
-        /// Whether `client` has reported its STOMP session, so that a new subscription can be sent on it at once.
-        var hasSession = false
-        /// Whether a new connection is being started and has not been adopted yet, so that no second one is started meanwhile.
-        var isStartingConnection = false
-    }
-
     /// The socket calls its delegate from its own threads and the app subscribes from the main actor, so every read and write goes through this lock.
     /// The lock is not reentrant: never call into `SwiftStomp` or release a continuation (its termination handler calls `unsubscribe`) while holding it.
     /// Every change of the connection is published to `broadcast` while this lock is held, so that its readers see the changes in the order
@@ -48,6 +30,7 @@ public final class ArtemisStompClient: @unchecked Sendable {
 
     private let scheduleReconnect: ReconnectScheduler
     private let startConnection: ConnectionStarter
+    private let now: @Sendable () -> ContinuousClock.Instant
 
     /// Whether the last network path was satisfied, nil before the first one arrived.
     private let networkPathSatisfied = Mutex<Bool?>(nil)
@@ -62,10 +45,12 @@ public final class ArtemisStompClient: @unchecked Sendable {
     init(
         scheduleReconnect: @escaping ReconnectScheduler = ArtemisStompClient.mainActorScheduler,
         startConnection: @escaping ConnectionStarter = { $0.setup() },
+        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now },
         monitorsNetworkPath: Bool = true
     ) {
         self.scheduleReconnect = scheduleReconnect
         self.startConnection = startConnection
+        self.now = now
         guard monitorsNetworkPath else {
             pathMonitor = nil
             return
@@ -106,6 +91,7 @@ public final class ArtemisStompClient: @unchecked Sendable {
             current.pendingReconnect = nil
             current.client = client
             current.hasSession = false
+            current.sessionStart = nil
             current.isStartingConnection = false
             // nothing has been sent on the new connection yet
             current.subscriptions.connectionLost()
@@ -211,6 +197,7 @@ public final class ArtemisStompClient: @unchecked Sendable {
             let cancel = current.pendingReconnect?.cancel
             current.client = nil
             current.hasSession = false
+            current.sessionStart = nil
             current.pendingReconnect = nil
             current.backoff.reset()
             if client != nil {
@@ -257,6 +244,10 @@ public final class ArtemisStompClient: @unchecked Sendable {
             current.client = nil
             current.hasSession = false
             current.subscriptions.connectionLost()
+            if let start = current.sessionStart, now() - start >= Self.stableSessionDuration {
+                current.backoff.reset()
+            }
+            current.sessionStart = nil
             if !current.subscriptions.isEmpty {
                 scheduleReconnectLocked(&current)
             }
@@ -329,7 +320,7 @@ extension ArtemisStompClient: SwiftStompDelegate {
             guard current.client === swiftStomp else {
                 return nil
             }
-            current.backoff.reset()
+            current.sessionStart = now()
             current.hasSession = true
             return current.subscriptions.unsentSubscribeFrames()
         }

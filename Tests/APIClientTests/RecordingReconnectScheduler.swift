@@ -13,6 +13,8 @@ final class RecordingReconnectScheduler: Sendable {
 
     private let scheduled = Mutex<[Scheduled]>([])
     private let connectionStarts = Mutex(0)
+    private let elapsed = Mutex<Duration>(.zero)
+    private let origin = ContinuousClock.now
 
     var all: [Scheduled] {
         scheduled.withLock { $0 }
@@ -33,8 +35,14 @@ final class RecordingReconnectScheduler: Sendable {
         ArtemisStompClient(
             scheduleReconnect: { [self] delay, action in schedule(delay, action) },
             startConnection: { [self] _ in connectionStarts.withLock { $0 += 1 } },
+            now: { [self] in origin.advanced(by: elapsed.withLock { $0 }) },
             monitorsNetworkPath: false
         )
+    }
+
+    /// Lets the clock of the clients made by `makeClient()` run on by `duration`.
+    func advanceClock(by duration: Duration) {
+        elapsed.withLock { $0 += duration }
     }
 
     /// Runs the reconnect at `index` as the timer would, whether or not it was cancelled.

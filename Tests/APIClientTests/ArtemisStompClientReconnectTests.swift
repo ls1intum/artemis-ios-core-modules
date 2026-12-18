@@ -127,6 +127,7 @@ final class ArtemisStompClientReconnectTests: XCTestCase {
         let connected = try stomp()
         client.adopt(connected)
         client.onConnect(swiftStomp: connected, connectType: .toStomp)
+        scheduler.advanceClock(by: ArtemisStompClient.stableSessionDuration)
         client.onDisconnect(swiftStomp: connected, disconnectType: .fromSocket)
 
         let delays = scheduler.all.map(\.delay)
@@ -134,6 +135,54 @@ final class ArtemisStompClientReconnectTests: XCTestCase {
         for (delay, range) in zip(delays, ranges + [0.5...1]) {
             XCTAssert(range.contains(delay), "delay \(delay) outside \(range)")
         }
+    }
+
+    /// A broker that answers every new session with an ERROR frame, for example to a SUBSCRIBE the user may not make, must not be asked
+    /// again every second: a session that ends at once does not start the backoff over.
+    func testSessionsThatEndAtOnceKeepTheBackoffGrowing() throws {
+        try subscribedConnection()
+        let ranges: [ClosedRange<TimeInterval>] = [0.5...1, 1...2, 2...4, 4...8, 8...16, 15...30, 15...30]
+
+        for _ in ranges {
+            let connection = try stomp()
+            client.adopt(connection)
+            client.onConnect(swiftStomp: connection, connectType: .toStomp)
+            client.onError(swiftStomp: connection, briefDescription: "ERROR", fullDescription: "Access denied", receiptId: nil, type: .fromStomp)
+        }
+
+        let delays = scheduler.all.map(\.delay)
+        XCTAssertEqual(delays.count, ranges.count)
+        for (delay, range) in zip(delays, ranges) {
+            XCTAssert(range.contains(delay), "delay \(delay) outside \(range)")
+        }
+    }
+
+    func testOnlyASessionOfTheStableDurationStartsTheBackoffOver() throws {
+        try subscribedConnection()
+        let longEnough = ArtemisStompClient.stableSessionDuration
+        // Two failed attempts, so that the next delay would be 2 to 4 s.
+        for _ in 0..<2 {
+            let connection = try stomp()
+            client.adopt(connection)
+            client.onDisconnect(swiftStomp: connection, disconnectType: .fromSocket)
+        }
+
+        let tooShort = try stomp()
+        client.adopt(tooShort)
+        client.onConnect(swiftStomp: tooShort, connectType: .toStomp)
+        scheduler.advanceClock(by: longEnough - .milliseconds(1))
+        client.onDisconnect(swiftStomp: tooShort, disconnectType: .fromSocket)
+
+        let stable = try stomp()
+        client.adopt(stable)
+        client.onConnect(swiftStomp: stable, connectType: .toStomp)
+        scheduler.advanceClock(by: longEnough)
+        client.onDisconnect(swiftStomp: stable, disconnectType: .fromSocket)
+
+        let delays = scheduler.all.map(\.delay)
+        XCTAssertEqual(delays.count, 4)
+        XCTAssert((2...4).contains(delays[2]), "after a session that was too short: \(delays[2])")
+        XCTAssert((0.5...1).contains(delays[3]), "after a stable session: \(delays[3])")
     }
 
     func testAtMostOneReconnectIsPending() throws {
