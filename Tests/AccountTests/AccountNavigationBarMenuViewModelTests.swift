@@ -47,8 +47,8 @@ final class AccountNavigationBarMenuViewModelTests: XCTestCase {
         service.result = .failure(error: UserFacingError(title: "offline"))
         let viewModel = AccountNavigationBarMenuViewModel(accountService: service, cachedAccount: { nil })
         await viewModel.loadTask?.value
-        guard case .failure = viewModel.account else {
-            return XCTFail("Expected the failed load to be shown")
+        if case .failure = viewModel.account {} else {
+            XCTFail("Expected the failed load to be shown")
         }
 
         service.result = .done(response: .mock)
