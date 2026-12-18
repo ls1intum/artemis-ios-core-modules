@@ -24,7 +24,7 @@ extension CoursePushNotification {
                                                      messageContent: notification.previewText,
                                                      isReply: false)
         case .newAnswer(let notification):
-            return PushNotificationCommunicationInfo(author: String(localized: .repliedTo(notification.replyAuthorName ?? "", notification.postAuthorName ?? "")),
+            return PushNotificationCommunicationInfo(author: notification.replyAuthorName ?? "",
                                                      channel: notification.channelName ?? "",
                                                      course: notification.courseTitle ?? "",
                                                      userId: notification.replyAuthorId ?? 0,
