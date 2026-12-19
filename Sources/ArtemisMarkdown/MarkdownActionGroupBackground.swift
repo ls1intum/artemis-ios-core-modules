@@ -1,10 +1,9 @@
 import DesignLibrary
 import UIKit
 
-/// Keeps the two capsules inside one TextKit attachment and one button.
+/// Marks the count at the trailing end of the button's own tinted capsule, so a group looks like a single citation.
 final class MarkdownActionGroupBackground: UIView {
-    let titleCapsule = UIView()
-    let badgeCapsule = UIView()
+    let badgeSegment = UIView()
     private let badgeLabel = UILabel()
 
     var badgeWidth: CGFloat { ceil(badgeLabel.intrinsicContentSize.width) + .m + .s }
@@ -12,31 +11,33 @@ final class MarkdownActionGroupBackground: UIView {
     init(badge: String, font: UIFont) {
         super.init(frame: .zero)
         isUserInteractionEnabled = false
+        clipsToBounds = true
         accessibilityElementsHidden = true
-        // The gray scale runs the other way in dark mode, so the count capsule stays the darker one in both.
-        titleCapsule.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? .systemGray4 : .systemGray5 }
-        badgeCapsule.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? .systemGray5 : .systemGray4 }
         badgeLabel.text = badge
         badgeLabel.font = font
-        badgeLabel.textColor = .label
         badgeLabel.textAlignment = .center
-        addSubview(badgeCapsule)
-        addSubview(titleCapsule)
+        addSubview(badgeSegment)
         addSubview(badgeLabel)
+        tintColorDidChange()
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
+    override func tintColorDidChange() {
+        super.tintColorDidChange()
+        // Layered on the tinted fill, the same tint gives a stronger shade of the title's color in light and dark mode.
+        badgeSegment.backgroundColor = tintColor.withAlphaComponent(0.15)
+        badgeLabel.textColor = tintColor
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
-        let trailing: CGRectEdge = effectiveUserInterfaceLayoutDirection == .rightToLeft ? .minXEdge : .maxXEdge
-        let (badge, title) = bounds.divided(atDistance: min(badgeWidth, bounds.width), from: trailing)
+        let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let (badge, _) = bounds.divided(atDistance: min(badgeWidth, bounds.width), from: isRightToLeft ? .minXEdge : .maxXEdge)
         badgeLabel.frame = badge
-        // The count capsule spans the whole bubble, so the title's round end lies on it without a seam.
-        badgeCapsule.frame = bounds
-        titleCapsule.frame = title
-        titleCapsule.layer.cornerRadius = title.height / 2
-        badgeCapsule.layer.cornerRadius = bounds.height / 2
+        badgeSegment.frame = badge
+        // Clipping to the capsule rounds only the outer end. The edge toward the title stays straight.
+        layer.cornerRadius = bounds.height / 2
     }
 }

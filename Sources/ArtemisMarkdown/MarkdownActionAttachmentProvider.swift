@@ -24,7 +24,6 @@ final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIPo
         configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: .xs + .s, bottom: 0, trailing: .xs + .s)
         if let badge = appearance.badge {
             let background = MarkdownActionGroupBackground(badge: badge, font: attachment.labelFont)
-            configuration.background.backgroundColor = .clear
             configuration.background.customView = background
             configuration.contentInsets.trailing += background.badgeWidth
         }

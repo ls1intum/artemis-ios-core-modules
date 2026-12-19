@@ -97,19 +97,20 @@ final class MarkdownInlineActionTests: XCTestCase {
         XCTAssertTrue(summaryOnly.isEnabled)
     }
 
-    func testCountCapsuleSpansTheBubbleAndIsDarkerInBothAppearances() throws {
+    func testGroupKeepsTheSingleCitationFillAndMarksTheCountAtTheTrailingEnd() throws {
+        let single = try button(for: action())
+        let grouped = try button(for: action(group: group([action(title: "Second")])))
+        XCTAssertEqual(grouped.configuration?.background.backgroundColor, single.configuration?.background.backgroundColor)
+
         let background = MarkdownActionGroupBackground(badge: "+2", font: .systemFont(ofSize: 13))
         background.frame = CGRect(x: 0, y: 0, width: 120, height: 20)
         background.layoutIfNeeded()
 
-        XCTAssertEqual(background.badgeCapsule.frame, background.bounds)
-        XCTAssertEqual(background.titleCapsule.frame.width, 120 - background.badgeWidth, accuracy: 0.5)
-        for style in [UIUserInterfaceStyle.light, .dark] {
-            let traits = UITraitCollection(userInterfaceStyle: style)
-            let title = try brightness(background.titleCapsule.backgroundColor, traits)
-            let badge = try brightness(background.badgeCapsule.backgroundColor, traits)
-            XCTAssertLessThan(badge, title, "\(style.rawValue)")
-        }
+        XCTAssertEqual(background.badgeSegment.frame.maxX, 120)
+        XCTAssertEqual(background.badgeSegment.frame.width, background.badgeWidth, accuracy: 0.5)
+        XCTAssertEqual(background.badgeSegment.layer.cornerRadius, 0)
+        XCTAssertTrue(background.clipsToBounds)
+        XCTAssertEqual(background.layer.cornerRadius, 10)
     }
 
     private func button(for action: MarkdownInlineAction) throws -> UIButton {
@@ -119,11 +120,5 @@ final class MarkdownInlineActionTests: XCTestCase {
                                                         location: NSTextContentStorage().documentRange.location)
         provider.loadView()
         return try withExtendedLifetime(attachment) { try XCTUnwrap(provider.view as? UIButton) }
-    }
-
-    private func brightness(_ color: UIColor?, _ traits: UITraitCollection) throws -> CGFloat {
-        var white: CGFloat = 0
-        XCTAssertTrue(try XCTUnwrap(color).resolvedColor(with: traits).getWhite(&white, alpha: nil))
-        return white
     }
 }
