@@ -53,10 +53,18 @@ extension APIClient {
             }
             let string = String(describing: error)
 
+            // The status code is not accessible because the errors are internal types, so the description is checked.
+            // The generated client never follows a redirect to another origin, so a 401 is the server's own.
+            let isUnauthorized = string.contains("response: undocumented(statusCode: 401")
+
             // Retry if unauthorized, same behavior as in APIClient.swift
-            // We cannot access status code directly because errors are internal types
-            if currentTry < 3 && string.contains("response: undocumented(statusCode: 401") {
+            if currentTry < 3 && isUnauthorized {
                 return await call(caller: name, operation, currentTry: currentTry + 1, loginSession: loginSession)
+            }
+
+            // The server rejected the credentials of the login, same behavior as in APIClient.swift
+            if isUnauthorized {
+                logoutAndSetTokenExpired(for: loginSession)
             }
 
             log.error(
@@ -66,6 +74,12 @@ extension APIClient {
                 Error: \(error)
                 –––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––\n
                 """)
+            if isUnauthorized {
+                // Keeps the status, so that callers can tell that the session ended.
+                var unauthorized = UserFacingError(error: .httpURLResponseError(statusCode: .unauthorized, artemisError: nil))
+                unauthorized.status = HTTPStatusCode.unauthorized.rawValue
+                return .failure(error: unauthorized)
+            }
             return .failure(error: .init(title: error.localizedDescription))
         }
     }

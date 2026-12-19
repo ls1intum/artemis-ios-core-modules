@@ -26,13 +26,19 @@ class AccountNavigationBarMenuViewModel {
 
     private let accountService: AccountService
     private let cachedAccount: () -> Account?
+    private let endServerSession: @Sendable () async -> Void
+    private let serverLogoutTimeLimit: Duration
     /// The request that fetches the account while the app has none cached, so that a retry does not start a second one.
     private(set) var loadTask: Task<Void, Never>?
 
     init(accountService: AccountService = AccountServiceFactory.shared,
-         cachedAccount: @escaping () -> Account? = { UserSessionFactory.shared.user }) {
+         cachedAccount: @escaping () -> Account? = { UserSessionFactory.shared.user },
+         endServerSession: @escaping @Sendable () async -> Void = { await APIClient().endServerSession() },
+         serverLogoutTimeLimit: Duration = .seconds(4)) {
         self.accountService = accountService
         self.cachedAccount = cachedAccount
+        self.endServerSession = endServerSession
+        self.serverLogoutTimeLimit = serverLogoutTimeLimit
         getAccount()
     }
 
@@ -77,11 +83,32 @@ class AccountNavigationBarMenuViewModel {
         }
     }
 
+    /// Ends the session on the server, but never waits longer than `serverLogoutTimeLimit` for it, so that a slow or
+    /// unreachable server cannot hold up the local sign-out.
+    private func endServerSessionWithinTimeLimit() async {
+        let endServerSession = endServerSession
+        let timeLimit = serverLogoutTimeLimit
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await endServerSession() }
+            group.addTask { try? await Task.sleep(for: timeLimit) }
+            await group.next()
+            // Cancels the request or the timer that is still running.
+            group.cancelAll()
+        }
+    }
+
+    /// Signs out on the server, which needs the token and so comes after the device was deregistered, and then on this
+    /// device, whatever the server answered.
+    private func signOut() async {
+        await endServerSessionWithinTimeLimit()
+        APIClient().performLogout()
+    }
+
     func logout() {
         isLoading = true
         Task {
             let result = await PushNotificationServiceFactory.shared.unregister()
-            isLoading = false
+            defer { isLoading = false }
 
             switch result {
             case .success:
@@ -91,7 +118,7 @@ class AccountNavigationBarMenuViewModel {
                         encryptionKey: nil,
                         skippedNotifications: notificationDeviceConfiguration.skippedNotifications)
                 }
-                APIClient().performLogout()
+                await signOut()
             case .failure(let error):
                 if let error = error as? APIClientError {
                     switch error {
@@ -99,16 +126,17 @@ class AccountNavigationBarMenuViewModel {
                         if statusCode == .methodNotAllowed {
                             // Keep local logout available when the server cannot deregister the device.
                             // Retry limitations are documented in docs/known-limitations.md.
-                            APIClient().performLogout()
+                            await signOut()
                         }
                     case .networkError:
                         // Keep local logout available while device deregistration is offline.
                         // Retry limitations are documented in docs/known-limitations.md.
-                        APIClient().performLogout()
+                        await signOut()
                     default:
                         // do nothing
                         break
-                    }                }
+                    }
+                }
                 log.error(error.localizedDescription)
                 self.error = UserFacingError(title: error.localizedDescription)
             default:
