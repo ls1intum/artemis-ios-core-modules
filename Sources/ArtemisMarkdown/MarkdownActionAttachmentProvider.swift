@@ -3,7 +3,7 @@ import UIKit
 
 // TextKit's override nonisolateds access UI state only after asserting main-actor isolation.
 @MainActor
-final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIContextMenuInteractionDelegate, @unchecked Sendable {
+final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIPopoverPresentationControllerDelegate, @unchecked Sendable {
     override nonisolated func loadView() {
         // This provider is created only by the paragraph's main-thread UITextView.
         MainActor.assumeIsolated { installButton() }
@@ -14,20 +14,26 @@ final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UICo
         let action = attachment.action
         var configuration = UIButton.Configuration.tinted()
         configuration.cornerStyle = .capsule
-        configuration.attributedTitle = AttributedString(action.title, attributes: AttributeContainer().font(attachment.labelFont))
+        let font = AttributeContainer().font(attachment.labelFont)
+        var title = AttributedString(action.title, attributes: font)
+        if let group = action.group {
+            title += AttributedString(" " + group.badge, attributes: font.foregroundColor(UIColor.secondaryLabel))
+        }
+        configuration.attributedTitle = title
         configuration.image = UIImage(systemName: action.systemImage, withConfiguration: UIImage.SymbolConfiguration(font: attachment.labelFont))
         configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6)
         configuration.imagePadding = 4
-        configuration.titleLineBreakMode = .byTruncatingTail
+        configuration.titleLineBreakMode = action.group == nil ? .byTruncatingTail : .byTruncatingMiddle
         let button = UIButton(configuration: configuration)
-        button.accessibilityLabel = action.title
-        button.isEnabled = action.open != nil || !action.summary.isEmpty
+        button.accessibilityLabel = String(title.characters)
+        let hasSummary = !action.summary.isEmpty || action.group != nil
+        button.isEnabled = action.open != nil || hasSummary
         button.addAction(UIAction { [weak self] _ in
             guard let self else { return }
             if let open = action.open { open() } else { self.showSummary() }
         }, for: .touchUpInside)
-        if !action.summary.isEmpty {
-            button.addInteraction(UIContextMenuInteraction(delegate: self))
+        if hasSummary {
+            button.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:))))
             button.accessibilityCustomActions = [UIAccessibilityCustomAction(name: action.summaryActionTitle) { [weak self] _ in
                 self?.showSummary()
                 return self != nil
@@ -46,37 +52,36 @@ final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UICo
         return CGRect(x: 0, y: font.descender, width: min(available, max(44, size.width)), height: font.ascender - font.descender)
     }
 
-    func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
-                                configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
-        guard let attachment = textAttachment as? MarkdownActionAttachment else { return nil }
-        let action = attachment.action
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: { Self.summaryController(action) }) { [weak self] _ in
-            UIMenu(children: [UIAction(title: action.summaryActionTitle, image: UIImage(systemName: "text.alignleft")) { [weak self] _ in
-                self?.showSummary()
-            }])
-        }
+    func adaptivePresentationStyle(for controller: UIPresentationController) -> UIModalPresentationStyle {
+        .none
+    }
+
+    @objc
+    private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
+        if gesture.state == .began { showSummary() }
     }
 
     private func showSummary() {
-        guard let attachment = textAttachment as? MarkdownActionAttachment, !attachment.action.summary.isEmpty,
-              let view, let responder = view.next, let controller = sequence(first: responder, next: { $0.next })
-                .compactMap({ $0 as? UIViewController }).first else { return }
-        let summary = Self.summaryController(attachment.action)
+        guard let attachment = textAttachment as? MarkdownActionAttachment,
+              let view, let window = view.window, let responder = view.next,
+              let controller = sequence(first: responder, next: { $0.next }).compactMap({ $0 as? UIViewController }).first,
+              controller.presentedViewController == nil else { return }
+
+        let available = window.safeAreaLayoutGuide.layoutFrame.size
+        let width = min(320, available.width - 32)
+        let maxHeight = min(360, available.height * 0.6)
+        let content = MarkdownActionSummaryView(action: attachment.action) { [weak controller] height in
+            guard let presented = controller?.presentedViewController else { return }
+            presented.preferredContentSize = CGSize(width: width, height: min(maxHeight, ceil(height)))
+        } open: { [weak controller] open in
+            controller?.dismiss(animated: true, completion: open)
+        }
+        let summary = UIHostingController(rootView: content)
+        summary.preferredContentSize = CGSize(width: width, height: min(maxHeight, 160))
         summary.modalPresentationStyle = .popover
+        summary.popoverPresentationController?.delegate = self
         summary.popoverPresentationController?.sourceView = view
         summary.popoverPresentationController?.sourceRect = view.bounds
         controller.present(summary, animated: true)
-    }
-
-    private static func summaryController(_ action: MarkdownInlineAction) -> UIViewController {
-        let controller = UIHostingController(rootView: ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(action.title).font(.headline)
-                Text(action.summary).font(.body)
-            }
-            .padding()
-        })
-        controller.preferredContentSize = CGSize(width: 300, height: 220)
-        return controller
     }
 }
