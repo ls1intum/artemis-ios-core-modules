@@ -81,5 +81,13 @@ struct MarkdownActionParagraph: UIViewRepresentable {
             guard case .link(let url) = textItem.content else { return defaultAction }
             return UIAction { [weak self] _ in self?.openURL?(url) }
         }
+
+        func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu) -> UITextItem.MenuConfiguration? {
+            // Inline buttons present their own summaries. TextKit's attachment preview would appear over them.
+            if case .textAttachment(let attachment) = textItem.content, attachment is MarkdownActionAttachment {
+                return nil
+            }
+            return UITextItem.MenuConfiguration(menu: defaultMenu)
+        }
     }
 }
