@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import XCTest
+import MarkdownUI
 @testable import ArtemisMarkdown
 
 @MainActor
@@ -88,6 +89,61 @@ final class MarkdownInlineActionTests: XCTestCase {
                        UIColor(Color.secondaryText).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))
         let unquoted = MarkdownActionParagraph.attributedText(text, linked: []).text
         XCTAssertEqual(unquoted.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, .label)
+    }
+
+    func testCitedHeadingsAndTableHeadersUseTheThemeTypography() throws {
+        let text = try content("Plain [Project](\(url.absoluteString))")
+        let linked = MarkdownActionParagraph.linkedActions(in: text, actions: [url: action()])
+        let heading = MarkdownActionParagraph.Style(dynamicTypeSize: .large, isQuote: false, typography: .heading(scale: 1.5))
+        let rendered = MarkdownActionParagraph.attributedText(text, linked: linked, style: heading)
+
+        let font = try XCTUnwrap(rendered.text.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
+        XCTAssertEqual(font.pointSize, 24)
+        XCTAssertEqual(weight(of: font), UIFont.Weight.semibold.rawValue, accuracy: 0.01)
+        let paragraph = try XCTUnwrap(rendered.text.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
+        XCTAssertEqual(paragraph.lineSpacing, 24 * 0.125, accuracy: 0.01)
+        // Buttons keep the body text's size in headings.
+        XCTAssertEqual(try XCTUnwrap(rendered.attachments.first).labelFont.pointSize, 13, accuracy: 0.01)
+
+        let header = MarkdownActionParagraph.Style(dynamicTypeSize: .large, isQuote: false, typography: .tableHeader)
+        let headerFont = try XCTUnwrap(MarkdownActionParagraph.attributedText(text, linked: [], style: header).text.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
+        XCTAssertEqual(headerFont.pointSize, 16)
+        XCTAssertEqual(weight(of: headerFont), UIFont.Weight.semibold.rawValue, accuracy: 0.01)
+
+        let smallest = MarkdownActionParagraph.Style(dynamicTypeSize: .large, isQuote: false, typography: .heading(scale: 0.85, isTertiary: true))
+        let color = try XCTUnwrap(MarkdownActionParagraph.attributedText(text, linked: [], style: smallest).text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor)
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        XCTAssertEqual(color.resolvedColor(with: dark), UIColor(Color.tertiaryText).resolvedColor(with: dark))
+    }
+
+    func testButtonKeepsTheBodyHeightCenteredInAHeadingLine() {
+        let body = UIFont.systemFont(ofSize: 16)
+        let attachment = MarkdownActionAttachment(action: action(), bodyFont: body)
+        let provider = MarkdownActionAttachmentProvider(textAttachment: attachment, parentView: nil, textLayoutManager: nil,
+                                                        location: NSTextContentStorage().documentRange.location)
+        let line = CGRect(x: 0, y: 0, width: 300, height: 40)
+        func bounds(in font: UIFont) -> CGRect {
+            provider.attachmentBounds(for: [.font: font], location: NSTextContentStorage().documentRange.location,
+                                      textContainer: nil, proposedLineFragment: line, position: .zero)
+        }
+
+        let heading = UIFont.systemFont(ofSize: 32)
+        let inHeading = bounds(in: heading)
+        XCTAssertEqual(inHeading.height, body.ascender - body.descender, accuracy: 0.01)
+        XCTAssertEqual(inHeading.midY, (heading.ascender + heading.descender) / 2, accuracy: 0.01)
+        XCTAssertEqual(bounds(in: body).height, body.ascender - body.descender, accuracy: 0.01)
+        let small = UIFont.systemFont(ofSize: 13)
+        XCTAssertEqual(bounds(in: small).height, small.ascender - small.descender, accuracy: 0.01)
+        withExtendedLifetime(attachment) {}
+    }
+
+    func testCitedHeadingKeepsOnlyItsInlineText() throws {
+        let source = MarkdownContent("## Threads [Project](\(url.absoluteString))").renderMarkdown()
+        let text = MarkdownActionBlockStyles.headingText(source, level: 2)
+
+        XCTAssertEqual(text, "Threads [Project](\(url.absoluteString))")
+        XCTAssertNotNil(MarkdownActionParagraph(source: text, baseURL: nil, actions: [url: action()]))
+        XCTAssertEqual(MarkdownActionBlockStyles.headingText("Threads", level: 2), "Threads")
     }
 
     func testBundledIconsStayInACitedParagraphAndRemoteImagesKeepTheMarkdownRendering() throws {
@@ -184,7 +240,7 @@ final class MarkdownInlineActionTests: XCTestCase {
 
     private func button(for action: MarkdownInlineAction) throws -> UIButton {
         // The provider holds its attachment weakly, as TextKit owns it.
-        let attachment = MarkdownActionAttachment(action: action, labelFont: .systemFont(ofSize: 13))
+        let attachment = MarkdownActionAttachment(action: action, bodyFont: .systemFont(ofSize: 16))
         let provider = MarkdownActionAttachmentProvider(textAttachment: attachment, parentView: nil, textLayoutManager: nil,
                                                         location: NSTextContentStorage().documentRange.location)
         provider.loadView()

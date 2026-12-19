@@ -24,17 +24,7 @@ public struct ArtemisMarkdownView: View {
         if inlineActions.isEmpty {
             markdown
         } else {
-            markdown.markdownBlockStyle(\.paragraph) { configuration in
-                let source = configuration.content.renderMarkdown()
-                if let paragraph = MarkdownActionParagraph(source: source, baseURL: UserSessionFactory.shared.institution?.baseURL, actions: inlineActions) {
-                    paragraph.markdownMargin(top: 0, bottom: 16)
-                } else {
-                    configuration.label
-                        .fixedSize(horizontal: false, vertical: true)
-                        .relativeLineSpacing(.em(0.25))
-                        .markdownMargin(top: 0, bottom: 16)
-                }
-            }
+            markdown.modifier(MarkdownActionBlockStyles(actions: inlineActions, baseURL: UserSessionFactory.shared.institution?.baseURL))
         }
     }
 
@@ -103,9 +93,16 @@ private extension Theme {
     }
 }
 
+/// The colors of `Theme.gitHub`, which MarkdownUI keeps private.
 extension Color {
     static let secondaryText = Color(
         light: Color(rgba: 0x6b6e_7bff), dark: Color(rgba: 0x9294_a0ff)
+    )
+    static let tertiaryText = Color(
+        light: Color(rgba: 0x6b6e_7bff), dark: Color(rgba: 0x6d70_7dff)
+    )
+    static let divider = Color(
+        light: Color(rgba: 0xd0d0_d3ff), dark: Color(rgba: 0x3334_38ff)
     )
 }
 

@@ -57,9 +57,13 @@ final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIPo
         let button = view
         let size = MainActor.assumeIsolated { button?.intrinsicContentSize ?? .zero }
         let available = max(.buttonMinSize, proposedLineFragment.width)
-        let font = attributes[.font] as? UIFont ?? .systemFont(ofSize: MarkdownActionParagraph.baseFontSize)
-        // Keep the attachment inside the text's ascent and descent so TextKit does not expand the line.
-        return CGRect(x: 0, y: font.descender, width: min(available, max(.buttonMinSize, size.width)), height: font.ascender - font.descender)
+        let text = attributes[.font] as? UIFont ?? .systemFont(ofSize: MarkdownActionParagraph.baseFontSize)
+        let body = (textAttachment as? MarkdownActionAttachment)?.bodyFont ?? text
+        let textHeight = text.ascender - text.descender
+        // The button keeps the body text's height, centered in a heading's line. Staying inside the text's ascent and descent
+        // keeps TextKit from expanding the line.
+        let height = min(textHeight, body.ascender - body.descender)
+        return CGRect(x: 0, y: text.descender + (textHeight - height) / 2, width: min(available, max(.buttonMinSize, size.width)), height: height)
     }
 
     func adaptivePresentationStyle(for controller: UIPresentationController) -> UIModalPresentationStyle {

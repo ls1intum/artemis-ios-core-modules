@@ -16,15 +16,34 @@ struct MarkdownActionParagraph: UIViewRepresentable {
     nonisolated static let codeScale: CGFloat = 0.85
     nonisolated static let labelScale: CGFloat = 13 / 16
 
+    /// How the containing block sets its text in `Theme.gitHub`, relative to the body text.
+    struct Typography: Equatable {
+        var scale: CGFloat = 1
+        var isStrong = false
+        var lineSpacing = MarkdownActionParagraph.lineSpacing
+        var isTertiary = false
+
+        static let body = Typography()
+        static let tableHeader = Typography(isStrong: true)
+
+        static func heading(scale: CGFloat, isTertiary: Bool = false) -> Typography {
+            Typography(scale: scale, isStrong: true, lineSpacing: 0.125, isTertiary: isTertiary)
+        }
+    }
+
     /// What the paragraph takes from its surroundings, so a change re-renders it.
     struct Style: Equatable {
-        var fontSize = MarkdownActionParagraph.baseFontSize
+        var bodyFontSize = MarkdownActionParagraph.baseFontSize
+        var typography = Typography.body
         var isQuote = false
 
+        var fontSize: CGFloat { bodyFontSize * typography.scale }
+
         /// MarkdownUI scales the theme's text size relative to the body style.
-        init(dynamicTypeSize: DynamicTypeSize, isQuote: Bool) {
+        init(dynamicTypeSize: DynamicTypeSize, isQuote: Bool, typography: Typography = .body) {
             let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
-            self.fontSize = UIFontMetrics(forTextStyle: .body).scaledValue(for: MarkdownActionParagraph.baseFontSize, compatibleWith: traits)
+            self.bodyFontSize = UIFontMetrics(forTextStyle: .body).scaledValue(for: MarkdownActionParagraph.baseFontSize, compatibleWith: traits)
+            self.typography = typography
             self.isQuote = isQuote
         }
 
@@ -36,8 +55,9 @@ struct MarkdownActionParagraph: UIViewRepresentable {
     @Environment(\.isMarkdownQuote) private var isQuote
     private let content: AttributedString
     private let actions: [URL: MarkdownInlineAction]
+    private let typography: Typography
 
-    init?(source: String, baseURL: URL?, actions: [URL: MarkdownInlineAction]) {
+    init?(source: String, baseURL: URL?, actions: [URL: MarkdownInlineAction], typography: Typography = .body) {
         guard actions.keys.contains(where: { source.contains($0.absoluteString) }) else { return nil }
         // MarkdownUI has already parsed the containing block. Foundation preserves its inline formatting.
         // A paragraph Foundation cannot parse keeps MarkdownUI's own rendering, so the error needs no handling.
@@ -50,6 +70,7 @@ struct MarkdownActionParagraph: UIViewRepresentable {
               !content.runs.contains(where: { $0.imageURL.map { Self.inlineImage(at: $0) == nil } ?? false }) else { return nil }
         self.content = content
         self.actions = actions
+        self.typography = typography
     }
 
     func makeUIView(context: Context) -> UITextView {
@@ -66,7 +87,7 @@ struct MarkdownActionParagraph: UIViewRepresentable {
 
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.openURL = openURL
-        context.coordinator.render(content, actions: actions, style: Style(dynamicTypeSize: dynamicTypeSize, isQuote: isQuote), in: view)
+        context.coordinator.render(content, actions: actions, style: Style(dynamicTypeSize: dynamicTypeSize, isQuote: isQuote, typography: typography), in: view)
     }
 
     static func dismantleUIView(_ view: UITextView, coordinator: Coordinator) {
@@ -99,13 +120,13 @@ struct MarkdownActionParagraph: UIViewRepresentable {
         -> (text: NSAttributedString, attachments: [MarkdownActionAttachment]) {
         let result = NSMutableAttributedString(attributedString: NSAttributedString(content))
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = style.fontSize * lineSpacing
+        paragraph.lineSpacing = style.fontSize * style.typography.lineSpacing
         for run in content.runs {
             result.addAttributes(attributes(for: run.inlinePresentationIntent, style: style, paragraph: paragraph), range: NSRange(run.range, in: content))
         }
-        let labelFont = UIFont.systemFont(ofSize: style.fontSize * labelScale)
+        let bodyFont = UIFont.systemFont(ofSize: style.bodyFontSize)
         let actions: [(range: NSRange, attachment: NSTextAttachment)] = linked.map {
-            ($0.range, MarkdownActionAttachment(action: $0.action, labelFont: labelFont))
+            ($0.range, MarkdownActionAttachment(action: $0.action, bodyFont: bodyFont))
         }
         let images: [(range: NSRange, attachment: NSTextAttachment)] = content.runs.compactMap { run in
             let range = NSRange(run.range, in: content)
@@ -129,13 +150,21 @@ struct MarkdownActionParagraph: UIViewRepresentable {
         let intent = intent ?? []
         let isCode = intent.contains(.code)
         let size = isCode ? style.fontSize * codeScale : style.fontSize
-        // `Theme.gitHub` sets strong text in semibold.
-        let weight: UIFont.Weight = intent.contains(.stronglyEmphasized) ? .semibold : .regular
+        // `Theme.gitHub` sets strong text, headings and table headers in semibold.
+        let weight: UIFont.Weight = intent.contains(.stronglyEmphasized) || style.typography.isStrong ? .semibold : .regular
         var font = isCode ? UIFont.monospacedSystemFont(ofSize: size, weight: weight) : .systemFont(ofSize: size, weight: weight)
         if intent.contains(.emphasized), let italic = font.fontDescriptor.withSymbolicTraits(font.fontDescriptor.symbolicTraits.union(.traitItalic)) {
             font = UIFont(descriptor: italic, size: size)
         }
-        let color: UIColor = isCode ? .systemRed : style.isQuote ? UIColor(Color.secondaryText) : .label
+        let color: UIColor = if isCode {
+            .systemRed
+        } else if style.isQuote {
+            UIColor(Color.secondaryText)
+        } else if style.typography.isTertiary {
+            UIColor(Color.tertiaryText)
+        } else {
+            .label
+        }
         var attributes: [NSAttributedString.Key: Any] = [.paragraphStyle: paragraph, .font: font, .foregroundColor: color]
         if intent.contains(.strikethrough) {
             attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
