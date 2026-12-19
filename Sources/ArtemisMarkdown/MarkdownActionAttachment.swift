@@ -1,7 +1,8 @@
 import UIKit
 
 final class MarkdownActionAttachment: NSTextAttachment {
-    let action: MarkdownInlineAction
+    /// Updated in place while the button looks the same, so taps always run the latest closure.
+    var action: MarkdownInlineAction
 
     let labelFont: UIFont
 

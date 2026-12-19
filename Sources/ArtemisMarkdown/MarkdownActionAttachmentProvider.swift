@@ -10,36 +10,37 @@ final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIPo
         MainActor.assumeIsolated { installButton() }
     }
 
+    private var action: MarkdownInlineAction? {
+        (textAttachment as? MarkdownActionAttachment)?.action
+    }
+
     private func installButton() {
         guard let attachment = textAttachment as? MarkdownActionAttachment else { return }
-        let action = attachment.action
+        let appearance = attachment.action.appearance
         var configuration = UIButton.Configuration.tinted()
         configuration.cornerStyle = .capsule
         let font = AttributeContainer().font(attachment.labelFont)
-        configuration.attributedTitle = AttributedString(action.title, attributes: font)
+        configuration.attributedTitle = AttributedString(appearance.title, attributes: font)
         configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: .xs + .s, bottom: 0, trailing: .xs + .s)
-        if let group = action.group {
-            let background = MarkdownActionGroupBackground(badge: group.badge, font: attachment.labelFont)
+        if let badge = appearance.badge {
+            let background = MarkdownActionGroupBackground(badge: badge, font: attachment.labelFont)
             configuration.background.backgroundColor = .clear
             configuration.background.customView = background
             configuration.contentInsets.trailing += background.badgeWidth
         }
-        configuration.image = UIImage(systemName: action.systemImage, withConfiguration: UIImage.SymbolConfiguration(font: attachment.labelFont))
+        configuration.image = UIImage(systemName: appearance.systemImage, withConfiguration: UIImage.SymbolConfiguration(font: attachment.labelFont))
         configuration.imagePadding = .s
         configuration.titleLineBreakMode = .byTruncatingTail
         let button = UIButton(configuration: configuration)
-        button.accessibilityLabel = action.group.map { action.title + " " + $0.badge } ?? action.title
-        let hasSummary = !action.summary.isEmpty || action.group != nil
-        button.isEnabled = action.open != nil || hasSummary
-        button.addAction(UIAction { [weak self] _ in
-            guard let self else { return }
-            if let open = action.open { open() } else { self.showSummary() }
-        }, for: .touchUpInside)
-        if hasSummary {
-            let longPress = UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:)))
-            longPress.delegate = self
-            button.addGestureRecognizer(longPress)
-            button.accessibilityCustomActions = [UIAccessibilityCustomAction(name: action.summaryActionTitle) { [weak self] _ in
+        button.accessibilityLabel = appearance.accessibilityLabel
+        button.isEnabled = appearance.canOpen || appearance.hasSummary
+        button.addAction(UIAction { [weak self] _ in self?.performPrimaryAction() }, for: .touchUpInside)
+        // Installed even without a summary: it keeps the text view's selection loupe off the bubble.
+        let longPress = UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:)))
+        longPress.delegate = self
+        button.addGestureRecognizer(longPress)
+        if appearance.canOpen && appearance.hasSummary {
+            button.accessibilityCustomActions = [UIAccessibilityCustomAction(name: attachment.action.summaryActionTitle) { [weak self] _ in
                 self?.showSummary()
                 return self != nil
             }]
@@ -47,14 +48,19 @@ final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIPo
         view = button
     }
 
+    private func performPrimaryAction() {
+        if let open = action?.open { open() } else { showSummary() }
+    }
+
     override nonisolated func attachmentBounds(for attributes: [NSAttributedString.Key: Any], location: any NSTextLocation,
                                                textContainer: NSTextContainer?, proposedLineFragment: CGRect, position: CGPoint) -> CGRect {
+        // `view` itself is nonisolated in UIKit. Only the button's size is UI state.
         let button = view
         let size = MainActor.assumeIsolated { button?.intrinsicContentSize ?? .zero }
-        let available = max(44, proposedLineFragment.width)
-        let font = attributes[.font] as? UIFont ?? .preferredFont(forTextStyle: .body)
+        let available = max(.buttonMinSize, proposedLineFragment.width)
+        let font = attributes[.font] as? UIFont ?? .systemFont(ofSize: MarkdownActionParagraph.fontSize)
         // Keep the attachment inside the text's ascent and descent so TextKit does not expand the line.
-        return CGRect(x: 0, y: font.descender, width: min(available, max(44, size.width)), height: font.ascender - font.descender)
+        return CGRect(x: 0, y: font.descender, width: min(available, max(.buttonMinSize, size.width)), height: font.ascender - font.descender)
     }
 
     func adaptivePresentationStyle(for controller: UIPresentationController) -> UIModalPresentationStyle {
@@ -75,16 +81,16 @@ final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIPo
     }
 
     private func showSummary() {
-        guard let attachment = textAttachment as? MarkdownActionAttachment,
+        guard let action, !action.summaryPages.isEmpty,
               let view, let window = view.window, let responder = view.next,
               let controller = sequence(first: responder, next: { $0.next }).compactMap({ $0 as? UIViewController }).first,
               controller.presentedViewController == nil else { return }
 
         let available = window.safeAreaLayoutGuide.layoutFrame.size
-        let width = min(320, available.width - 32)
+        let width = min(320, available.width - 2 * .l)
         let maxHeight = min(360, available.height * 0.6)
-        let content = MarkdownActionSummaryView(action: attachment.action) { [weak controller] height in
-            guard let presented = controller?.presentedViewController else { return }
+        let content = MarkdownActionSummaryView(action: action) { [weak controller] height in
+            guard height > 0, let presented = controller?.presentedViewController else { return }
             presented.preferredContentSize = CGSize(width: width, height: min(maxHeight, ceil(height)))
         } open: { [weak controller] open in
             controller?.dismiss(animated: true, completion: open)

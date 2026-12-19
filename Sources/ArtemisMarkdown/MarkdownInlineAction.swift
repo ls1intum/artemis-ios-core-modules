@@ -1,21 +1,36 @@
 import Foundation
 
 /// A native button substituted for a Markdown link with the matching destination.
-public struct MarkdownInlineAction {
-    public struct Group {
+public struct MarkdownInlineAction: Sendable {
+    public struct Group: Sendable {
         let additionalActions: [MarkdownInlineAction]
         let badge: String
+        let accessibilityLabel: String
         let previousTitle: String
         let nextTitle: String
         let openTitle: String
+        let position: @Sendable (_ page: Int, _ count: Int) -> String
 
-        public init(additionalActions: [MarkdownInlineAction], badge: String, previousTitle: String, nextTitle: String, openTitle: String) {
+        public init(additionalActions: [MarkdownInlineAction], badge: String, accessibilityLabel: String, previousTitle: String,
+                    nextTitle: String, openTitle: String, position: @escaping @Sendable (_ page: Int, _ count: Int) -> String) {
             self.additionalActions = additionalActions
             self.badge = badge
+            self.accessibilityLabel = accessibilityLabel
             self.previousTitle = previousTitle
             self.nextTitle = nextTitle
             self.openTitle = openTitle
+            self.position = position
         }
+    }
+
+    /// What the inline button shows. Summaries and closures are read when they are used, so they do not rebuild the button.
+    struct Appearance: Equatable {
+        let title: String
+        let systemImage: String
+        let badge: String?
+        let accessibilityLabel: String
+        let canOpen: Bool
+        let hasSummary: Bool
     }
 
     let title: String
@@ -33,5 +48,15 @@ public struct MarkdownInlineAction {
         self.summaryActionTitle = summaryActionTitle
         self.open = open
         self.group = group
+    }
+
+    /// Only actions with a summary get a page, so a group whose sources lack summaries shows no empty pages.
+    var summaryPages: [MarkdownInlineAction] {
+        ([self] + (group?.additionalActions ?? [])).filter { !$0.summary.isEmpty }
+    }
+
+    var appearance: Appearance {
+        Appearance(title: title, systemImage: systemImage, badge: group?.badge, accessibilityLabel: group?.accessibilityLabel ?? title,
+                   canOpen: open != nil, hasSummary: !summaryPages.isEmpty)
     }
 }

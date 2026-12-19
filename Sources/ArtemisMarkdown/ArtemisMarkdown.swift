@@ -8,11 +8,7 @@ public struct ArtemisMarkdownView: View {
     let string: String
     private let inlineActions: [URL: MarkdownInlineAction]
 
-    public init(string: String) {
-        self.init(string: string, inlineActions: [:])
-    }
-
-    public init(string: String, inlineActions: [URL: MarkdownInlineAction]) {
+    public init(string: String, inlineActions: [URL: MarkdownInlineAction] = [:]) {
         var input = string
         RegexReplacementVisitors.visitAll(input: &input)
         self.string = input
