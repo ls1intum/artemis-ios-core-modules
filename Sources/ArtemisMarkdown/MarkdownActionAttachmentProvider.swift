@@ -1,3 +1,4 @@
+import DesignLibrary
 import SwiftUI
 import UIKit
 
@@ -15,17 +16,19 @@ final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIPo
         var configuration = UIButton.Configuration.tinted()
         configuration.cornerStyle = .capsule
         let font = AttributeContainer().font(attachment.labelFont)
-        var title = AttributedString(action.title, attributes: font)
+        configuration.attributedTitle = AttributedString(action.title, attributes: font)
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: .xs + .s, bottom: 0, trailing: .xs + .s)
         if let group = action.group {
-            title += AttributedString(" " + group.badge, attributes: font.foregroundColor(UIColor.secondaryLabel))
+            let background = MarkdownActionGroupBackground(badge: group.badge, font: attachment.labelFont)
+            configuration.background.backgroundColor = .clear
+            configuration.background.customView = background
+            configuration.contentInsets.trailing += background.badgeWidth
         }
-        configuration.attributedTitle = title
         configuration.image = UIImage(systemName: action.systemImage, withConfiguration: UIImage.SymbolConfiguration(font: attachment.labelFont))
-        configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6)
-        configuration.imagePadding = 4
-        configuration.titleLineBreakMode = action.group == nil ? .byTruncatingTail : .byTruncatingMiddle
+        configuration.imagePadding = .s
+        configuration.titleLineBreakMode = .byTruncatingTail
         let button = UIButton(configuration: configuration)
-        button.accessibilityLabel = String(title.characters)
+        button.accessibilityLabel = action.group.map { action.title + " " + $0.badge } ?? action.title
         let hasSummary = !action.summary.isEmpty || action.group != nil
         button.isEnabled = action.open != nil || hasSummary
         button.addAction(UIAction { [weak self] _ in
