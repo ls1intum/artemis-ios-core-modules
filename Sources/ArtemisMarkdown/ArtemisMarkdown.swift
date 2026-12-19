@@ -81,6 +81,7 @@ private extension Theme {
                     .relativeFrame(width: .em(0.2))
                 configuration.label
                     .markdownTextStyle { ForegroundColor(.secondaryText) }
+                    .environment(\.isMarkdownQuote, true)
                     .relativePadding(.horizontal, length: .em(1))
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -102,10 +103,13 @@ private extension Theme {
     }
 }
 
-fileprivate extension Color {
+extension Color {
     static let secondaryText = Color(
         light: Color(rgba: 0x6b6e_7bff), dark: Color(rgba: 0x9294_a0ff)
     )
+}
+
+fileprivate extension Color {
     static let secondaryBackground = Color(
         light: Color(rgba: 0xf7f7_f9ff), dark: Color(rgba: 0x2526_2aff)
     )

@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 import XCTest
 @testable import ArtemisMarkdown
@@ -49,6 +50,69 @@ final class MarkdownInlineActionTests: XCTestCase {
         XCTAssertEqual(rendered.attribute(.foregroundColor, at: code, effectiveRange: nil) as? UIColor, .systemRed)
         let gone = string.range(of: "gone").location
         XCTAssertEqual(rendered.attribute(.strikethroughStyle, at: gone, effectiveRange: nil) as? Int, NSUnderlineStyle.single.rawValue)
+    }
+
+    func testCitedParagraphScalesWithDynamicTypeLikeMarkdownUI() throws {
+        XCTAssertEqual(MarkdownActionParagraph.Style(dynamicTypeSize: .large, isQuote: false).fontSize, 16)
+        let style = MarkdownActionParagraph.Style(dynamicTypeSize: .accessibility3, isQuote: false)
+        let traits = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraLarge)
+        XCTAssertEqual(style.fontSize, UIFontMetrics(forTextStyle: .body).scaledValue(for: 16, compatibleWith: traits))
+        XCTAssertGreaterThan(style.fontSize, 16)
+
+        let text = try content("Plain `code` [Project](\(url.absoluteString))")
+        let rendered = MarkdownActionParagraph.attributedText(text, linked: MarkdownActionParagraph.linkedActions(in: text, actions: [url: action()]), style: style)
+        let font = try XCTUnwrap(rendered.text.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
+        XCTAssertEqual(font.pointSize, style.fontSize)
+        let paragraph = try XCTUnwrap(rendered.text.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
+        XCTAssertEqual(paragraph.lineSpacing, style.fontSize * 0.25, accuracy: 0.01)
+        let code = (rendered.text.string as NSString).range(of: "code").location
+        let codeFont = try XCTUnwrap(rendered.text.attribute(.font, at: code, effectiveRange: nil) as? UIFont)
+        XCTAssertEqual(codeFont.pointSize, style.fontSize * 0.85, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(rendered.attachments.first).labelFont.pointSize, style.fontSize * 13 / 16, accuracy: 0.01)
+    }
+
+    func testStrongTextIsSemiboldAndQuotedTextIsSecondaryLikeTheTheme() throws {
+        var style = MarkdownActionParagraph.Style()
+        style.isQuote = true
+        let text = try content("**Strong** ***both*** plain")
+        let rendered = MarkdownActionParagraph.attributedText(text, linked: [], style: style).text
+        let string = rendered.string as NSString
+
+        let strong = try XCTUnwrap(rendered.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
+        XCTAssertEqual(weight(of: strong), UIFont.Weight.semibold.rawValue, accuracy: 0.01)
+        let both = try XCTUnwrap(rendered.attribute(.font, at: string.range(of: "both").location, effectiveRange: nil) as? UIFont)
+        XCTAssertTrue(both.fontDescriptor.symbolicTraits.contains(.traitItalic))
+        XCTAssertGreaterThan(weight(of: both), UIFont.Weight.regular.rawValue)
+        let plain = try XCTUnwrap(rendered.attribute(.foregroundColor, at: string.range(of: "plain").location, effectiveRange: nil) as? UIColor)
+        XCTAssertEqual(plain.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)),
+                       UIColor(Color.secondaryText).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))
+        let unquoted = MarkdownActionParagraph.attributedText(text, linked: []).text
+        XCTAssertEqual(unquoted.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, .label)
+    }
+
+    func testBundledIconsStayInACitedParagraphAndRemoteImagesKeepTheMarkdownRendering() throws {
+        let source = "See ![Message](local://fa-message) [#13](mention://message/13) and [Project](\(url.absoluteString))"
+        XCTAssertNotNil(MarkdownActionParagraph(source: source, baseURL: nil, actions: [url: action()]))
+        XCTAssertNil(MarkdownActionParagraph(source: "![Photo](https://example.org/a.png) [Project](\(url.absoluteString))", baseURL: nil, actions: [url: action()]))
+
+        let text = try content(source)
+        let rendered = MarkdownActionParagraph.attributedText(text, linked: MarkdownActionParagraph.linkedActions(in: text, actions: [url: action()]))
+        XCTAssertEqual(rendered.text.string, "See \u{FFFC} #13 and \u{FFFC}")
+        let icon = try XCTUnwrap(rendered.text.attribute(.attachment, at: 4, effectiveRange: nil) as? NSTextAttachment)
+        XCTAssertNotNil(icon.image)
+        XCTAssertEqual(icon.accessibilityLabel, "Message")
+        XCTAssertEqual(rendered.attachments.count, 1)
+    }
+
+    func testDismantlingReleasesTheButtons() throws {
+        let view = UITextView(usingTextLayoutManager: true)
+        let coordinator = MarkdownActionParagraph.Coordinator()
+        view.delegate = coordinator
+        coordinator.render(try content("Read [Project](\(url.absoluteString))."), actions: [url: action()], in: view)
+
+        MarkdownActionParagraph.dismantleUIView(view, coordinator: coordinator)
+        XCTAssertNil(view.delegate)
+        XCTAssertTrue(attachments(in: view).isEmpty)
     }
 
     func testLinkSplitByFormattingBecomesOneBubble() throws {
@@ -111,6 +175,11 @@ final class MarkdownInlineActionTests: XCTestCase {
         XCTAssertEqual(background.badgeSegment.layer.cornerRadius, 0)
         XCTAssertTrue(background.clipsToBounds)
         XCTAssertEqual(background.layer.cornerRadius, 10)
+    }
+
+    private func weight(of font: UIFont) -> CGFloat {
+        let traits = font.fontDescriptor.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any]
+        return traits?[.weight] as? CGFloat ?? 0
     }
 
     private func button(for action: MarkdownInlineAction) throws -> UIButton {

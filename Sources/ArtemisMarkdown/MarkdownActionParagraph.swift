@@ -2,16 +2,38 @@ import DesignLibrary
 import SwiftUI
 import UIKit
 
+extension EnvironmentValues {
+    /// Set by the theme's blockquote, whose text MarkdownUI styles out of reach of a UIKit paragraph.
+    @Entry var isMarkdownQuote = false
+}
+
 /// TextKit lays out interactive attachments in the same line fragments as the paragraph.
 @MainActor
 struct MarkdownActionParagraph: UIViewRepresentable {
-    // Mirrors `Theme.artemis`, whose text has a fixed size, so cited and uncited paragraphs look the same.
-    nonisolated static let fontSize: CGFloat = 16
-    nonisolated static let lineSpacing: CGFloat = 4
+    // Mirrors `Theme.artemis`, so cited and uncited paragraphs look the same.
+    nonisolated static let baseFontSize: CGFloat = 16
+    nonisolated static let lineSpacing: CGFloat = 0.25
     nonisolated static let codeScale: CGFloat = 0.85
-    nonisolated static let labelFontSize: CGFloat = 13
+    nonisolated static let labelScale: CGFloat = 13 / 16
+
+    /// What the paragraph takes from its surroundings, so a change re-renders it.
+    struct Style: Equatable {
+        var fontSize = MarkdownActionParagraph.baseFontSize
+        var isQuote = false
+
+        /// MarkdownUI scales the theme's text size relative to the body style.
+        init(dynamicTypeSize: DynamicTypeSize, isQuote: Bool) {
+            let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+            self.fontSize = UIFontMetrics(forTextStyle: .body).scaledValue(for: MarkdownActionParagraph.baseFontSize, compatibleWith: traits)
+            self.isQuote = isQuote
+        }
+
+        init() {}
+    }
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isMarkdownQuote) private var isQuote
     private let content: AttributedString
     private let actions: [URL: MarkdownInlineAction]
 
@@ -23,7 +45,9 @@ struct MarkdownActionParagraph: UIViewRepresentable {
             markdown: source.trimmingCharacters(in: .newlines),
             options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace),
             baseURL: baseURL
-        ), !Self.linkedActions(in: content, actions: actions).isEmpty else { return nil }
+        ), !Self.linkedActions(in: content, actions: actions).isEmpty,
+              // MarkdownUI loads remote images. Such a paragraph keeps its rendering, with the actions as links.
+              !content.runs.contains(where: { $0.imageURL.map { Self.inlineImage(at: $0) == nil } ?? false }) else { return nil }
         self.content = content
         self.actions = actions
     }
@@ -42,7 +66,13 @@ struct MarkdownActionParagraph: UIViewRepresentable {
 
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.openURL = openURL
-        context.coordinator.render(content, actions: actions, in: view)
+        context.coordinator.render(content, actions: actions, style: Style(dynamicTypeSize: dynamicTypeSize, isQuote: isQuote), in: view)
+    }
+
+    static func dismantleUIView(_ view: UITextView, coordinator: Coordinator) {
+        // Ends delegate calls and releases the buttons with the view, not whenever UIKit frees the text view.
+        view.delegate = nil
+        view.attributedText = nil
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
@@ -59,38 +89,54 @@ struct MarkdownActionParagraph: UIViewRepresentable {
         }
     }
 
-    static func attributedText(_ content: AttributedString, linked: [(range: NSRange, action: MarkdownInlineAction)])
+    /// The bundled icons that the reference visitors insert, as `ArtemisInlineImageProvider` resolves them.
+    static func inlineImage(at url: URL) -> UIImage? {
+        guard url.scheme == "local", let name = url.host(percentEncoded: false) else { return nil }
+        return UIImage(named: name, in: .module, with: nil)
+    }
+
+    static func attributedText(_ content: AttributedString, linked: [(range: NSRange, action: MarkdownInlineAction)], style: Style = Style())
         -> (text: NSAttributedString, attachments: [MarkdownActionAttachment]) {
         let result = NSMutableAttributedString(attributedString: NSAttributedString(content))
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = lineSpacing
+        paragraph.lineSpacing = style.fontSize * lineSpacing
         for run in content.runs {
-            result.addAttributes(attributes(for: run.inlinePresentationIntent, paragraph: paragraph), range: NSRange(run.range, in: content))
+            result.addAttributes(attributes(for: run.inlinePresentationIntent, style: style, paragraph: paragraph), range: NSRange(run.range, in: content))
         }
-        let labelFont = UIFont.systemFont(ofSize: labelFontSize)
-        var attachments: [MarkdownActionAttachment] = []
-        for (range, action) in linked.reversed() {
+        let labelFont = UIFont.systemFont(ofSize: style.fontSize * labelScale)
+        let actions: [(range: NSRange, attachment: NSTextAttachment)] = linked.map {
+            ($0.range, MarkdownActionAttachment(action: $0.action, labelFont: labelFont))
+        }
+        let images: [(range: NSRange, attachment: NSTextAttachment)] = content.runs.compactMap { run in
+            let range = NSRange(run.range, in: content)
+            // An image inside an action's label becomes part of that action's bubble.
+            guard let image = run.imageURL.flatMap(inlineImage(at:)),
+                  !linked.contains(where: { NSIntersectionRange($0.range, range).length > 0 }) else { return nil }
+            let attachment = NSTextAttachment(image: image)
+            attachment.accessibilityLabel = String(content[run.range].characters)
+            return (range, attachment)
+        }
+        // Replacing from the end keeps the earlier ranges valid.
+        for (range, attachment) in (actions + images).sorted(by: { $0.range.location > $1.range.location }) {
             var attributes = result.attributes(at: range.location, effectiveRange: nil)
             attributes.removeValue(forKey: .link)
-            let attachment = MarkdownActionAttachment(action: action, labelFont: labelFont)
             result.replaceCharacters(in: range, with: NSAttributedString(attachment: attachment, attributes: attributes))
-            attachments.insert(attachment, at: 0)
         }
-        return (result, attachments)
+        return (result, actions.compactMap { $0.attachment as? MarkdownActionAttachment })
     }
 
-    private static func attributes(for intent: InlinePresentationIntent?, paragraph: NSParagraphStyle) -> [NSAttributedString.Key: Any] {
-        var attributes: [NSAttributedString.Key: Any] = [.paragraphStyle: paragraph, .foregroundColor: UIColor.label]
+    private static func attributes(for intent: InlinePresentationIntent?, style: Style, paragraph: NSParagraphStyle) -> [NSAttributedString.Key: Any] {
         let intent = intent ?? []
-        var font = UIFont.systemFont(ofSize: fontSize)
-        if intent.contains(.code) {
-            font = .monospacedSystemFont(ofSize: fontSize * codeScale, weight: .regular)
-            attributes[.foregroundColor] = UIColor.systemRed
+        let isCode = intent.contains(.code)
+        let size = isCode ? style.fontSize * codeScale : style.fontSize
+        // `Theme.gitHub` sets strong text in semibold.
+        let weight: UIFont.Weight = intent.contains(.stronglyEmphasized) ? .semibold : .regular
+        var font = isCode ? UIFont.monospacedSystemFont(ofSize: size, weight: weight) : .systemFont(ofSize: size, weight: weight)
+        if intent.contains(.emphasized), let italic = font.fontDescriptor.withSymbolicTraits(font.fontDescriptor.symbolicTraits.union(.traitItalic)) {
+            font = UIFont(descriptor: italic, size: size)
         }
-        var traits = font.fontDescriptor.symbolicTraits
-        if intent.contains(.stronglyEmphasized) { traits.insert(.traitBold) }
-        if intent.contains(.emphasized) { traits.insert(.traitItalic) }
-        attributes[.font] = font.fontDescriptor.withSymbolicTraits(traits).map { UIFont(descriptor: $0, size: font.pointSize) } ?? font
+        let color: UIColor = isCode ? .systemRed : style.isQuote ? UIColor(Color.secondaryText) : .label
+        var attributes: [NSAttributedString.Key: Any] = [.paragraphStyle: paragraph, .font: font, .foregroundColor: color]
         if intent.contains(.strikethrough) {
             attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
         }
@@ -100,23 +146,25 @@ struct MarkdownActionParagraph: UIViewRepresentable {
     final class Coordinator: NSObject, UITextViewDelegate {
         var openURL: OpenURLAction?
         private var renderedContent: AttributedString?
+        private var renderedStyle: Style?
         private var renderedAppearances: [MarkdownInlineAction.Appearance] = []
         private var attachments: [MarkdownActionAttachment] = []
 
         /// Replacing the text would recreate every button, which cancels touches and detaches an open summary.
-        func render(_ content: AttributedString, actions: [URL: MarkdownInlineAction], in view: UITextView) {
+        func render(_ content: AttributedString, actions: [URL: MarkdownInlineAction], style: Style = Style(), in view: UITextView) {
             let linked = MarkdownActionParagraph.linkedActions(in: content, actions: actions)
             let appearances = linked.map(\.action.appearance)
-            if content == renderedContent, appearances == renderedAppearances {
+            if content == renderedContent, style == renderedStyle, appearances == renderedAppearances {
                 for (attachment, link) in zip(attachments, linked) {
                     attachment.action = link.action
                 }
                 return
             }
-            let rendered = MarkdownActionParagraph.attributedText(content, linked: linked)
+            let rendered = MarkdownActionParagraph.attributedText(content, linked: linked, style: style)
             view.attributedText = rendered.text
             attachments = rendered.attachments
             renderedContent = content
+            renderedStyle = style
             renderedAppearances = appearances
         }
 

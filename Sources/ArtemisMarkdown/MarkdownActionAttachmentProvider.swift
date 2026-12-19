@@ -57,7 +57,7 @@ final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIPo
         let button = view
         let size = MainActor.assumeIsolated { button?.intrinsicContentSize ?? .zero }
         let available = max(.buttonMinSize, proposedLineFragment.width)
-        let font = attributes[.font] as? UIFont ?? .systemFont(ofSize: MarkdownActionParagraph.fontSize)
+        let font = attributes[.font] as? UIFont ?? .systemFont(ofSize: MarkdownActionParagraph.baseFontSize)
         // Keep the attachment inside the text's ascent and descent so TextKit does not expand the line.
         return CGRect(x: 0, y: font.descender, width: min(available, max(.buttonMinSize, size.width)), height: font.ascender - font.descender)
     }
