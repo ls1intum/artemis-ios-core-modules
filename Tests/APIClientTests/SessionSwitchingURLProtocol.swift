@@ -11,9 +11,17 @@ final class SessionSwitchingURLProtocol: URLProtocol {
         /// If set, the first request is redirected there.
         var redirect: URL?
         var beforeResponse: () -> Void = {}
+        /// If set, the request fails with this error instead of being answered.
+        var failure: URLError.Code?
     }
 
-    private static let state = OSAllocatedUnfairLock<(stub: Stub?, requestCount: Int, cookies: [String?])>(uncheckedState: (nil, 0, []))
+    struct RecordedRequest: Equatable {
+        var method: String?
+        var url: URL?
+        var timeout: TimeInterval
+    }
+
+    private static let state = OSAllocatedUnfairLock<(stub: Stub?, requestCount: Int, cookies: [String?], requests: [RecordedRequest])>(uncheckedState: (nil, 0, [], []))
 
     static var requestCount: Int {
         state.withLockUnchecked { $0.requestCount }
@@ -24,14 +32,19 @@ final class SessionSwitchingURLProtocol: URLProtocol {
         state.withLockUnchecked { $0.cookies }
     }
 
+    /// The method, URL and timeout of every request, in order.
+    static var requests: [RecordedRequest] {
+        state.withLockUnchecked { $0.requests }
+    }
+
     static func install(_ stub: Stub) {
-        state.withLockUnchecked { $0 = (stub, 0, []) }
+        state.withLockUnchecked { $0 = (stub, 0, [], []) }
         URLProtocol.registerClass(SessionSwitchingURLProtocol.self)
     }
 
     static func uninstall() {
         URLProtocol.unregisterClass(SessionSwitchingURLProtocol.self)
-        state.withLockUnchecked { $0 = (nil, 0, []) }
+        state.withLockUnchecked { $0 = (nil, 0, [], []) }
     }
 
     override static func canInit(with request: URLRequest) -> Bool {
@@ -47,7 +60,13 @@ final class SessionSwitchingURLProtocol: URLProtocol {
         let stub = Self.state.withLockUnchecked { state -> Stub? in
             state.requestCount += 1
             state.cookies.append(cookie)
+            state.requests.append(RecordedRequest(method: request.httpMethod, url: request.url, timeout: request.timeoutInterval))
             return state.stub
+        }
+        if let code = stub?.failure {
+            stub?.beforeResponse()
+            client?.urlProtocol(self, didFailWithError: URLError(code))
+            return
         }
         guard let stub, let url = request.url,
               let response = HTTPURLResponse(url: url, statusCode: stub.statusCode, httpVersion: nil, headerFields: stub.headers) else {
