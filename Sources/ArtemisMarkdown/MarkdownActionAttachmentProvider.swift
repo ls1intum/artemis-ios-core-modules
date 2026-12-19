@@ -14,8 +14,9 @@ final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UICo
         let action = attachment.action
         var configuration = UIButton.Configuration.tinted()
         configuration.cornerStyle = .capsule
-        configuration.title = action.title
-        configuration.image = UIImage(systemName: action.systemImage)
+        configuration.attributedTitle = AttributedString(action.title, attributes: AttributeContainer().font(attachment.labelFont))
+        configuration.image = UIImage(systemName: action.systemImage, withConfiguration: UIImage.SymbolConfiguration(font: attachment.labelFont))
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6)
         configuration.imagePadding = 4
         configuration.titleLineBreakMode = .byTruncatingTail
         let button = UIButton(configuration: configuration)
@@ -40,10 +41,9 @@ final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UICo
         let button = view
         let size = MainActor.assumeIsolated { button?.intrinsicContentSize ?? .zero }
         let available = max(44, proposedLineFragment.width)
-        let height = max(44, size.height)
         let font = attributes[.font] as? UIFont ?? .preferredFont(forTextStyle: .body)
-        return CGRect(x: 0, y: (font.ascender + font.descender - height) / 2,
-                      width: min(available, max(44, size.width)), height: height)
+        // Keep the attachment inside the text's ascent and descent so TextKit does not expand the line.
+        return CGRect(x: 0, y: font.descender, width: min(available, max(44, size.width)), height: font.ascender - font.descender)
     }
 
     func contextMenuInteraction(_ interaction: UIContextMenuInteraction,

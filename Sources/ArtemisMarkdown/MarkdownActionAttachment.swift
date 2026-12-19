@@ -3,8 +3,11 @@ import UIKit
 final class MarkdownActionAttachment: NSTextAttachment {
     let action: MarkdownInlineAction
 
-    init(action: MarkdownInlineAction) {
+    let labelFont: UIFont
+
+    init(action: MarkdownInlineAction, labelFont: UIFont) {
         self.action = action
+        self.labelFont = labelFont
         super.init(data: nil, ofType: nil)
         allowsTextAttachmentView = true
     }

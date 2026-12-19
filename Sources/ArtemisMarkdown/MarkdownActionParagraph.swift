@@ -37,6 +37,7 @@ struct MarkdownActionParagraph: UIViewRepresentable {
         context.coordinator.openURL = openURL
         let result = NSMutableAttributedString(attributedString: NSAttributedString(content))
         let font = UIFont.preferredFont(forTextStyle: .body, compatibleWith: view.traitCollection)
+        let labelFont = UIFont.preferredFont(forTextStyle: .footnote, compatibleWith: view.traitCollection)
         var location = 0
         var attachments: [(NSRange, MarkdownInlineAction)] = []
         for run in content.runs {
@@ -51,7 +52,7 @@ struct MarkdownActionParagraph: UIViewRepresentable {
         for (range, action) in attachments.reversed() {
             var attributes = result.attributes(at: range.location, effectiveRange: nil)
             attributes.removeValue(forKey: .link)
-            let attachment = NSAttributedString(attachment: MarkdownActionAttachment(action: action), attributes: attributes)
+            let attachment = NSAttributedString(attachment: MarkdownActionAttachment(action: action, labelFont: labelFont), attributes: attributes)
             result.replaceCharacters(in: range, with: attachment)
         }
         view.attributedText = result
