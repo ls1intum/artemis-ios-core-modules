@@ -16,11 +16,11 @@ public enum UserRole: String, RawRepresentable, Codable, Sendable {
     public var displayName: String {
         switch self {
         case .instructor:
-            R.string.localizable.instructor()
+            String(localized: .instructor)
         case .tutor:
-            R.string.localizable.tutor()
+            String(localized: .tutor)
         case .user:
-            R.string.localizable.student()
+            String(localized: .student)
         }
     }
 

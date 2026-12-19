@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 27.04.25.
 //
 
+import Foundation
+
 public struct TutorialGroupDeletedNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
@@ -17,11 +19,11 @@ public struct TutorialGroupDeletedNotification: CourseBaseNotification, Sendable
 
 extension TutorialGroupDeletedNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.artemisAppTutorialGroupNotificationTitleTutorialGroupDeleted()
+        String(localized: .artemisAppTutorialGroupNotificationTitleTutorialGroupDeleted)
     }
 
     public var body: String? {
-        R.string.localizable.artemisAppTutorialGroupNotificationTextTutorialGroupDeleted(groupTitle ?? "")
+        String(localized: .artemisAppTutorialGroupNotificationTextTutorialGroupDeleted(groupTitle ?? ""))
     }
 }
 

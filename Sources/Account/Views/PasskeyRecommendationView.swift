@@ -5,6 +5,7 @@
 //  Created by Anian Schleyer on 27.08.25.
 //
 
+import DesignLibrary
 import SwiftUI
 
 struct PasskeyRecommendationView: View {
@@ -20,10 +21,10 @@ struct PasskeyRecommendationView: View {
                     .foregroundStyle(.blue)
                     .padding(.top)
 
-                Text(R.string.localizable.passkeyRecommendationTitle())
+                Text(.passkeyRecommendationTitle)
                     .font(.title.bold())
 
-                Text(R.string.localizable.passkeyRecommendationBody())
+                Text(.passkeyRecommendationBody)
             }
             .multilineTextAlignment(.center)
         }
@@ -35,13 +36,13 @@ struct PasskeyRecommendationView: View {
                     PasskeySettingsView(parentDismiss: dismiss.callAsFunction)
                         .navigationBarBackButtonHidden()
                 } label: {
-                    Text(R.string.localizable.setUpPasskeys())
+                    Text(.setUpPasskeys)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, .m)
                 }
                 .buttonStyle(.borderedProminent)
 
-                Button(R.string.localizable.notNow()) {
+                Button(.notNow) {
                     dismiss()
                 }
             }

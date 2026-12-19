@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 27.04.25.
 //
 
+import Foundation
+
 public struct NewPlagiarismCaseNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
@@ -19,11 +21,11 @@ public struct NewPlagiarismCaseNotification: CourseBaseNotification, Sendable {
 
 extension NewPlagiarismCaseNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.newPlagiarismCaseTitle()
+        String(localized: .newPlagiarismCaseTitle)
     }
 
     public var body: String? {
-        R.string.localizable.newPlagiarismCaseBody(exerciseType ?? "", exerciseTitle ?? "")
+        String(localized: .newPlagiarismCaseBody(exerciseType ?? "", exerciseTitle ?? ""))
     }
 }
 

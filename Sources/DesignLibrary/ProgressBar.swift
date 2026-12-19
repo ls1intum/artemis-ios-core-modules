@@ -44,7 +44,7 @@ public struct ProgressBar: View {
     public var body: some View {
         Chart(data) { score in
             SectorMark(
-                angle: PlottableValue.value("Score", score.value),
+                angle: PlottableValue.value(LocalizedStringResource.score, score.value),
                 innerRadius: MarkDimension.ratio(2.0 / 3),
                 angularInset: .xxs * 0.7
             )
@@ -52,7 +52,7 @@ public struct ProgressBar: View {
             .cornerRadius(.s)
         }
         .chartBackground { _ in
-            Text("\(percentage)%")
+            Text(verbatim: "\(percentage)%")
                 .font(.title)
         }
     }

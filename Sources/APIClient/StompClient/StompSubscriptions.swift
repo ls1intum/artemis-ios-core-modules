@@ -54,16 +54,14 @@ struct StompSubscriptions {
         return Frame(id: id, topic: subscription.topic)
     }
 
-    /// The frames that subscribe every subscriber on a STOMP session that has just been established.
+    /// The frames that subscribe every subscriber not yet sent on a STOMP session that has just been established.
     ///
-    /// The broker knows no subscription of a new session, so each subscriber is sent again, with a new id. A subscriber that was sent on the
-    /// new session already, in the moment between the session being established and this call, gets a second subscription there, which
-    /// cannot collide with the first; its messages are delivered once, because only the newest id is delivered.
-    mutating func subscribeFramesForNewSession() -> [Frame] {
-        subscriptions.keys.sorted().compactMap { key in
-            subscriptions[key]?.frameId = nil
-            return subscribeFrame(for: key)
-        }
+    /// Whatever starts a new connection calls `connectionLost()` first, so on a new session no subscriber counts as sent. A subscriber that
+    /// is sent anyway was sent on this session already, in the moment between SwiftStomp reporting the session as established and calling
+    /// `onConnect`. Subscribing it a second time would leave the first subscription on the broker, which nothing unsubscribes, and would drop
+    /// the messages that arrive for it until the second one is in place.
+    mutating func unsentSubscribeFrames() -> [Frame] {
+        subscriptions.keys.sorted().compactMap { subscribeFrame(for: $0) }
     }
 
     /// The connection is gone, and with it every subscription on the broker.

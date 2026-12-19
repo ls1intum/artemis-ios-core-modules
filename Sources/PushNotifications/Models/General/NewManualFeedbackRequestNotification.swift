@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 28.03.25.
 //
 
+import Foundation
+
 public struct NewManualFeedbackRequestNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
@@ -16,11 +18,11 @@ public struct NewManualFeedbackRequestNotification: CourseBaseNotification, Send
 
 extension NewManualFeedbackRequestNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.newManualFeedbackRequest()
+        String(localized: .newManualFeedbackRequest)
     }
 
     public var body: String? {
-        R.string.localizable.manualFeedbackRequestBody(exerciseTitle ?? "")
+        String(localized: .manualFeedbackRequestBody(exerciseTitle ?? ""))
     }
 }
 

@@ -1,0 +1,1502 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "activate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activate"
+          }
+        }
+      }
+    },
+    "addChannelSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added to channel"
+          }
+        }
+      }
+    },
+    "addChannelSettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone added you to a chennel."
+          }
+        }
+      }
+    },
+    "artemisApp.conversationNotification.title.newMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New message"
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.text.exercisePractice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The exercise %1$@ is now open for practice."
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.text.exerciseReleased" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new exercise %1$@ got released."
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.text.exerciseUpdated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The exercise \"%2$@\" in course \"%1$@\" got updated."
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.text.newManualFeedbackRequest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The programming exercise \"%2$@\" in the course \"%1$@\" has a new manual feedback request. Please assess the feedback before the deadline."
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.text.programmingTestCasesChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The test cases of the programming exercise \"%2$@\" in the course \"%1$@\" were updated. The students' submissions should be rebuilt and tested in order to create new results."
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.text.quizExerciseStarted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The quiz %1$@ just started."
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.title.attachmentChange" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attachment updated"
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.title.duplicateTestCase" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate test case was found."
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.title.exercisePractice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercise open for practice"
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.title.exerciseReleased" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercise released"
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.title.exerciseUpdated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercise updated"
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.title.newAnnouncementPost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New announcement"
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.title.programmingTestCasesChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test cases for programming exercise changed"
+          }
+        }
+      }
+    },
+    "artemisApp.groupNotification.title.quizExerciseStarted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiz started"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.addUserChannel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been added to channel %1$@ by %2$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.addUserChannelWithoutActor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been added to channel %1$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.addUserGroupChat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been added to a group chat by %2$@ in course %1$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.addUserGroupChatWithoutDetails" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been added to a group chat."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.createGroupChat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been added to a new group chat by %2$@ in course %1$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.deleteChannel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ channel has been deleted by %2$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.deleteChannelWithoutActor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ channel has been deleted."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.deleteGroupChat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A group chat has been deleted by %2$@ in course %1$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.deleteGroupChatWithoutDetails" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A group chat you were part of has been deleted."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.removeUserChannel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been removed from channel %1$@ by %2$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.removeUserChannelWithoutActor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been removed from channel %1$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.removeUserGroupChat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been removed from a group chat by %2$@ in course %1$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.removeUserGroupChatWithoutDetails" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been removed from a group chat."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.tutorialGroupAssigned" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been assigned to lead the tutorial group %1$@ by %2$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.tutorialGroupDeregistrationStudent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been deregistered from the tutorial group %1$@ by %2$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.tutorialGroupDeregistrationTutor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The student %1$@ has been deregistered from your tutorial group %2$@ by %3$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.tutorialGroupMultipleRegistrationTutor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ students have been registered to your tutorial group %2$@ by %3$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.tutorialGroupRegistrationStudent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been registered to the tutorial group %1$@ by %2$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.tutorialGroupRegistrationTutor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The student %1$@ has been registered to your tutorial group %2$@ by %3$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.text.tutorialGroupUnassigned" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been unassigned from leading the tutorial group %1$@ by %2$@."
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.addUserChannel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been added to a channel"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.addUserGroupChat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been added to a group chat"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.createDirectChat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New direct chat"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.createGroupChat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New group chat"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.deleteChannel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Channel deleted"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.deleteGroupChat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group chat deleted"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.exerciseSubmissionAssessed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercise Submission Assessed"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.mentionedInMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You were mentioned"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.removeUserChannel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been removed from a channel"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.removeUserGroupChat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been removed from a group chat"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.tutorialGroupAssigned" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been assigned to lead a tutorial group"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.tutorialGroupDeregistrationStudent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been deregistered from a tutorial group"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.tutorialGroupDeregistrationTutor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A student has been deregistered from your tutorial group"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.tutorialGroupMultipleRegistrationTutor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multiple students have been registered to your tutorial group"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.tutorialGroupRegistrationStudent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been registered to a tutorial group"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.tutorialGroupRegistrationTutor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A student has been registered to your tutorial group"
+          }
+        }
+      }
+    },
+    "artemisApp.singleUserNotification.title.tutorialGroupUnassigned" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have been unassigned from leading a tutorial group"
+          }
+        }
+      }
+    },
+    "artemisApp.tutorialGroupNotification.text.tutorialGroupDeleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tutorial group %1$@ has been deleted."
+          }
+        }
+      }
+    },
+    "artemisApp.tutorialGroupNotification.text.tutorialGroupUpdated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tutorial group %1$@ has been updated."
+          }
+        }
+      }
+    },
+    "artemisApp.tutorialGroupNotification.title.tutorialGroupDeleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial Group deleted"
+          }
+        }
+      }
+    },
+    "artemisApp.tutorialGroupNotification.title.tutorialGroupUpdated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial Group updated"
+          }
+        }
+      }
+    },
+    "attachmentChangedSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attachment changed"
+          }
+        }
+      }
+    },
+    "attachmentChangedSettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An attachement of a lecture or exercise has changed."
+          }
+        }
+      }
+    },
+    "attatchmentChangedBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The attachment %1$@ was updated."
+          }
+        }
+      }
+    },
+    "buildUpdateSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build update"
+          }
+        }
+      }
+    },
+    "cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "deleteChannelSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Channel deleted"
+          }
+        }
+      }
+    },
+    "deleteChannelSettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone deleted a channel that you were a part of."
+          }
+        }
+      }
+    },
+    "duplicateTestCaseBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is a duplicate test in %1$@."
+          }
+        }
+      }
+    },
+    "duplicateTestSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test duplicate warning"
+          }
+        }
+      }
+    },
+    "duplicateTestSettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warning about duplicate test cases of an exercise."
+          }
+        }
+      }
+    },
+    "error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error"
+          }
+        }
+      }
+    },
+    "exerciseAssessedSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercise assessed"
+          }
+        }
+      }
+    },
+    "exerciseOpenForPracticeSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercise open for practice"
+          }
+        }
+      }
+    },
+    "exerciseReleasedSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New exercise"
+          }
+        }
+      }
+    },
+    "exerciseReleasedSettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new exercise was released."
+          }
+        }
+      }
+    },
+    "exerciseUpdatedBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The exercise %1$@ was updated."
+          }
+        }
+      }
+    },
+    "exerciseUpdatedSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercise updated"
+          }
+        }
+      }
+    },
+    "feedbackRequestSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback requested"
+          }
+        }
+      }
+    },
+    "feedbackRequestSettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback about an assessment was requested."
+          }
+        }
+      }
+    },
+    "manualFeedbackRequestBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The programming exercise %1$@ has a new manual feedback request. Please assess the feedback before the deadline."
+          }
+        }
+      }
+    },
+    "markAsRead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark as read"
+          }
+        }
+      }
+    },
+    "muteChannel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mute channel"
+          }
+        }
+      }
+    },
+    "newAnnouncementSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New announcement"
+          }
+        }
+      }
+    },
+    "newCpcPlagiarismCaseBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New similarity concerning the %1$@ exercise \"%2$@\"."
+          }
+        }
+      }
+    },
+    "newCpcPlagiarismCaseTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New similarity"
+          }
+        }
+      }
+    },
+    "newManualFeedbackRequest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New manual feedback request"
+          }
+        }
+      }
+    },
+    "newMentionSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You were mentioned"
+          }
+        }
+      }
+    },
+    "newMentionSettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone @mentioned you in a message"
+          }
+        }
+      }
+    },
+    "newMessageSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New message"
+          }
+        }
+      }
+    },
+    "newMessageSettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone sent a message into a conversation that you are a part of."
+          }
+        }
+      }
+    },
+    "newPlagiarismCaseBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New plagiarism case concerning the %1$@ exercise \"%2$@\"."
+          }
+        }
+      }
+    },
+    "newPlagiarismCaseTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New plagiarism case"
+          }
+        }
+      }
+    },
+    "newPlagiarismSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New plagiarism case"
+          }
+        }
+      }
+    },
+    "newReply" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Reply"
+          }
+        }
+      }
+    },
+    "newReplySettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New thread answer"
+          }
+        }
+      }
+    },
+    "newReplySettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone replied in a thread you created or participated in."
+          }
+        }
+      }
+    },
+    "newSimilaritySettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New similarity"
+          }
+        }
+      }
+    },
+    "notificationSettingsTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notification Settings"
+          }
+        }
+      }
+    },
+    "plagiarismCaseVerdictBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your plagiarism case concerning the %1$@ exercise \"%2$@\" has a verdict."
+          }
+        }
+      }
+    },
+    "plagiarismCaseVerdictTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verdict for your plagiarism case"
+          }
+        }
+      }
+    },
+    "plagiarismVerdictSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plagiarism verdict"
+          }
+        }
+      }
+    },
+    "programmingBuildRunUpdateBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is a new update in a build in %1$@."
+          }
+        }
+      }
+    },
+    "programmingBuildRunUpdateTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build update"
+          }
+        }
+      }
+    },
+    "push_notification_settings_receive_information" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push notifications are end-to-end encrypted. Additonal preferences can be activated or deactivated in your profile settings later."
+          }
+        }
+      }
+    },
+    "push_notification_settings_receive_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receive push notifications on this device?"
+          }
+        }
+      }
+    },
+    "quizStartedSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiz exercise started"
+          }
+        }
+      }
+    },
+    "Register" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Register"
+          }
+        }
+      }
+    },
+    "removeChannelSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed from channel"
+          }
+        }
+      }
+    },
+    "removeChannelSettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone removed you from a channel."
+          }
+        }
+      }
+    },
+    "reply" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply"
+          }
+        }
+      }
+    },
+    "save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
+    "saveMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save message"
+          }
+        }
+      }
+    },
+    "send" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
+          }
+        }
+      }
+    },
+    "sessionExpiredBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please log in again to Artemis to continue receiving notifications."
+          }
+        }
+      }
+    },
+    "sessionExpiredTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session expired"
+          }
+        }
+      }
+    },
+    "Setting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setting"
+          }
+        }
+      }
+    },
+    "settingsDisclaimer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These settings manage push notifications, e.g. those on the iOS Lock Screen and Apple Watch.\nTo manage Email notifications, please use a browser."
+          }
+        }
+      }
+    },
+    "settingsPresetAllActivity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All activity"
+          }
+        }
+      }
+    },
+    "settingsPresetCustom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom"
+          }
+        }
+      }
+    },
+    "settingsPresetDefault" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
+          }
+        }
+      }
+    },
+    "settingsPresetDescriptionAllActivity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receive all notifications to stay on track at all times."
+          }
+        }
+      }
+    },
+    "settingsPresetDescriptionCustom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set the settings to your specific needs."
+          }
+        }
+      }
+    },
+    "settingsPresetDescriptionDefault" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receive only essential notifications about the course."
+          }
+        }
+      }
+    },
+    "settingsPresetDescriptionIgnoreAll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receive no notifications for the course."
+          }
+        }
+      }
+    },
+    "settingsPresetIgnoreAll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignore all"
+          }
+        }
+      }
+    },
+    "skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        }
+      }
+    },
+    "submissionAssessedBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your submission for the %1$@ exercise %2$@ was assessed."
+          }
+        }
+      }
+    },
+    "testCaseChangedSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test cases changed"
+          }
+        }
+      }
+    },
+    "tutorialAssignedSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial assigned"
+          }
+        }
+      }
+    },
+    "tutorialAssignedSettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You were assigned to hold a tutorial."
+          }
+        }
+      }
+    },
+    "tutorialDeletedSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial deleted"
+          }
+        }
+      }
+    },
+    "tutorialDeregisteredSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial deregistration"
+          }
+        }
+      }
+    },
+    "tutorialDeregisteredSettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You were deregistered from a tutorial group."
+          }
+        }
+      }
+    },
+    "tutorialRegisteredSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial registration"
+          }
+        }
+      }
+    },
+    "tutorialRegisteredSettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You were registered to participate in a tutorial group."
+          }
+        }
+      }
+    },
+    "tutorialUnassignedSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial unassigned"
+          }
+        }
+      }
+    },
+    "tutorialUnassignedSettingsSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You were unassigned from holding a tutorial."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.1"
+}

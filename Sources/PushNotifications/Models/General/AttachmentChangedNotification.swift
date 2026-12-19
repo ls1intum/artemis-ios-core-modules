@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 28.03.25.
 //
 
+import Foundation
+
 public struct AttachmentChangedNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
@@ -18,7 +20,7 @@ public struct AttachmentChangedNotification: CourseBaseNotification, Sendable {
 
 extension AttachmentChangedNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.artemisAppGroupNotificationTitleAttachmentChange()
+        String(localized: .artemisAppGroupNotificationTitleAttachmentChange)
     }
 
     public var subtitle: String? {
@@ -26,7 +28,7 @@ extension AttachmentChangedNotification: DisplayableNotification {
     }
 
     public var body: String? {
-        R.string.localizable.attatchmentChangedBody(attachmentName ?? "attachment")
+        String(localized: .attatchmentChangedBody(attachmentName ?? "attachment"))
     }
 }
 

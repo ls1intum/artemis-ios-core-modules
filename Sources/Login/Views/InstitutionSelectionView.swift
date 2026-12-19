@@ -5,6 +5,7 @@
 //  Created by Sven Andabaka on 01.03.23.
 //
 
+import Common
 import DesignLibrary
 import ProfileInfo
 import SwiftUI
@@ -70,14 +71,14 @@ private struct CustomInstanceCell: View {
                 }
             }
 
-            TextField(R.string.localizable.account_select_artemis_instance_custom_instance(), text: $customUrl)
+            TextField(.accountSelectArtemisInstanceCustomInstance, text: $customUrl)
                 .textFieldStyle(ArtemisTextField())
                 .keyboardType(.URL)
                 .background(Color.gray.opacity(0.2))
-            Button(R.string.localizable.select(), action: select)
+            Button(.select, action: select)
                 .buttonStyle(ArtemisButton())
                 .loadingIndicator(isLoading: $isLoading)
-                .alert(R.string.localizable.account_select_artemis_instance_error(), isPresented: $showErrorAlert, actions: { })
+                .alert(.accountSelectArtemisInstanceError, isPresented: $showErrorAlert, actions: { })
         }
         .frame(maxWidth: .infinity)
         .padding(.l)
@@ -148,7 +149,7 @@ private struct InstanceCell: View {
         .padding(.l)
         .cardModifier()
         .loadingIndicator(isLoading: $isLoading)
-        .alert(R.string.localizable.account_select_artemis_instance_error(), isPresented: $showErrorAlert, actions: { })
+        .alert(.accountSelectArtemisInstanceError, isPresented: $showErrorAlert, actions: { })
         .onTapGesture(perform: select)
     }
 

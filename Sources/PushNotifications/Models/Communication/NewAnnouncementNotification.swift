@@ -5,6 +5,9 @@
 //  Created by Anian Schleyer on 28.03.25.
 //
 
+import ArtemisMarkdown
+import Foundation
+
 public struct NewAnnouncementNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
@@ -34,7 +37,7 @@ extension NewAnnouncementNotification {
 
 extension NewAnnouncementNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.newAnnouncementSettingsName()
+        String(localized: .newAnnouncementSettingsName)
     }
 
     public var body: String? {

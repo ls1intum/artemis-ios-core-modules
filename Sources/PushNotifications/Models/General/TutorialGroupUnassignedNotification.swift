@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 27.04.25.
 //
 
+import Foundation
+
 public struct TutorialGroupUnassignedNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
@@ -17,11 +19,11 @@ public struct TutorialGroupUnassignedNotification: CourseBaseNotification, Senda
 
 extension TutorialGroupUnassignedNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.artemisAppSingleUserNotificationTitleTutorialGroupUnassigned()
+        String(localized: .artemisAppSingleUserNotificationTitleTutorialGroupUnassigned)
     }
 
     public var body: String? {
-        R.string.localizable.artemisAppSingleUserNotificationTextTutorialGroupUnassigned(groupTitle ?? "", moderatorName ?? "user")
+        String(localized: .artemisAppSingleUserNotificationTextTutorialGroupUnassigned(groupTitle ?? "", moderatorName ?? "user"))
     }
 }
 

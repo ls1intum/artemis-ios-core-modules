@@ -41,7 +41,7 @@ public struct DataStateView<T, Content: View>: View {
                         Text(detail)
                     }
                 } actions: {
-                    Button(R.string.localizable.retryButton()) {
+                    Button(.retryButton) {
                         data = .loading
                         Task {
                             await retryHandler()

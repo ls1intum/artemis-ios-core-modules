@@ -60,30 +60,30 @@ public enum InstitutionIdentifier: CaseIterable, Identifiable, Sendable {
     public var name: String {
         switch self {
         case .tum:
-            return R.string.localizable.nameTum()
+            return String(localized: .nameTum)
         case .kit:
-            return R.string.localizable.nameKit()
+            return String(localized: .nameKit)
         case .codeability:
-            return R.string.localizable.nameCodeAbility()
+            return String(localized: .nameCodeAbility)
         case .hochschuleMuenchen:
-            return R.string.localizable.nameHm()
+            return String(localized: .nameHm)
         case .custom(let url):
-            return url?.absoluteString ?? R.string.localizable.customInstance()
+            return url?.absoluteString ?? String(localized: .customInstance)
         }
     }
 
     public var shortName: String {
         switch self {
         case .tum:
-            return R.string.localizable.nicknameTum()
+            return String(localized: .nicknameTum)
         case .kit:
-            return R.string.localizable.nicknameKit()
+            return String(localized: .nicknameKit)
         case .hochschuleMuenchen:
-            return R.string.localizable.nicknameHm()
+            return String(localized: .nicknameHm)
         case .codeability:
-            return R.string.localizable.nicknameCodeAbility()
+            return String(localized: .nicknameCodeAbility)
         case .custom(let url):
-            return url?.absoluteString ?? R.string.localizable.customInstance()
+            return url?.absoluteString ?? String(localized: .customInstance)
         }
     }
 

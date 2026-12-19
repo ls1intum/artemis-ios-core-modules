@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 27.04.25.
 //
 
+import Foundation
+
 public struct RegisteredToTutorialGroupNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
@@ -17,11 +19,11 @@ public struct RegisteredToTutorialGroupNotification: CourseBaseNotification, Sen
 
 extension RegisteredToTutorialGroupNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.artemisAppSingleUserNotificationTitleTutorialGroupRegistrationStudent()
+        String(localized: .artemisAppSingleUserNotificationTitleTutorialGroupRegistrationStudent)
     }
 
     public var body: String? {
-        R.string.localizable.artemisAppSingleUserNotificationTextTutorialGroupRegistrationStudent(groupTitle ?? "", moderatorName ?? "user")
+        String(localized: .artemisAppSingleUserNotificationTextTutorialGroupRegistrationStudent(groupTitle ?? "", moderatorName ?? "user"))
     }
 }
 

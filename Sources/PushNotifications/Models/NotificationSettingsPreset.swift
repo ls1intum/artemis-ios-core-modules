@@ -24,13 +24,13 @@ enum NotificationSettingsPresetIdentifier: String, ConstantsEnum {
     var title: String {
         switch self {
         case .custom:
-            R.string.localizable.settingsPresetCustom()
+            String(localized: .settingsPresetCustom)
         case .defaultUserCourseNotificationSettingPreset:
-            R.string.localizable.settingsPresetDefault()
+            String(localized: .settingsPresetDefault)
         case .allActivityUserCourseNotificationSettingPreset:
-            R.string.localizable.settingsPresetAllActivity()
+            String(localized: .settingsPresetAllActivity)
         case .ignoreUserCourseNotificationSettingPreset:
-            R.string.localizable.settingsPresetIgnoreAll()
+            String(localized: .settingsPresetIgnoreAll)
         case .unknown:
             ""
         }
@@ -39,13 +39,13 @@ enum NotificationSettingsPresetIdentifier: String, ConstantsEnum {
     var description: String {
         switch self {
         case .custom:
-            R.string.localizable.settingsPresetDescriptionCustom()
+            String(localized: .settingsPresetDescriptionCustom)
         case .defaultUserCourseNotificationSettingPreset:
-            R.string.localizable.settingsPresetDescriptionDefault()
+            String(localized: .settingsPresetDescriptionDefault)
         case .allActivityUserCourseNotificationSettingPreset:
-            R.string.localizable.settingsPresetDescriptionAllActivity()
+            String(localized: .settingsPresetDescriptionAllActivity)
         case .ignoreUserCourseNotificationSettingPreset:
-            R.string.localizable.settingsPresetDescriptionIgnoreAll()
+            String(localized: .settingsPresetDescriptionIgnoreAll)
         case .unknown:
             ""
         }

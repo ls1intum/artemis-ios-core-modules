@@ -5,6 +5,9 @@
 //  Created by Anian Schleyer on 28.03.25.
 //
 
+import ArtemisMarkdown
+import Foundation
+
 public struct NewAnswerNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
@@ -26,7 +29,7 @@ public struct NewAnswerNotification: CourseBaseNotification, Sendable {
 
 extension NewAnswerNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.newReply()
+        String(localized: .newReply)
     }
 
     public var subtitle: String? {

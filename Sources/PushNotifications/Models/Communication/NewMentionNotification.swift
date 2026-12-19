@@ -5,6 +5,9 @@
 //  Created by Anian Schleyer on 28.03.25.
 //
 
+import ArtemisMarkdown
+import Foundation
+
 public struct NewMentionNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
@@ -24,9 +27,16 @@ public struct NewMentionNotification: CourseBaseNotification, Sendable {
     public var channelId: Int?
 }
 
+extension NewMentionNotification {
+    /// Whether the mention is in an answer of a thread rather than in a message of the conversation.
+    var isInAnswer: Bool {
+        replyId != nil
+    }
+}
+
 extension NewMentionNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.newMentionSettingsName()
+        String(localized: .newMentionSettingsName)
     }
 
     public var body: String? {
@@ -36,6 +46,7 @@ extension NewMentionNotification: DisplayableNotification {
 
 extension NewMentionNotification: NavigatableNotification {
     public var relativePath: String? {
-        communicationPath(courseId: courseId, conversationId: channelId, threadId: postId)
+        // A focus post makes the app open the thread of that post.
+        communicationPath(courseId: courseId, conversationId: channelId, threadId: isInAnswer ? postId : nil)
     }
 }

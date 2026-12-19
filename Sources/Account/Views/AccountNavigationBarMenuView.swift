@@ -5,6 +5,7 @@
 //  Created by Sven Andabaka on 10.02.23.
 //
 
+import SharedModels
 import SwiftUI
 import DesignLibrary
 import Common
@@ -43,21 +44,21 @@ struct AccountNavigationBarMenuView: View {
                 })
             }
             if Bundle.main.bundleIdentifier == "de.tum.cit.ase.artemis" {
-                Button("Manage Passkeys", systemImage: "key.fill") {
+                Button(.managePasskeys, systemImage: "key.fill") {
                     showPasskeySettings = true
                 }
             }
             if isIrisAvailable {
-                Button(R.string.localizable.aiExperienceNavigationTitle(), systemImage: "sparkles") {
+                Button(.aiExperienceNavigationTitle, systemImage: "sparkles") {
                     showAiSettings = true
                 }
             }
             if about != nil {
-                Button(R.string.localizable.aboutNavigationTitle(), systemImage: "info.circle") {
+                Button(.aboutNavigationTitle, systemImage: "info.circle") {
                     showAbout = true
                 }
             }
-            Button(R.string.localizable.logoutLabel()) {
+            Button(.logoutLabel) {
                 viewModel.logout()
             }
         }, label: {
@@ -86,11 +87,12 @@ struct AccountNavigationBarMenuView: View {
         .onChange(of: viewModel.error) { _, error in
             self.error = error
         }
-        .sheet(isPresented: $showProfile) {
+        // A changed profile picture is part of the account that the app keeps, so the menu reads it again.
+        .sheet(isPresented: $showProfile, onDismiss: { viewModel.getAccount() }) {
             if let account = viewModel.account.value {
                 ProfileView(account: account)
             } else {
-                Text(R.string.localizable.loading())
+                Text(.loading)
             }
         }
         .sheet(isPresented: $showPasskeySettings) {

@@ -163,7 +163,7 @@ open class LoginViewModel: NSObject {
                 case .captchaRequired:
                     await getProfileInfo()
                     captchaRequired = true
-                    self.error = UserFacingError(title: R.string.localizable.account_captcha_alert_message())
+                    self.error = UserFacingError(title: String(localized: .accountCaptchaAlertMessage))
                 }
             } else if let apiClientError = error as? APIClientError {
                 if case let .httpURLResponseError(statusCode, _) = apiClientError, statusCode == .unauthorized {

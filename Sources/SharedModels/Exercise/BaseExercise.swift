@@ -1,3 +1,4 @@
+import DesignLibrary
 import Foundation
 import SwiftUI
 
@@ -184,11 +185,11 @@ public enum Difficulty: String, Codable, Sendable {
     public var description: String {
         switch self {
         case .EASY:
-            return R.string.localizable.difficulty_easy()
+            return String(localized: .difficultyEasy)
         case .MEDIUM:
-            return R.string.localizable.difficulty_medium()
+            return String(localized: .difficultyMedium)
         case .HARD:
-            return R.string.localizable.difficulty_hard()
+            return String(localized: .difficultyHard)
         }
     }
 
@@ -225,11 +226,11 @@ public enum IncludedInOverallScore: String, Codable, CaseIterable, Sendable {
     public var description: String {
         switch self {
         case .includedCompletely:
-            return R.string.localizable.includedInOverallScore_includedCompletely()
+            return String(localized: .includedInOverallScoreIncludedCompletely)
         case .includedAsBonus:
-            return R.string.localizable.includedInOverallScore_includedAsBonus()
+            return String(localized: .includedInOverallScoreIncludedAsBonus)
         case .notIncluded:
-            return R.string.localizable.includedInOverallScore_notIncluded()
+            return String(localized: .includedInOverallScoreNotIncluded)
         default:
             return "??"
         }
@@ -259,11 +260,11 @@ public enum AssessmentType: String, ConstantsEnum, Sendable {
     public var description: String {
         switch self {
         case .automatic, .automaticAthena:
-            return R.string.localizable.assessmentType_automatic()
+            return String(localized: .assessmentTypeAutomatic)
         case .semiAutomatic:
-            return R.string.localizable.assessmentType_semiAutomatic()
+            return String(localized: .assessmentTypeSemiAutomatic)
         case .manual:
-            return R.string.localizable.assessmentType_manual()
+            return String(localized: .assessmentTypeManual)
         default:
             return "??"
         }

@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 27.04.25.
 //
 
+import Foundation
+
 public struct ChannelDeletedNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
@@ -18,9 +20,9 @@ extension ChannelDeletedNotification: DisplayableNotification {
     public var title: String {
         switch MembershipConversation(name: channelName) {
         case .channel:
-            R.string.localizable.artemisAppSingleUserNotificationTitleDeleteChannel()
+            String(localized: .artemisAppSingleUserNotificationTitleDeleteChannel)
         case .groupChat:
-            R.string.localizable.artemisAppSingleUserNotificationTitleDeleteGroupChat()
+            String(localized: .artemisAppSingleUserNotificationTitleDeleteGroupChat)
         }
     }
 
@@ -28,14 +30,14 @@ extension ChannelDeletedNotification: DisplayableNotification {
         switch MembershipConversation(name: channelName) {
         case .channel(let name):
             guard let deletingUser = deletingUser.nonBlank else {
-                return R.string.localizable.artemisAppSingleUserNotificationTextDeleteChannelWithoutActor(name)
+                return String(localized: .artemisAppSingleUserNotificationTextDeleteChannelWithoutActor(name))
             }
-            return R.string.localizable.artemisAppSingleUserNotificationTextDeleteChannel(name, deletingUser)
+            return String(localized: .artemisAppSingleUserNotificationTextDeleteChannel(name, deletingUser))
         case .groupChat:
             guard let course = courseTitle.nonBlank, let deletingUser = deletingUser.nonBlank else {
-                return R.string.localizable.artemisAppSingleUserNotificationTextDeleteGroupChatWithoutDetails()
+                return String(localized: .artemisAppSingleUserNotificationTextDeleteGroupChatWithoutDetails)
             }
-            return R.string.localizable.artemisAppSingleUserNotificationTextDeleteGroupChat(course, deletingUser)
+            return String(localized: .artemisAppSingleUserNotificationTextDeleteGroupChat(course, deletingUser))
         }
     }
 }

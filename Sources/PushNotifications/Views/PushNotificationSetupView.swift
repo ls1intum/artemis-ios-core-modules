@@ -28,19 +28,19 @@ public struct PushNotificationSetupView: View {
                 .containerRelativeFrame(.horizontal) { width, _ in
                     width * 0.8
                 }
-            Text(R.string.localizable.push_notification_settings_receive_label())
+            Text(.pushNotificationSettingsReceiveLabel)
                 .bold()
-            Text(R.string.localizable.push_notification_settings_receive_information())
+            Text(.pushNotificationSettingsReceiveInformation)
                 .font(.caption)
                 .padding(.l)
-            Button("Register") {
+            Button(.register) {
                 viewModel.isLoading = true
                 Task {
                     await viewModel.register()
                 }
             }
                 .buttonStyle(ArtemisButton())
-            Button("Skip") {
+            Button(.skip) {
                 viewModel.skip()
                 if shouldCloseOnSkip {
                     dismiss()

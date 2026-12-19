@@ -5,6 +5,7 @@
 //  Created by Sven Andabaka on 05.04.23.
 //
 
+import Common
 import Foundation
 import SwiftUI
 
@@ -41,7 +42,7 @@ public struct Channel: BaseConversation, Sendable {
 
     public var conversationName: String {
         if isArchived ?? false {
-            return "\(name ?? "") \(R.string.localizable.archived())"
+            return "\(name ?? "") \(String(localized: .archived))"
         }
         return name ?? ""
     }

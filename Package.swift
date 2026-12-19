@@ -47,7 +47,6 @@ let package = Package(
         // Dependencies declare other packages that this package depends on.
         .package(url: "https://github.com/gonzalezreal/swift-markdown-ui", .upToNextMajor(from: "2.4.1")),
         .package(url: "https://github.com/krzyzanowskim/CryptoSwift.git", .upToNextMajor(from: "1.10.0")),
-        .package(url: "https://github.com/mac-cain13/R.swift.git", .upToNextMajor(from: "7.8.0")),
         .package(url: "https://github.com/onevcat/Kingfisher.git", .upToNextMajor(from: "8.17.1")),
         .package(url: "https://github.com/Romixery/SwiftStomp.git", .upToNextMinor(from: "1.2.1")),
         .package(url: "https://github.com/SimplyDanny/SwiftLintPlugins", .upToNextMinor(from: "0.65.1")),
@@ -70,11 +69,9 @@ let package = Package(
                 "PushNotifications",
                 "SharedModels",
                 "SharedServices",
-                "UserStore",
-                .product(name: "RswiftLibrary", package: "R.swift")
+                "UserStore"
             ],
             plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift"),
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")
             ]
         ),
@@ -102,7 +99,6 @@ let package = Package(
                 .product(name: "MarkdownUI", package: "swift-markdown-ui")
             ],
             plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift"),
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")
             ]
         ),
@@ -120,11 +116,9 @@ let package = Package(
             dependencies: [
                 "Common",
                 "Kingfisher",
-                "UserStore",
-                .product(name: "RswiftLibrary", package: "R.swift")
+                "UserStore"
             ],
             plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift"),
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")
             ]
         ),
@@ -138,11 +132,9 @@ let package = Package(
                 "PushNotifications",
                 "SharedModels",
                 "SharedServices",
-                "UserStore",
-                .product(name: "RswiftLibrary", package: "R.swift")
+                "UserStore"
             ],
             plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift"),
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")
             ]
         ),
@@ -164,11 +156,9 @@ let package = Package(
                 "CryptoSwift",
                 "DesignLibrary",
                 "SharedModels",
-                "UserStore",
-                .product(name: "RswiftLibrary", package: "R.swift")
+                "UserStore"
             ],
             plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift"),
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")
             ]
         ),
@@ -178,12 +168,10 @@ let package = Package(
                 "Common",
                 "DesignLibrary",
                 "UserStore",
-                .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
-                .product(name: "RswiftLibrary", package: "R.swift")
+                .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime")
             ],
             plugins: [
                 .plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator"),
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift"),
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")
             ]
         ),
@@ -202,17 +190,15 @@ let package = Package(
         .target(
             name: "UserStore",
             dependencies: [
-                "Common",
-                .product(name: "RswiftLibrary", package: "R.swift")
+                "Common"
             ],
             plugins: [
-                .plugin(name: "RswiftGeneratePublicResources", package: "R.swift"),
                 .plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")
             ]
         ),
         .testTarget(
             name: "APIClientTests",
-            dependencies: ["APIClient"]),
+            dependencies: ["APIClient", "SharedModels", "SharedServices", "UserStore"]),
         .testTarget(
             name: "ArtemisMarkdownTests",
             dependencies: ["ArtemisMarkdown"]),
@@ -227,7 +213,19 @@ let package = Package(
             dependencies: ["Login"]),
         .testTarget(
             name: "PushNotificationsTests",
-            dependencies: ["PushNotifications"])
+            dependencies: ["APIClient", "CryptoSwift", "PushNotifications", "UserStore"])
     ],
     swiftLanguageModes: [.v6]
 )
+
+// The features that Swift 7 turns on by default. Every target opts in, so new code gets the safer behavior.
+let upcomingFeatures: [SwiftSetting] = [
+    .enableUpcomingFeature("MemberImportVisibility"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .enableUpcomingFeature("ImmutableWeakCaptures")
+]
+
+for target in package.targets {
+    target.swiftSettings = (target.swiftSettings ?? []) + upcomingFeatures
+}

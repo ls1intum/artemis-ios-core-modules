@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 27.04.25.
 //
 
+import Foundation
+
 // swiftlint:disable:next type_name
 public struct DeregisteredFromTutorialGroupNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
@@ -18,11 +20,11 @@ public struct DeregisteredFromTutorialGroupNotification: CourseBaseNotification,
 
 extension DeregisteredFromTutorialGroupNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.artemisAppSingleUserNotificationTitleTutorialGroupDeregistrationStudent()
+        String(localized: .artemisAppSingleUserNotificationTitleTutorialGroupDeregistrationStudent)
     }
 
     public var body: String? {
-        R.string.localizable.artemisAppSingleUserNotificationTextTutorialGroupDeregistrationStudent(groupTitle ?? "", moderatorName ?? "user")
+        String(localized: .artemisAppSingleUserNotificationTextTutorialGroupDeregistrationStudent(groupTitle ?? "", moderatorName ?? "user"))
     }
 }
 

@@ -1,5 +1,6 @@
 import Foundation
 import Common
+import SwiftyBeaver
 import UserNotifications
 import UserStore
 
@@ -21,11 +22,17 @@ public final class APIClient: Sendable {
     ///   - request: A MultipartFormDataRequest object that provides HTTPmethod, path, data to send and type of response.
     ///   - currentTry: A counter which try the current is, used for retry mechanism
     public func sendRequest<T: Decodable>(_ request: MultipartFormDataRequest, currentTry: Int = 1) async -> Result<(T, Int), APIClientError> {
+        await sendRequest(request, currentTry: currentTry, loginSession: UserSession.sessionOfNewRequest(in: UserSessionFactory.shared))
+    }
+
+    private func sendRequest<T: Decodable>(_ request: MultipartFormDataRequest,
+                                           currentTry: Int,
+                                           loginSession: RequiredLoginSession?) async -> Result<(T, Int), APIClientError> {
         let urlRequest = request.asURLRequest()
         printRequest(urlRequest: urlRequest)
 
         do {
-            let (data, response) = try await session.data(for: urlRequest)
+            guard case let (data, response)? = try await send(urlRequest, for: loginSession) else { return .failure(.sessionEnded) }
             self.printResponse(for: urlRequest, data: data, response: response, error: nil)
 
             guard let response = response as? HTTPURLResponse else {
@@ -34,12 +41,12 @@ public final class APIClient: Sendable {
 
             // retry if not authorized
             if currentTry <= 3 && response.statusCode == 401 {
-                return await sendRequest(request, currentTry: currentTry + 1)
+                return await sendRequest(request, currentTry: currentTry + 1, loginSession: loginSession)
             }
 
             // logout
             if response.statusCode == 401 {
-                logoutAndSetTokenExpired()
+                logoutAndSetTokenExpired(for: loginSession)
             }
 
             if case 400..<600 = response.statusCode {
@@ -87,6 +94,12 @@ public final class APIClient: Sendable {
     ///   - request: A APIRequest object that provides HTTPmethod, path, data to send and type of response.
     ///   - currentTry: A counter which try the current is, used for retry mechanism
     public func sendRequest<T: APIRequest>(_ request: T, currentTry: Int = 1) async -> Result<(T.Response, Int), APIClientError> {
+        await sendRequest(request, currentTry: currentTry, loginSession: UserSession.sessionOfNewRequest(in: UserSessionFactory.shared))
+    }
+
+    private func sendRequest<T: APIRequest>(_ request: T,
+                                            currentTry: Int,
+                                            loginSession: RequiredLoginSession?) async -> Result<(T.Response, Int), APIClientError> {
         let endpoint = self.endpoint(for: request)
         var urlRequest = URLRequest(url: endpoint)
 
@@ -103,7 +116,7 @@ public final class APIClient: Sendable {
         printRequest(urlRequest: urlRequest)
 
         do {
-            let (data, response) = try await session.data(for: urlRequest)
+            guard case let (data, response)? = try await send(urlRequest, for: loginSession) else { return .failure(.sessionEnded) }
             self.printResponse(for: urlRequest, data: data, response: response, error: nil)
 
             guard let response = response as? HTTPURLResponse else {
@@ -112,7 +125,7 @@ public final class APIClient: Sendable {
 
             // retry if not authorized
             if currentTry < 3 && response.statusCode == 401 {
-                return await sendRequest(request, currentTry: currentTry + 1)
+                return await sendRequest(request, currentTry: currentTry + 1, loginSession: loginSession)
             }
 
             // logout
@@ -122,7 +135,7 @@ public final class APIClient: Sendable {
                    error.detail == "Bad credentials" {
                     return .failure(.jhipsterError(error: error))
                 }
-                logoutAndSetTokenExpired()
+                logoutAndSetTokenExpired(for: loginSession)
             }
 
             if case 400..<600 = response.statusCode {
@@ -192,25 +205,40 @@ public final class APIClient: Sendable {
         return bodyData
     }
 
+    /// Ends the login session and removes its data before it returns, so that no later request carries its
+    /// credentials and a newer login cannot be affected by a cleanup that runs late.
     public func performLogout() {
         log.debug("Logging user out")
-        Task { @MainActor in
-            UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
-            UserSessionFactory.shared.savePassword(password: nil)
-            UserSessionFactory.shared.saveUsername(username: nil)
-            UserSessionFactory.shared.saveToken(nil)
-            await URLSession.shared.reset()
-        }
+        UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
         // Remove notification about being logged out
-        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        Self.notificationCenter().removeAllPendingNotificationRequests()
     }
 
-    private func logoutAndSetTokenExpired() {
-        log.debug("Token could not be refreshed")
-        performLogout()
-        UserSessionFactory.shared.setTokenExpired(expired: true)
+    /// Replaceable because package tests run without an app bundle, where `UNUserNotificationCenter.current()` raises.
+    nonisolated(unsafe) static var notificationCenter: () -> PendingNotificationRemoving = { UNUserNotificationCenter.current() }
+
+    /// Ends the login that a request was sent for after the server rejected its credentials, unless that login has
+    /// ended already: a late 401 of an ended login must not end the next one.
+    private func logoutAndSetTokenExpired(for loginSession: RequiredLoginSession?) {
+        guard let sessionID = loginSession?.sessionID else {
+            return
+        }
+        // The session-expired reminder of a newer login has the same identifier, so it is removed within the end.
+        let ended = UserSessionFactory.shared.endExpiredSession(ifCurrent: sessionID) {
+            Self.notificationCenter().removeAllPendingNotificationRequests()
+        }
+        if ended {
+            log.debug("Token could not be refreshed")
+        }
     }
 }
+
+/// The part of the notification center that logging out uses.
+protocol PendingNotificationRemoving {
+    func removeAllPendingNotificationRequests()
+}
+
+extension UNUserNotificationCenter: PendingNotificationRemoving {}
 
 // MARK: - Logging
 extension APIClient {

@@ -5,6 +5,8 @@
 //  Created by Anian Schleyer on 28.03.25.
 //
 
+import Foundation
+
 public struct ExerciseAssessedNotification: CourseBaseNotification, Sendable {
     public var courseId: Int?
     public var courseTitle: String?
@@ -19,11 +21,11 @@ public struct ExerciseAssessedNotification: CourseBaseNotification, Sendable {
 
 extension ExerciseAssessedNotification: DisplayableNotification {
     public var title: String {
-        R.string.localizable.artemisAppSingleUserNotificationTitleExerciseSubmissionAssessed()
+        String(localized: .artemisAppSingleUserNotificationTitleExerciseSubmissionAssessed)
     }
 
     public var body: String? {
-        R.string.localizable.submissionAssessedBody(exerciseType ?? "", exerciseTitle ?? "")
+        String(localized: .submissionAssessedBody(exerciseType ?? "", exerciseTitle ?? ""))
     }
 }
 

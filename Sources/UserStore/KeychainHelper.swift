@@ -7,10 +7,13 @@
 
 import Foundation
 
-final class KeychainHelper: Sendable {
+/// Not `final`, so that package tests can substitute an in-memory keychain. `Sendable` is unchecked for that reason: the helper
+/// stores no state, and a subclass must keep its own state behind a lock.
+class KeychainHelper: @unchecked Sendable {
 
-    static let shared = KeychainHelper()
-    private init() {}
+    /// Replaceable because package tests have no keychain access.
+    nonisolated(unsafe) static var shared = KeychainHelper()
+    init() {}
 
     func save(_ data: Data, service: String, account: String) {
 
