@@ -3,7 +3,7 @@ import UIKit
 
 // TextKit's override nonisolateds access UI state only after asserting main-actor isolation.
 @MainActor
-final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIPopoverPresentationControllerDelegate, @unchecked Sendable {
+final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIPopoverPresentationControllerDelegate, UIGestureRecognizerDelegate, @unchecked Sendable {
     override nonisolated func loadView() {
         // This provider is created only by the paragraph's main-thread UITextView.
         MainActor.assumeIsolated { installButton() }
@@ -33,7 +33,9 @@ final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIPo
             if let open = action.open { open() } else { self.showSummary() }
         }, for: .touchUpInside)
         if hasSummary {
-            button.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:))))
+            let longPress = UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:)))
+            longPress.delegate = self
+            button.addGestureRecognizer(longPress)
             button.accessibilityCustomActions = [UIAccessibilityCustomAction(name: action.summaryActionTitle) { [weak self] _ in
                 self?.showSummary()
                 return self != nil
@@ -54,6 +56,14 @@ final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIPo
 
     func adaptivePresentationStyle(for controller: UIPresentationController) -> UIModalPresentationStyle {
         .none
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard otherGestureRecognizer is UILongPressGestureRecognizer,
+              let button = gestureRecognizer.view, let ancestor = otherGestureRecognizer.view,
+              button !== ancestor, button.isDescendant(of: ancestor) else { return false }
+        // Selection gestures on TextKit's enclosing views must wait for the citation's long press.
+        return sequence(first: ancestor, next: \.superview).contains { $0 is UITextView }
     }
 
     @objc
