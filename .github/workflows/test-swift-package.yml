@@ -65,11 +65,23 @@ jobs:
           xcodebuild test-without-building "${arguments[@]}" \
             -resultBundlePath build/CoreTests.xcresult 2>&1 | tee build/package-tests.log
 
+      # The tests build for debugging. Only a release build compiles whole modules, and that finds data races between
+      # files or closures that the debug build accepts. The app is archived this way, so it has to work before a release.
+      - name: Build the package for release
+        run: |
+          set -o pipefail
+          xcodebuild build -scheme ArtemisCore-Package -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$DERIVED_DATA" \
+            -skipMacroValidation -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee build/package-release-build.log
+
       - name: Require warning-free compilation
         run: |
           test -s build/package-build.log
           test -s build/package-tests.log
-          if grep -in -m 30 'warning:' build/package-build.log build/package-tests.log; then
+          test -s build/package-release-build.log
+          if grep -in -m 30 'warning:' build/package-build.log build/package-tests.log build/package-release-build.log; then
             echo '::error::The package build emitted warning diagnostics.'
             exit 1
           fi
@@ -96,4 +108,5 @@ jobs:
             build/CoreTests.xcresult
             build/package-build.log
             build/package-tests.log
+            build/package-release-build.log
           retention-days: 14
