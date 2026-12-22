@@ -8,22 +8,15 @@
 import Foundation
 
 public extension DTO.QuizQuestionWithoutSolution {
-    // swiftlint:disable:next function_body_length
-    func asQuestionWithSolution() -> DTO.QuizQuestionWithSolution? { // swiftlint:disable:this cyclomatic_complexity
+    func asQuestionWithSolution() -> DTO.QuizQuestionWithSolution? {
         switch self {
         case .dragAndDrop(let dnd):
-            let scoringTypeMapped: DTO.DragAndDropQuizQuestionWithSolution.ScoringTypePayload? = switch dnd.scoringType {
-            case .allOrNothing: .allOrNothing
-            case .proportionalWithPenalty: .proportionalWithPenalty
-            case .proportionalWithoutPenalty: .proportionalWithoutPenalty
-            default: nil
-            }
             return .dragAndDrop(.init(id: dnd.id,
                                       title: dnd.title,
                                       text: dnd.text,
                                       hint: dnd.hint,
                                       points: dnd.points,
-                                      scoringType: scoringTypeMapped,
+                                      scoringType: dnd.scoringType,
                                       randomizeOrder: dnd.randomizeOrder,
                                       invalid: dnd.invalid,
                                       _type: .dragAndDrop,
@@ -33,18 +26,12 @@ public extension DTO.QuizQuestionWithoutSolution {
                                       dragItems: dnd.dragItems,
                                       correctMappings: nil))
         case .shortAnswer(let sa):
-            let scoringTypeMapped: DTO.ShortAnswerQuizQuestionWithSolution.ScoringTypePayload? = switch sa.scoringType {
-            case .allOrNothing: .allOrNothing
-            case .proportionalWithPenalty: .proportionalWithPenalty
-            case .proportionalWithoutPenalty: .proportionalWithoutPenalty
-            default: nil
-            }
             return .shortAnswer(.init(id: sa.id,
                                       title: sa.title,
                                       text: sa.text,
                                       hint: sa.hint,
                                       points: sa.points,
-                                      scoringType: scoringTypeMapped,
+                                      scoringType: sa.scoringType,
                                       randomizeOrder: sa.randomizeOrder,
                                       invalid: sa.invalid,
                                       _type: .shortAnswer,
@@ -55,22 +42,15 @@ public extension DTO.QuizQuestionWithoutSolution {
                                       matchLetterCase: sa.matchLetterCase,
                                       correctMappings: nil))
         case .multipleChoice(let mc):
-            let scoringTypeMapped: DTO.MultipleChoiceQuizQuestionWithSolution.ScoringTypePayload? = switch mc.scoringType {
-            case .allOrNothing: .allOrNothing
-            case .proportionalWithPenalty: .proportionalWithPenalty
-            case .proportionalWithoutPenalty: .proportionalWithoutPenalty
-            default: nil
-            }
-
             let answerOptionsMapped: [DTO.AnswerOptionWithSolution] = (mc.answerOptions ?? []).map {
-                DTO.AnswerOptionWithSolution(id: $0.id, text: $0.text, hint: $0.hint, invalid: $0.invalid, explanation: nil, isCorrect: nil)
+                DTO.AnswerOptionWithSolution(value1: $0, value2: .init())
             }
             return .multipleChoice(.init(id: mc.id,
                                          title: mc.title,
                                          text: mc.text,
                                          hint: mc.hint,
                                          points: mc.points,
-                                         scoringType: scoringTypeMapped,
+                                         scoringType: mc.scoringType,
                                          randomizeOrder: mc.randomizeOrder,
                                          invalid: mc.invalid,
                                          _type: .multipleChoice,
