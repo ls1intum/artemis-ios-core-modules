@@ -214,6 +214,16 @@ public final class APIClient: Sendable {
         Self.notificationCenter().removeAllPendingNotificationRequests()
     }
 
+    /// Logs out like `performLogout()`, but only while `sessionID` is the current login session, so that a late
+    /// sign-out can neither end a newer login nor remove its pending notifications. Returns whether it logged out.
+    @discardableResult
+    public func performLogout(ifCurrent sessionID: UUID) -> Bool {
+        log.debug("Logging user out")
+        return UserSessionFactory.shared.endSession(ifCurrent: sessionID) {
+            Self.notificationCenter().removeAllPendingNotificationRequests()
+        }
+    }
+
     /// Replaceable because package tests run without an app bundle, where `UNUserNotificationCenter.current()` raises.
     nonisolated(unsafe) static var notificationCenter: () -> PendingNotificationRemoving = { UNUserNotificationCenter.current() }
 

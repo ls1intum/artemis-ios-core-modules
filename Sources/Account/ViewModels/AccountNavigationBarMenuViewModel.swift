@@ -26,19 +26,16 @@ class AccountNavigationBarMenuViewModel {
 
     private let accountService: AccountService
     private let cachedAccount: () -> Account?
-    private let endServerSession: @Sendable () async -> Void
-    private let serverLogoutTimeLimit: Duration
+    private let signOutService: SignOutService
     /// The request that fetches the account while the app has none cached, so that a retry does not start a second one.
     private(set) var loadTask: Task<Void, Never>?
 
     init(accountService: AccountService = AccountServiceFactory.shared,
          cachedAccount: @escaping () -> Account? = { UserSessionFactory.shared.user },
-         endServerSession: @escaping @Sendable () async -> Void = { await APIClient().endServerSession() },
-         serverLogoutTimeLimit: Duration = .seconds(4)) {
+         signOutService: SignOutService = .shared) {
         self.accountService = accountService
         self.cachedAccount = cachedAccount
-        self.endServerSession = endServerSession
-        self.serverLogoutTimeLimit = serverLogoutTimeLimit
+        self.signOutService = signOutService
         getAccount()
     }
 
@@ -83,64 +80,14 @@ class AccountNavigationBarMenuViewModel {
         }
     }
 
-    /// Ends the session on the server, but never waits longer than `serverLogoutTimeLimit` for it, so that a slow or
-    /// unreachable server cannot hold up the local sign-out.
-    private func endServerSessionWithinTimeLimit() async {
-        let endServerSession = endServerSession
-        let timeLimit = serverLogoutTimeLimit
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { await endServerSession() }
-            group.addTask { try? await Task.sleep(for: timeLimit) }
-            await group.next()
-            // Cancels the request or the timer that is still running.
-            group.cancelAll()
-        }
-    }
-
-    /// Signs out on the server, which needs the token and so comes after the device was deregistered, and then on this
-    /// device, whatever the server answered.
-    private func signOut() async {
-        await endServerSessionWithinTimeLimit()
-        APIClient().performLogout()
-    }
-
     func logout() {
         isLoading = true
+        // The session of the tap, so that a login that begins before the task runs is not signed out.
+        let sessionID = UserSessionFactory.shared.sessionID
         Task {
-            let result = await PushNotificationServiceFactory.shared.unregister()
             defer { isLoading = false }
-
-            switch result {
-            case .success:
-                if let notificationDeviceConfiguration = UserSessionFactory.shared.getCurrentNotificationDeviceConfiguration() {
-                    UserSessionFactory.shared.saveNotificationDeviceConfiguration(
-                        token: notificationDeviceConfiguration.apnsDeviceToken,
-                        encryptionKey: nil,
-                        skippedNotifications: notificationDeviceConfiguration.skippedNotifications)
-                }
-                await signOut()
-            case .failure(let error):
-                if let error = error as? APIClientError {
-                    switch error {
-                    case .httpURLResponseError(let statusCode, _):
-                        if statusCode == .methodNotAllowed {
-                            // Keep local logout available when the server cannot deregister the device.
-                            // Retry limitations are documented in docs/known-limitations.md.
-                            await signOut()
-                        }
-                    case .networkError:
-                        // Keep local logout available while device deregistration is offline.
-                        // Retry limitations are documented in docs/known-limitations.md.
-                        await signOut()
-                    default:
-                        // do nothing
-                        break
-                    }
-                }
-                log.error(error.localizedDescription)
-                self.error = UserFacingError(title: error.localizedDescription)
-            default:
-                return
+            if case .failed(let error) = await signOutService.signOut(of: sessionID) {
+                self.error = error
             }
         }
     }
