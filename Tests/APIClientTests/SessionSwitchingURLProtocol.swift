@@ -21,10 +21,16 @@ final class SessionSwitchingURLProtocol: URLProtocol {
         var timeout: TimeInterval
     }
 
-    private static let state = OSAllocatedUnfairLock<(stub: Stub?, requestCount: Int, cookies: [String?], requests: [RecordedRequest])>(uncheckedState: (nil, 0, [], []))
+    private struct State {
+        var stub: Stub?
+        var cookies: [String?] = []
+        var requests: [RecordedRequest] = []
+    }
+
+    private static let state = OSAllocatedUnfairLock(uncheckedState: State())
 
     static var requestCount: Int {
-        state.withLockUnchecked { $0.requestCount }
+        state.withLockUnchecked { $0.requests.count }
     }
 
     /// The `Cookie` header of every request, in order.
@@ -38,13 +44,13 @@ final class SessionSwitchingURLProtocol: URLProtocol {
     }
 
     static func install(_ stub: Stub) {
-        state.withLockUnchecked { $0 = (stub, 0, [], []) }
+        state.withLockUnchecked { $0 = State(stub: stub) }
         URLProtocol.registerClass(SessionSwitchingURLProtocol.self)
     }
 
     static func uninstall() {
         URLProtocol.unregisterClass(SessionSwitchingURLProtocol.self)
-        state.withLockUnchecked { $0 = (nil, 0, [], []) }
+        state.withLockUnchecked { $0 = State() }
     }
 
     override static func canInit(with request: URLRequest) -> Bool {
@@ -58,7 +64,6 @@ final class SessionSwitchingURLProtocol: URLProtocol {
     override func startLoading() {
         let cookie = request.value(forHTTPHeaderField: "Cookie")
         let stub = Self.state.withLockUnchecked { state -> Stub? in
-            state.requestCount += 1
             state.cookies.append(cookie)
             state.requests.append(RecordedRequest(method: request.httpMethod, url: request.url, timeout: request.timeoutInterval))
             return state.stub

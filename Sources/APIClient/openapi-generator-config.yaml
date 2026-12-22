@@ -9,6 +9,7 @@ additionalImports:
 filter:
   tags:
     - calendar
+    - lecture-unit
     - quiz-training
     - quiz-participation
     - quiz-submission

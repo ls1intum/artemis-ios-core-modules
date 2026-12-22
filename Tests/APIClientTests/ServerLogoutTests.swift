@@ -60,7 +60,7 @@ final class ServerLogoutTests: XCTestCase {
         await APIClient().endServerSession()
         APIClient().performLogout()
 
-        XCTAssertEqual(seen.loggedIn, true, "The server logout comes before the local one")
+        XCTAssertTrue(try XCTUnwrap(seen.loggedIn), "The server logout comes before the local one")
         XCTAssertEqual(seen.token, "token-a")
         XCTAssertNil(UserSessionFactory.shared.sessionID)
         XCTAssertNil(UserSessionFactory.shared.getToken())

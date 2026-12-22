@@ -49,6 +49,12 @@ final class ArtemisMarkdownTests: XCTestCase {
         XCTAssertEqual(match.id, "13")
     }
 
+    func testEscapedNumberSignIsNoMessageReference() {
+        var rendered = "[Lecture \\#1](iris-source://reference/0) and #13"
+        RegexReplacementVisitors.visitAll(input: &rendered)
+        XCTAssertEqual(rendered, "[Lecture \\#1](iris-source://reference/0) and ![Message](local://fa-message) [#13](mention://message/13)")
+    }
+
     func testSlidesRegex() throws {
         let inputString = "[slide]Polymorphism Slide 1(#42)[/slide]"
         let match = try XCTUnwrap(RegexReplacementVisitors.slides.regex.wholeMatch(in: inputString))
