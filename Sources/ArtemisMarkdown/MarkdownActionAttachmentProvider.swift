@@ -7,9 +7,13 @@ import UIKit
 final class MarkdownActionAttachmentProvider: NSTextAttachmentViewProvider, UIPopoverPresentationControllerDelegate, UIGestureRecognizerDelegate, @unchecked Sendable {
     override nonisolated func loadView() {
         // This provider is created only by the paragraph's main-thread UITextView.
-        // The compiler sees that only when it compiles the files separately, so a release build rejects a plain `self`.
-        nonisolated(unsafe) let provider = self
-        MainActor.assumeIsolated { provider.installButton() }
+        // Wrapped, because a release build rejects sending a plain `self` to the main actor, although the class is Sendable.
+        let sendable = SendableProvider(provider: self)
+        MainActor.assumeIsolated { sendable.provider.installButton() }
+    }
+
+    private struct SendableProvider: @unchecked Sendable {
+        let provider: MarkdownActionAttachmentProvider
     }
 
     private var action: MarkdownInlineAction? {
