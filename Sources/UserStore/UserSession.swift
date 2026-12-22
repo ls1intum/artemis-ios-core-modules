@@ -222,6 +222,13 @@ public class UserSession: Observable, @unchecked Sendable {
         endSession { $0 == sessionID } != nil
     }
 
+    /// Like `endSession(ifCurrent:)`, but runs `whileEnding` as part of the end, before a newer session can begin, for
+    /// cleanup that must not reach the next login. Returns whether it ended the session.
+    @discardableResult
+    public func endSession(ifCurrent sessionID: UUID, whileEnding: () -> Void) -> Bool {
+        endSession(where: { $0 == sessionID }, whileEnding: { _ in whileEnding() }) != nil
+    }
+
     /// Like `endSession(ifCurrent:)`, but also runs `whileEnding` as part of the end, before a newer session can begin.
     @discardableResult
     func endSession(where shouldEnd: (UUID) -> Bool, whileEnding: (LoginSessionState) -> Void = { _ in }) -> UUID? {

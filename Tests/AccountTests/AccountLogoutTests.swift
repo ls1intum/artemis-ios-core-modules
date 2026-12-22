@@ -48,7 +48,9 @@ final class AccountLogoutTests: XCTestCase {
 
     private func makeViewModel(timeLimit: Duration = .seconds(4),
                                endServerSession: @escaping @Sendable () async -> Void) -> AccountNavigationBarMenuViewModel {
-        AccountNavigationBarMenuViewModel(cachedAccount: { .mock }, endServerSession: endServerSession, serverLogoutTimeLimit: timeLimit)
+        AccountNavigationBarMenuViewModel(cachedAccount: { .mock },
+                                          signOutService: SignOutService(endServerSession: endServerSession,
+                                                                         serverLogoutTimeLimit: timeLimit))
     }
 
     /// Waits for the sign-out, which the view model runs in a task of its own, without a fixed delay.
@@ -70,6 +72,22 @@ final class AccountLogoutTests: XCTestCase {
         XCTAssertEqual(recorder.entries, ["server logout, logged in: true, token: token-a"])
         XCTAssertNil(UserSessionFactory.shared.sessionID)
         XCTAssertNil(UserSessionFactory.shared.getToken())
+    }
+
+    func testLogoutDoesNotSignOutALoginThatBeganBeforeItRan() async {
+        let viewModel = makeViewModel {}
+
+        viewModel.logout()
+        UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
+        UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: true)
+        let nextSession = UserSessionFactory.shared.sessionID
+        for _ in 0..<500 where viewModel.isLoading {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertNotNil(nextSession)
+        XCTAssertEqual(UserSessionFactory.shared.sessionID, nextSession, "Only the login of the tap is signed out")
     }
 
     func testSlowServerLogoutDoesNotKeepTheUserSignedIn() async {
