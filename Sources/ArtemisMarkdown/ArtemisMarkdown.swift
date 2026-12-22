@@ -7,18 +7,31 @@ import DesignLibrary
 public struct ArtemisMarkdownView: View {
 
     let string: String
+    private let inlineActions: [URL: MarkdownInlineAction]
 
-    public init(string: String) {
+    public init(string: String, inlineActions: [URL: MarkdownInlineAction] = [:]) {
         var input = string
         RegexReplacementVisitors.visitAll(input: &input)
         self.string = input
+        self.inlineActions = inlineActions
     }
 
     public var body: some View {
+        content.markdownTheme(.artemis)
+    }
+
+    @ViewBuilder private var content: some View {
+        if inlineActions.isEmpty {
+            markdown
+        } else {
+            markdown.modifier(MarkdownActionBlockStyles(actions: inlineActions, baseURL: UserSessionFactory.shared.institution?.baseURL))
+        }
+    }
+
+    private var markdown: some View {
         Markdown(string,
                  baseURL: UserSessionFactory.shared.institution?.baseURL,
                  imageBaseURL: UserSessionFactory.shared.institution?.baseURL)
-            .markdownTheme(.artemis)
             .markdownSoftBreakMode(.lineBreak)
             .markdownImageProvider(ArtemisImageProvider())
             .markdownInlineImageProvider(ArtemisInlineImageProvider())
@@ -58,6 +71,7 @@ private extension Theme {
                     .relativeFrame(width: .em(0.2))
                 configuration.label
                     .markdownTextStyle { ForegroundColor(.secondaryText) }
+                    .environment(\.isMarkdownQuote, true)
                     .relativePadding(.horizontal, length: .em(1))
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -79,10 +93,20 @@ private extension Theme {
     }
 }
 
-fileprivate extension Color {
+/// The colors of `Theme.gitHub`, which MarkdownUI keeps private.
+extension Color {
     static let secondaryText = Color(
         light: Color(rgba: 0x6b6e_7bff), dark: Color(rgba: 0x9294_a0ff)
     )
+    static let tertiaryText = Color(
+        light: Color(rgba: 0x6b6e_7bff), dark: Color(rgba: 0x6d70_7dff)
+    )
+    static let divider = Color(
+        light: Color(rgba: 0xd0d0_d3ff), dark: Color(rgba: 0x3334_38ff)
+    )
+}
+
+fileprivate extension Color {
     static let secondaryBackground = Color(
         light: Color(rgba: 0xf7f7_f9ff), dark: Color(rgba: 0x2526_2aff)
     )

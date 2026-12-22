@@ -56,7 +56,7 @@ private struct ImagePreview: View {
                     ZoomableImagePreview(image: image)
                         .frame(width: proxy.size.width, height: proxy.size.height)
                         .toolbar {
-                            ToolbarItem(placement: .bottomBar) {
+                            ToolbarItem(placement: .topBarTrailing) {
                                 ShareLink(item: Image(uiImage: image),
                                           preview: SharePreview("Image", image: Image(uiImage: image)))
                             }
