@@ -120,8 +120,9 @@ enum RegexReplacementVisitors {
         "[@\(match.name)](mention://member/\(match.login))"
     }
 
-    // (?<POST>#\d+)
-    static let messages = RegexReplacementVisitor(regex: #/\#(?<id>\d+)/#) { match in
+    // (?<POST>#\d+). Markdown shows a backslash-escaped `\#` as written, so it stays.
+    static let messages = RegexReplacementVisitor(regex: #/(?<escape>\\?)\#(?<id>\d+)/#) { match in
+        guard match.escape.isEmpty else { return String(match.output.0) }
         return "![Message](local://fa-message) [#\(match.id)](mention://message/\(match.id))"
     }
 
