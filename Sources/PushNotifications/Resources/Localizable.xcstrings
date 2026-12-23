@@ -705,6 +705,17 @@
         }
       }
     },
+    "courseUpdate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Course update"
+          }
+        }
+      }
+    },
     "deleteChannelSettingsName" : {
       "extractionState" : "manual",
       "localizations" : {
