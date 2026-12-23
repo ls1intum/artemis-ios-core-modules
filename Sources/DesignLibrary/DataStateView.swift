@@ -34,7 +34,7 @@ public struct DataStateView<T, Content: View>: View {
                 ContentUnavailableView {
                     Label(error.title, systemImage: "bolt.horizontal")
                 } description: {
-                    if let message = error.message {
+                    if let message = error.readableMessage {
                         Text(message)
                     }
                     if let detail = error.detail {

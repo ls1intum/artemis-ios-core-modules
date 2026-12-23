@@ -23,4 +23,7 @@ public enum HTTPStatusCode: Int, Sendable {
 
     // 500 Server Error
     case internalServerError = 500
+    case badGateway = 502
+    case serviceUnavailable = 503
+    case gatewayTimeout = 504
 }

@@ -24,53 +24,62 @@ public enum APIClientError: Error, Sendable {
 
     var title: String {
         switch self {
-        case .jhipsterError:
-            return "J Hipster Error"
-        case .httpURLResponseError:
-            return "HTTP Response Error"
-        case .networkError:
-            return "Network Error"
-        case .decodingError:
-            return "Decoding Error"
-        case .encodingError:
-            return "Encoding Error"
-        case .imageCompressionFailed:
-            return "Image Compression Failed"
-        case .invalidURL:
-            return "Invalid URL"
-        case .notHTTPResponse:
-            return "Not a HTTP response"
-        case .wrongParameters:
-            return "Wrong Parameters"
-        case .other:
-            return "Error"
-        case .sessionEnded:
-            return "Session Ended"
+        case .networkError(let error) where !Self.isCancellation(error):
+            String(localized: .errorTitleConnection)
+        default:
+            String(localized: .errorTitle)
         }
     }
 
+    /// What the user reads. The technical cause belongs into the log.
     var message: String {
         switch self {
         case .other(let message):
-            return message
+            message
         case .jhipsterError(let error):
-            return error.description
-        case let .httpURLResponseError(statusCode, artemisError):
-            return "\(artemisError?.description ?? localizedDescription) (Status Code: \(statusCode?.rawValue.description ?? ""))"
-        case .networkError(let error):
-            return error.localizedDescription
-        case .decodingError(let error, _):
-            guard let decodingError = error as? DecodingError else {
-                return error.localizedDescription
-            }
-            switch decodingError {
-            case .keyNotFound(_, let context):
-                return context.debugDescription
-            default:
-                return decodingError.failureReason ?? decodingError.localizedDescription
-            }
-        default: return localizedDescription
+            error.localizedDescription
+        case .httpURLResponseError(let statusCode, _):
+            Self.message(for: statusCode)
+        case .networkError(let error) where Self.isCancellation(error):
+            String(localized: .errorUnexpected)
+        case .networkError:
+            String(localized: .errorNoConnection)
+        case .decodingError:
+            String(localized: .errorUnreadableResponse)
+        case .imageCompressionFailed:
+            String(localized: .errorImageUnusable)
+        case .sessionEnded:
+            String(localized: .errorSessionEnded)
+        case .encodingError, .invalidURL, .notHTTPResponse, .wrongParameters:
+            String(localized: .errorUnexpected)
         }
+    }
+
+    private static func isCancellation(_ error: Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled
+    }
+
+    private static func message(for statusCode: HTTPStatusCode?) -> String {
+        switch statusCode {
+        case .unauthorized:
+            // Also the answer to a rejected sign-in, for example with a passkey.
+            String(localized: .errorSignInRejected)
+        case .forbidden:
+            String(localized: .errorNotAllowed)
+        case .notFound:
+            String(localized: .errorContentNotFound)
+        case .internalServerError, .badGateway, .serviceUnavailable, .gatewayTimeout:
+            String(localized: .errorServerProblem)
+        default:
+            String(localized: .errorUnexpected)
+        }
+    }
+}
+
+/// Without this, `localizedDescription` would be a text such as "APIClient.APIClientError error 1".
+extension APIClientError: LocalizedError {
+    public var errorDescription: String? {
+        message
     }
 }
 

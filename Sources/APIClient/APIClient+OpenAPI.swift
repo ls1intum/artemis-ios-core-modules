@@ -80,7 +80,8 @@ extension APIClient {
                 unauthorized.status = HTTPStatusCode.unauthorized.rawValue
                 return .failure(error: unauthorized)
             }
-            return .failure(error: .init(title: error.localizedDescription))
+            let cause = (error as? ClientError)?.underlyingError ?? error
+            return DataState(error: cause is URLError ? .networkError(error: cause) : .other(message: String(localized: .errorUnexpected)))
         }
     }
 }
