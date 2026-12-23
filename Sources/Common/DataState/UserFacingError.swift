@@ -17,7 +17,7 @@ public struct UserFacingError: Codable, Sendable {
     public var type: URL?
 
     public var description: String {
-        return detail ?? message ?? title
+        return detail ?? readableMessage ?? title
     }
 
     public init(title: String) {
@@ -27,14 +27,12 @@ public struct UserFacingError: Codable, Sendable {
 
 extension UserFacingError: LocalizedError {
     public var errorDescription: String? {
-        var description = title
-        if let message {
-            description += "\nMessage: \(message)"
-        }
-        if let detail {
-            description += "\nDetail: \(detail)"
-        }
-        return description
+        [title, readableMessage, detail].compactMap(\.self).joined(separator: "\n")
+    }
+
+    /// The message, unless it is a translation key of the web client such as "error.http.500".
+    public var readableMessage: String? {
+        message?.wholeMatch(of: #/error\.\S+/#) == nil ? message : nil
     }
 }
 
