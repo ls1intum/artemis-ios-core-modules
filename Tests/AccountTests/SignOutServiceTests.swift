@@ -7,7 +7,7 @@ import XCTest
 @testable import UserStore
 
 /// The sign-out is shared by the account menu and the launch screen of the app. It must finish when the server does
-/// not answer, keep the login when the server refuses to deregister the device, and never reach a newer login.
+/// not answer or refuses to deregister the device, and never reach a newer login.
 @MainActor
 final class SignOutServiceTests: XCTestCase {
 
@@ -161,21 +161,28 @@ final class SignOutServiceTests: XCTestCase {
         XCTAssertNil(UserSessionFactory.shared.sessionID)
     }
 
-    func testRefusedDeregistrationKeepsTheLogin() async {
+    func testRefusedDeregistrationStillSignsOut() async {
+        await assertSignsOut(after: .httpURLResponseError(statusCode: .internalServerError, artemisError: nil))
+    }
+
+    func testDeregistrationRefusedWithAnErrorBodyStillSignsOut() async {
+        await assertSignsOut(after: .jhipsterError(error: UserFacingError(title: "Internal Server Error")))
+    }
+
+    private func assertSignsOut(after error: APIClientError, file: StaticString = #filePath, line: UInt = #line) async {
         let recorder = recorder
-        let sessionID = UserSessionFactory.shared.sessionID
-        let service = SignOutService(unregister: { .failure(error: APIClientError.httpURLResponseError(statusCode: .internalServerError, artemisError: nil)) },
+        let service = SignOutService(unregister: { .failure(error: error) },
                                      endServerSession: { recorder.append("server logout") })
 
         let result = await service.signOut()
 
-        guard case .failed(let error) = result else {
-            XCTFail("Got \(result)")
+        guard case .signedOut = result else {
+            XCTFail("Got \(result)", file: file, line: line)
             return
         }
-        XCTAssertNotNil(error, "The menu shows why the sign-out failed")
-        XCTAssertEqual(UserSessionFactory.shared.sessionID, sessionID)
-        XCTAssertEqual(recorder.entries, [], "A kept login is neither ended on the server nor cleaned up")
+        XCTAssertEqual(recorder.entries, ["server logout", "removed notifications"], file: file, line: line)
+        XCTAssertNil(UserSessionFactory.shared.sessionID, file: file, line: line)
+        XCTAssertNil(UserSessionFactory.shared.getToken(), file: file, line: line)
     }
 
     func testLateSignOutDoesNotReachTheNextLogin() async {
