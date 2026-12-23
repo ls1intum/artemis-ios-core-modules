@@ -29,6 +29,17 @@ final class NotificationCategoryTests: XCTestCase {
                        [PushNotificationActionIdentifiers.reply])
     }
 
+    func testAnnouncementsOfferEverythingButAReply() {
+        let announcement = PushNotificationHandler.announcementCategory()
+
+        XCTAssertNotEqual(announcement.identifier, PushNotificationHandler.communicationCategory().identifier)
+        XCTAssertEqual(announcement.actions.map(\.identifier), [
+            PushNotificationActionIdentifiers.markAsRead,
+            PushNotificationActionIdentifiers.saveMessage,
+            PushNotificationActionIdentifiers.muteChannel
+        ])
+    }
+
     // MARK: - Hidden previews
 
     func testHiddenPreviewOfAMessageShowsSenderAndConversation() {
