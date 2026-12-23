@@ -89,6 +89,35 @@ extension UserSession {
         }
     }
 
+    /// Whether the message suggestions of the system can only come from the current login. The app and the notification
+    /// extension share it. It is false after an update from a version that did not keep track of them.
+    public var hasOnlyCurrentSuggestions: Bool {
+        transaction { _ in
+            Self.readString(.cleanSuggestionsGenerationKey) == suggestionsGeneration
+        }
+    }
+
+    /// Changes whenever suggestions of an earlier login may remain: at the end of a login, also an end that the app
+    /// completes at its next start, and when a late suggestion could not be removed.
+    public var suggestionsGeneration: String {
+        Self.readString(.suggestionsGenerationKey) ?? "0"
+    }
+
+    /// Notes that the suggestions of every earlier login are removed.
+    /// - Parameter generation: The generation when the removal began. If it changed since, suggestions may remain.
+    public func saveHasOnlyCurrentSuggestions(since generation: String) {
+        KeychainHelper.shared.save(Data(generation.utf8), service: .cleanSuggestionsGenerationKey, account: "Artemis")
+    }
+
+    /// Notes that a suggestion of an earlier login may remain, so that the next start of the app removes it.
+    public func setMayHaveEarlierSuggestions() {
+        Self.startSuggestionsGeneration()
+    }
+
+    private static func startSuggestionsGeneration() {
+        KeychainHelper.shared.save(Data(UUID().uuidString.utf8), service: .suggestionsGenerationKey, account: "Artemis")
+    }
+
     static func readNotificationDeviceConfigurations() -> [NotificationDeviceConfiguration] {
         guard let notificationDeviceConfigurationData = KeychainHelper.shared.read(service: .notificationConfigKey, account: "Artemis") else {
             return []
@@ -111,6 +140,7 @@ extension UserSession {
     static func persistEnd(of state: LoginSessionState) {
         KeychainHelper.shared.save(Data(false.description.utf8), service: .isLoggedInKey, account: "Artemis")
         KeychainHelper.shared.delete(service: .sessionIDKey, account: "Artemis")
+        startSuggestionsGeneration()
         for index in state.notificationDeviceConfigurations.indices {
             state.notificationDeviceConfigurations[index].notificationsEncryptionKey = nil
         }
@@ -138,4 +168,6 @@ extension String {
     static let jwtKey = "jwt"
     static let sessionIDKey = "SessionID"
     static let endingSessionKey = "EndingSessionID"
+    static let suggestionsGenerationKey = "SuggestionsGeneration"
+    static let cleanSuggestionsGenerationKey = "CleanSuggestionsGeneration"
 }

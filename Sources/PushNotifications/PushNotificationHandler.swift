@@ -123,6 +123,10 @@ public class PushNotificationHandler {
             announcementCategory(),
             courseUpdateCategory(includingActions: includingCourseActions)
         ])
+        // At launch as well, so that every version of the app removes the suggestions of a login with it.
+        Task { @MainActor in
+            await MessageSuggestions().keepToCurrentLogin().value
+        }
     }
 
     /// The category of message notifications with the actions the user can choose from the notification. While previews
