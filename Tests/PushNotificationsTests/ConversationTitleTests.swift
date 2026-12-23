@@ -7,6 +7,8 @@ import XCTest
 /// the name of its sender, so it must not look like a group.
 final class ConversationTitleTests: XCTestCase {
 
+    private let loader = NotificationFileLoader(serverURL: nil, time: .zero) { nil }
+
     private func notification(_ type: String, category: String = "COMMUNICATION", _ payload: String) throws -> PushNotification {
         let body = """
         {"version": 2, "courseNotificationDTO": {
@@ -74,7 +76,7 @@ final class ConversationTitleTests: XCTestCase {
     // MARK: - Intent
 
     func testDirectMessageGoesFromItsSenderToTheUser() async throws {
-        let intent = await PushNotificationHandler.createIntent(info: try post(channelType: "oneToOneChat", channelName: "Test User"))
+        let intent = await PushNotificationHandler.createIntent(info: try post(channelType: "oneToOneChat", channelName: "Test User"), loader: loader)
         XCTAssertNil(intent.speakableGroupName)
         XCTAssertEqual(intent.sender?.displayName, "Test User")
         XCTAssertNil(intent.recipients)
@@ -88,7 +90,7 @@ final class ConversationTitleTests: XCTestCase {
             try info("newAnnouncementNotification", #"{"postId": 1, "channelId": 2, "authorName": "Test User", "authorId": 5}"#)
         ]
         for info in infos {
-            let intent = await PushNotificationHandler.createIntent(info: info)
+            let intent = await PushNotificationHandler.createIntent(info: info, loader: loader)
             XCTAssertNotNil(intent.speakableGroupName)
             XCTAssertNotNil(intent.image(forParameterNamed: \.speakableGroupName))
             // With fewer recipients iOS shows the picture of the sender instead.
