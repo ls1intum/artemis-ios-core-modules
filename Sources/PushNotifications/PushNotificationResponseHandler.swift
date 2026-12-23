@@ -59,6 +59,14 @@ public class PushNotificationResponseHandler {
         return try? PushNotificationCommunicationInfo(with: infoData)
     }
 
+    /// What the notification of a course update is about, or `nil` for other notifications and those of older versions.
+    public static func getCourseUpdateInfo(userInfo: [AnyHashable: Any]) -> PushNotificationCourseUpdateInfo? {
+        guard let infoData = userInfo[PushNotificationUserInfoKeys.courseUpdateInfo] as? Data else {
+            return nil
+        }
+        return try? JSONDecoder().decode(PushNotificationCourseUpdateInfo.self, from: infoData)
+    }
+
     /// The post an answer from a notification belongs to, or `nil` if it cannot be determined.
     ///
     /// Uses the root post id if the notification carries it. Notifications delivered by older versions lack it;
