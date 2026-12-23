@@ -46,7 +46,7 @@ public final class APIClient: Sendable {
 
             // logout
             if response.statusCode == 401 {
-                logoutAndSetTokenExpired(for: loginSession)
+                logoutAndSetTokenExpired(for: loginSession, after: response, of: urlRequest)
             }
 
             if case 400..<600 = response.statusCode {
@@ -135,7 +135,7 @@ public final class APIClient: Sendable {
                    error.detail == "Bad credentials" {
                     return .failure(.jhipsterError(error: error))
                 }
-                logoutAndSetTokenExpired(for: loginSession)
+                logoutAndSetTokenExpired(for: loginSession, after: response, of: urlRequest)
             }
 
             if case 400..<600 = response.statusCode {
@@ -214,12 +214,22 @@ public final class APIClient: Sendable {
         Self.notificationCenter().removeAllPendingNotificationRequests()
     }
 
+    /// Logs out like `performLogout()`, but only while `sessionID` is the current login session, so that a late
+    /// sign-out can neither end a newer login nor remove its pending notifications. Returns whether it logged out.
+    @discardableResult
+    public func performLogout(ifCurrent sessionID: UUID) -> Bool {
+        log.debug("Logging user out")
+        return UserSessionFactory.shared.endSession(ifCurrent: sessionID) {
+            Self.notificationCenter().removeAllPendingNotificationRequests()
+        }
+    }
+
     /// Replaceable because package tests run without an app bundle, where `UNUserNotificationCenter.current()` raises.
     nonisolated(unsafe) static var notificationCenter: () -> PendingNotificationRemoving = { UNUserNotificationCenter.current() }
 
     /// Ends the login that a request was sent for after the server rejected its credentials, unless that login has
     /// ended already: a late 401 of an ended login must not end the next one.
-    private func logoutAndSetTokenExpired(for loginSession: RequiredLoginSession?) {
+    func logoutAndSetTokenExpired(for loginSession: RequiredLoginSession?) {
         guard let sessionID = loginSession?.sessionID else {
             return
         }
@@ -230,6 +240,49 @@ public final class APIClient: Sendable {
         if ended {
             log.debug("Token could not be refreshed")
         }
+    }
+
+    /// Ends the login of a request after `response` answered it with 401, but only if the answer came from the server
+    /// of the login. A 401 of another host that a redirect led to, such as a single sign-on page, says nothing about
+    /// the session, and neither does one of a request that went to another host to begin with.
+    private func logoutAndSetTokenExpired(for loginSession: RequiredLoginSession?, after response: HTTPURLResponse, of urlRequest: URLRequest) {
+        guard let url = response.url ?? urlRequest.url, Self.isServer(of: UserSessionFactory.shared, url) else {
+            log.debug("Ignored a 401 that did not come from the server")
+            return
+        }
+        logoutAndSetTokenExpired(for: loginSession)
+    }
+
+    /// Tells the server to end the session of the current login, so that its token stops working there. Best effort:
+    /// it waits three seconds at most, ignores every failure, and does nothing without a login or its token. It does
+    /// not end the session on a 401, because that only says that the server has ended it already. The caller still has
+    /// to end the login locally, with `performLogout()`, and must do so after the requests that still need the token.
+    public func endServerSession() async {
+        guard let loginSession = UserSession.sessionOfNewRequest(in: UserSessionFactory.shared),
+              loginSession.sessionID != nil,
+              UserSessionFactory.shared.getToken() != nil else {
+            return
+        }
+        let request = LogoutRequest()
+        var urlRequest = URLRequest(url: endpoint(for: request), timeoutInterval: Self.endServerSessionTimeout)
+        urlRequest.httpMethod = request.method.description
+        printRequest(urlRequest: urlRequest)
+        do {
+            if let (_, response) = try await send(urlRequest, for: loginSession), let response = response as? HTTPURLResponse {
+                log.debug("Server logout answered with \(response.statusCode)")
+            }
+        } catch {
+            log.debug("Server logout failed: \(error)")
+        }
+    }
+
+    static let endServerSessionTimeout: TimeInterval = 3
+
+    private struct LogoutRequest: APIRequest {
+        typealias Response = RawResponse
+
+        var resourceName: String { "api/core/public/logout" }
+        var method: HTTPMethod { .post }
     }
 }
 

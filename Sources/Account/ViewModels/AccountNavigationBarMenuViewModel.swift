@@ -24,17 +24,40 @@ class AccountNavigationBarMenuViewModel {
 
     var recommendPasskey = false
 
-    init() {
+    private let accountService: AccountService
+    private let cachedAccount: () -> Account?
+    private let signOutService: SignOutService
+    /// The request that fetches the account while the app has none cached, so that a retry does not start a second one.
+    private(set) var loadTask: Task<Void, Never>?
+
+    init(accountService: AccountService = AccountServiceFactory.shared,
+         cachedAccount: @escaping () -> Account? = { UserSessionFactory.shared.user },
+         signOutService: SignOutService = .shared) {
+        self.accountService = accountService
+        self.cachedAccount = cachedAccount
+        self.signOutService = signOutService
         getAccount()
     }
 
+    /// Shows the account that the app keeps. The menu can appear before the app has stored the account (right after
+    /// a login) or after it lost the stored one, so without one the account is loaded from the server.
     func getAccount() {
-        if let user = UserSessionFactory.shared.user {
+        if let user = cachedAccount() {
             account = .done(response: user)
-            profilePicUrl = account.value?.imagePath
-        } else {
+            profilePicUrl = user.imagePath
+        } else if loadTask == nil {
             account = .loading
+            loadTask = Task { [weak self] in
+                await self?.loadAccount()
+            }
         }
+    }
+
+    private func loadAccount() async {
+        let result = await accountService.getAccount()
+        account = result
+        profilePicUrl = result.value?.imagePath
+        loadTask = nil
     }
 
     func checkPasskeyRecommendation() {
@@ -59,40 +82,12 @@ class AccountNavigationBarMenuViewModel {
 
     func logout() {
         isLoading = true
+        // The session of the tap, so that a login that begins before the task runs is not signed out.
+        let sessionID = UserSessionFactory.shared.sessionID
         Task {
-            let result = await PushNotificationServiceFactory.shared.unregister()
-            isLoading = false
-
-            switch result {
-            case .success:
-                if let notificationDeviceConfiguration = UserSessionFactory.shared.getCurrentNotificationDeviceConfiguration() {
-                    UserSessionFactory.shared.saveNotificationDeviceConfiguration(
-                        token: notificationDeviceConfiguration.apnsDeviceToken,
-                        encryptionKey: nil,
-                        skippedNotifications: notificationDeviceConfiguration.skippedNotifications)
-                }
-                APIClient().performLogout()
-            case .failure(let error):
-                if let error = error as? APIClientError {
-                    switch error {
-                    case .httpURLResponseError(let statusCode, _):
-                        if statusCode == .methodNotAllowed {
-                            // Keep local logout available when the server cannot deregister the device.
-                            // Retry limitations are documented in docs/known-limitations.md.
-                            APIClient().performLogout()
-                        }
-                    case .networkError:
-                        // Keep local logout available while device deregistration is offline.
-                        // Retry limitations are documented in docs/known-limitations.md.
-                        APIClient().performLogout()
-                    default:
-                        // do nothing
-                        break
-                    }                }
-                log.error(error.localizedDescription)
-                self.error = UserFacingError(title: error.localizedDescription)
-            default:
-                return
+            defer { isLoading = false }
+            if case .failed(let error) = await signOutService.signOut(of: sessionID) {
+                self.error = error
             }
         }
     }
