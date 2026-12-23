@@ -29,6 +29,7 @@ struct ArtemisImageProvider: ImageProvider {
 private struct ImagePreview: View {
     @Namespace private var namespace
     @Environment(\.imagePreviewsEnabled) private var enabled
+    @Environment(\.imagePreviewShareControl) private var shareControl
     let url: URL?
     private let id = UUID()
 
@@ -51,14 +52,18 @@ private struct ImagePreview: View {
             showPreview = true
         })
         .navigationDestination(isPresented: $showPreview) {
-            GeometryReader { [image] proxy in
+            GeometryReader { [image, shareControl, url] proxy in
                 if let image {
                     ZoomableImagePreview(image: image)
                         .frame(width: proxy.size.width, height: proxy.size.height)
                         .toolbar {
                             ToolbarItem(placement: .topBarTrailing) {
-                                ShareLink(item: Image(uiImage: image),
-                                          preview: SharePreview("Image", image: Image(uiImage: image)))
+                                if let shareControl {
+                                    shareControl(image, url)
+                                } else {
+                                    ShareLink(item: Image(uiImage: image),
+                                              preview: SharePreview("Image", image: Image(uiImage: image)))
+                                }
                             }
                         }
                 } else {
@@ -91,7 +96,23 @@ private enum ImagePreviewEnvironmentKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private enum ImagePreviewShareControlEnvironmentKey: EnvironmentKey {
+    static let defaultValue: (@MainActor @Sendable (UIImage, URL?) -> AnyView)? = nil
+}
+
 public extension EnvironmentValues {
+    /// The control that shares the image of a preview, in place of the default one, which shares it at once. It gets the
+    /// image and the URL it was loaded from. An app sets it to ask the user first, for example because the image comes
+    /// from a private conversation.
+    var imagePreviewShareControl: (@MainActor @Sendable (UIImage, URL?) -> AnyView)? {
+        get {
+            self[ImagePreviewShareControlEnvironmentKey.self]
+        }
+        set {
+            self[ImagePreviewShareControlEnvironmentKey.self] = newValue
+        }
+    }
+
     var imagePreviewsEnabled: Bool {
         get {
             self[ImagePreviewEnvironmentKey.self]
