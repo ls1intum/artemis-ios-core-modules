@@ -23,6 +23,16 @@ public struct NewPostNotification: CourseBaseNotification {
     public let authorId: Int?
 }
 
+extension NewPostNotification {
+    /// The name of the conversation. The server names a group chat after its members, which is long and says little.
+    var conversationTitle: String {
+        if channelType == PushNotificationConversationKind.groupChat.rawValue {
+            return String(localized: .groupChat)
+        }
+        return channelName ?? ""
+    }
+}
+
 extension NewPostNotification: DisplayableNotification {
     public var title: String {
         String(localized: .artemisAppConversationNotificationTitleNewMessage)
