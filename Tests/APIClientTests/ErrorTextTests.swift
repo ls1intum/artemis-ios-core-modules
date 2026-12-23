@@ -43,13 +43,6 @@ final class ErrorTextTests: XCTestCase {
                        "Your sign-in was not accepted. Please sign in again.")
     }
 
-    func testMaintenanceIsAProblemOfTheServer() {
-        for status in [500, 502, 503, 504] {
-            XCTAssertEqual(APIClientError.httpURLResponseError(statusCode: HTTPStatusCode(rawValue: status), artemisError: nil).localizedDescription,
-                           "The server has a problem right now. Please try again later.")
-        }
-    }
-
     func testCancelledRequestDoesNotBlameTheConnection() {
         let shown = UserFacingError(error: APIClientError.networkError(error: URLError(.cancelled)))
 

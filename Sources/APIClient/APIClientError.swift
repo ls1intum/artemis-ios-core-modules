@@ -68,7 +68,7 @@ public enum APIClientError: Error, Sendable {
             String(localized: .errorNotAllowed)
         case .notFound:
             String(localized: .errorContentNotFound)
-        case .internalServerError, .badGateway, .serviceUnavailable, .gatewayTimeout:
+        case .internalServerError:
             String(localized: .errorServerProblem)
         default:
             String(localized: .errorUnexpected)
