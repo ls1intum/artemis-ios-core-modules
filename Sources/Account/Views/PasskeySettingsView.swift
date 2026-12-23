@@ -61,6 +61,7 @@ struct PasskeySettingsView: View {
         }
         .navigationTitle(.passkeys)
         .loadingIndicator(isLoading: $viewModel.isLoading)
+        .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button(.close) {
