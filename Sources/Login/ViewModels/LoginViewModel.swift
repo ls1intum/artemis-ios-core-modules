@@ -38,6 +38,11 @@ open class LoginViewModel: NSObject {
     public var showUsernameWarning = false
     public var activeProfiles: [String] = []
 
+    /// Whether the password is long enough to be sent, for the button as well as for the return key.
+    var canSubmitPassword: Bool {
+        password.count >= 8
+    }
+
     public var isPasswordLoginDisabled: Bool {
         saml2?.passwordLoginDisabled ?? false
     }
@@ -72,6 +77,7 @@ open class LoginViewModel: NSObject {
     public var loginOptions: LoginOptionsDTO?
 
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
+    @ObservationIgnored private var shownState: SessionState?
     internal let service = LoginServiceFactory.shared
 
     /// The values of the user session that the login form shows.
@@ -109,9 +115,16 @@ open class LoginViewModel: NSObject {
         sessionTask?.cancel()
     }
 
+    /// Takes over a stored username or password only when it is new. The user session also changes while the user fills
+    /// in the form, for example when a login without "Remember me" removes the stored values, and must not empty it.
     private func show(_ state: SessionState) {
-        username = state.username
-        password = state.password
+        if state.username != shownState?.username, !state.username.isEmpty {
+            username = state.username
+        }
+        if state.password != shownState?.password, !state.password.isEmpty {
+            password = state.password
+        }
+        shownState = state
         loginExpired = state.tokenExpired
         institution = state.institution
     }
@@ -254,7 +267,6 @@ open class LoginViewModel: NSObject {
         self.activeProfiles = profileInfo?.activeProfiles ?? []
         saml2 = profileInfo?.saml2
         oidc = profileInfo?.oidc
-        showUsernameWarning = false
         usernameValidation()
         // if based on loaded profiles only one login option is enabled, display it immediately
         if let singleSSO = singleSSOOption {
@@ -265,10 +277,10 @@ open class LoginViewModel: NSObject {
     }
 
     private func usernameValidation() {
-        if username.count > 6,
-           let usernamePattern,
-           username.range(of: usernamePattern, options: .regularExpression) == nil {
-            showUsernameWarning = true
+        guard username.count > 6, let usernamePattern else {
+            showUsernameWarning = false
+            return
         }
+        showUsernameWarning = username.range(of: usernamePattern, options: .regularExpression) == nil
     }
 }
