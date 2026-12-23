@@ -49,7 +49,17 @@ public struct PushNotificationSetupView: View {
                 .buttonStyle(ArtemisButton(priority: .secondary))
         }
             .loadingIndicator(isLoading: $viewModel.isLoading)
-            .alert(isPresented: $viewModel.showError, error: viewModel.error, actions: {})
+            .alert(isPresented: isErrorPresented, error: viewModel.error, actions: {})
             .padding(.l)
+    }
+
+    private var isErrorPresented: Binding<Bool> {
+        Binding {
+            viewModel.showError
+        } set: { isPresented in
+            if !isPresented {
+                viewModel.dismissError()
+            }
+        }
     }
 }

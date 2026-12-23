@@ -1068,6 +1068,28 @@
         }
       }
     },
+    "notificationSetupDenied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications are turned off for Artemis. Allow them in the Settings app, or tap Skip to continue without them."
+          }
+        }
+      }
+    },
+    "notificationSetupFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications could not be set up. Try again, or tap Skip to continue without them."
+          }
+        }
+      }
+    },
     "plagiarismCaseVerdictBody" : {
       "extractionState" : "manual",
       "localizations" : {
