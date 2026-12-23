@@ -13,12 +13,21 @@ import SwiftUI
 @MainActor
 @Observable
 class PasskeySettingsViewModel: NSObject, ASAuthorizationControllerDelegate {
-    private let service = PasskeyServiceFactory.shared
+    private let service: PasskeyService
 
     var passkeys: DataState<[Passkey]> = .loading
 
-    var error: UserFacingError?
+    var error: UserFacingError? {
+        didSet {
+            showError = error != nil
+        }
+    }
+    var showError = false
     var isLoading = false
+
+    init(service: PasskeyService = PasskeyServiceFactory.shared) {
+        self.service = service
+    }
 
     func loadPasskeys() async {
         passkeys = await service.getPasskeys()
@@ -49,7 +58,7 @@ class PasskeySettingsViewModel: NSObject, ASAuthorizationControllerDelegate {
             Passkey registration handling failed. \
             Caught an error during passkey registration: \(error.localizedDescription).
             """)
-            self.error = .init(title: "Failed to register passkey: \(error.localizedDescription)")
+            self.error = .init(title: String(localized: .passkeyRegistrationFailed))
         }
     }
 
@@ -79,10 +88,15 @@ class PasskeySettingsViewModel: NSObject, ASAuthorizationControllerDelegate {
                                            rawId: credentialId,
                                            response: credResponse)
 
+        await register(credential)
+    }
+
+    func register(_ credential: PasskeyCredential) async {
         let response = await service.registerPasskey(credential: credential)
         switch response {
         case .failure(let error):
-            self.error = .init(title: "Failed to register passkey: \(error.localizedDescription)")
+            Logger.authorization.error("The server did not accept the passkey: \(String(describing: error), privacy: .public)")
+            self.error = .init(title: String(localized: .passkeyRegistrationFailed))
         default:
             await loadPasskeys()
         }
@@ -93,11 +107,11 @@ class PasskeySettingsViewModel: NSObject, ASAuthorizationControllerDelegate {
         defer {
             isLoading = false
         }
-        let service = PasskeyServiceFactory.shared
         let result = await service.deletePasskey(passkey)
         switch result {
         case .failure(let error):
-            self.error = .init(title: error.localizedDescription)
+            Logger.authorization.error("The passkey could not be deleted: \(String(describing: error), privacy: .public)")
+            self.error = .init(title: String(localized: .passkeyDeletionFailed))
         default:
             withAnimation {
                 passkeys.value = passkeys.value?.filter {
