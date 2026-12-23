@@ -58,6 +58,37 @@ extension UserSession {
         KeychainHelper.shared.delete(service: .endingSessionKey, account: "Artemis")
     }
 
+    /// Whether the login session `sessionID` is the one stored as current. This reads the latest keychain data, because
+    /// the notification extension can outlive a logout in the app.
+    public func isStoredAsCurrent(_ sessionID: UUID) -> Bool {
+        transaction { _ in
+            guard Self.readString(.isLoggedInKey) == "true",
+                  Self.readString(.endingSessionKey) == nil else {
+                return false
+            }
+            let storedSessionID = Self.readString(.sessionIDKey).flatMap(UUID.init(uuidString:)) ?? Self.legacySessionID
+            return storedSessionID == sessionID
+        }
+    }
+
+    /// The token of the login session `sessionID`, or `nil` if it is not the one stored as current.
+    public func getStoredToken(ofSession sessionID: UUID) -> String? {
+        readStored(.jwtKey, ofSession: sessionID)
+    }
+
+    /// The server of the login session `sessionID`, or `nil` if it is not the one stored as current.
+    public func getStoredServerURL(ofSession sessionID: UUID) -> URL? {
+        readStored(.institutionKey, ofSession: sessionID).flatMap { InstitutionIdentifier(value: $0).baseURL }
+    }
+
+    private func readStored(_ service: String, ofSession sessionID: UUID) -> String? {
+        transaction { _ in
+            // The app may end the login at any time. Checked after the read, the value cannot be the one of the next login.
+            let value = Self.readString(service)
+            return isStoredAsCurrent(sessionID) ? value : nil
+        }
+    }
+
     static func readNotificationDeviceConfigurations() -> [NotificationDeviceConfiguration] {
         guard let notificationDeviceConfigurationData = KeychainHelper.shared.read(service: .notificationConfigKey, account: "Artemis") else {
             return []
