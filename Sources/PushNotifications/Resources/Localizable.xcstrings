@@ -34,6 +34,17 @@
         }
       }
     },
+    "announcement" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Announcement"
+          }
+        }
+      }
+    },
     "artemisApp.conversationNotification.title.newMessage" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -162,17 +173,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exercise updated"
-          }
-        }
-      }
-    },
-    "artemisApp.groupNotification.title.newAnnouncementPost" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New announcement"
           }
         }
       }
@@ -855,6 +855,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Feedback about an assessment was requested."
+          }
+        }
+      }
+    },
+    "groupChat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group chat"
           }
         }
       }
