@@ -16,12 +16,12 @@ public struct CourseForEnrollmentDTO: Codable, Identifiable, Sendable {
     public let prerequisites: [CoursePrerequisiteDTO]?
 }
 
-public struct CoursePrerequisiteDTO: Codable, Sendable {
-    let id: Int
-    let title: String?
-    let description: String?
-    let softDueDate: Date?
-    let masteryThreshold: Int // swiftlint:disable:this inclusive_language
-    let optional: Bool
-    let type: String?
+public struct CoursePrerequisiteDTO: Codable, Identifiable, Sendable {
+    public let id: Int
+    public let title: String?
+    public let description: String?
+    public let softDueDate: Date?
+    public let masteryThreshold: Int // swiftlint:disable:this inclusive_language
+    public let optional: Bool
+    public let type: String?
 }
