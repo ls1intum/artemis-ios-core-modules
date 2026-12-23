@@ -23,9 +23,7 @@ public extension PushNotificationHandler {
 
         let sessionID = (content.userInfo[PushNotificationUserInfoKeys.sessionID] as? String).flatMap(UUID.init(uuidString:))
         let intent = await createIntent(info: info, loader: NotificationFileLoader(sessionID: sessionID))
-        let interaction = INInteraction(intent: intent, response: nil)
-        interaction.direction = .incoming
-        try? await interaction.donate()
+        await MessageSuggestions().donate(intent, sessionID: sessionID)
 
         // Will be read out by Siri, subtitle shown on Apple Watch in Notification Center
         content.title = info.author
