@@ -37,7 +37,7 @@ public struct AttachmentVideoUnit: BaseLectureUnit, Sendable {
             }
             return Image("file-solid", bundle: .module)
         }
-        switch path {
+        switch path.lowercased() {
         case "png", "jpg", "jpeg", "gif", "svg":
             return Image("file-image-solid", bundle: .module)
         case "pdf":
@@ -51,7 +51,7 @@ public struct AttachmentVideoUnit: BaseLectureUnit, Sendable {
         case "doc", "docx", "pages", "pages-tef", "odt":
             return Image("file-word-solid", bundle: .module)
         case "csv":
-            return Image("file-scv-solid", bundle: .module)
+            return Image("file-csv-solid", bundle: .module)
         case "xls", "xlsx", "numbers", "ods":
             return Image("file-excel-solid", bundle: .module)
         case "ppt", "pptx", "key", "odp":
