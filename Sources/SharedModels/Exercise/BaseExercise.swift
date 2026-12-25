@@ -173,7 +173,7 @@ public enum Exercise: Codable, Identifiable, Sendable {
 
     public func getDueDate(for participation: BaseParticipation) -> Date? {
         guard let dueDate = baseExercise.dueDate else { return nil }
-        return participation.initializationDate ?? dueDate
+        return participation.individualDueDate ?? dueDate
     }
 }
 
