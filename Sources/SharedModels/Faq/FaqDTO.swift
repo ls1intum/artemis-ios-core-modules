@@ -39,8 +39,9 @@ public extension FaqDTO {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
         id = try container.decodeIfPresent(Int64.self, forKey: .id)
-        questionTitle = try container.decode(String.self, forKey: .questionTitle)
-        questionAnswer = try container.decode(String.self, forKey: .questionAnswer)
+        // The server leaves out empty texts, and an answer is optional there.
+        questionTitle = try container.decodeIfPresent(String.self, forKey: .questionTitle) ?? ""
+        questionAnswer = try container.decodeIfPresent(String.self, forKey: .questionAnswer) ?? ""
         categories = try container.decodeIfPresent([String].self, forKey: .categories)?.compactMap(FaqCategory.init(jsonString:))
         faqState = try container.decode(FaqState.self, forKey: .faqState)
     }
