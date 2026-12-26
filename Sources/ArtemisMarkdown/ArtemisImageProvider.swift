@@ -58,7 +58,7 @@ private struct ImagePreview: View {
                         .toolbar {
                             ToolbarItem(placement: .topBarTrailing) {
                                 ShareLink(item: Image(uiImage: image),
-                                          preview: SharePreview("Image", image: Image(uiImage: image)))
+                                          preview: SharePreview(String(localized: .markdownSharedImage), image: Image(uiImage: image)))
                             }
                         }
                 } else {

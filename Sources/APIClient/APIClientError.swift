@@ -27,25 +27,25 @@ public enum APIClientError: Error, Sendable {
         case .jhipsterError:
             return "J Hipster Error"
         case .httpURLResponseError:
-            return "HTTP Response Error"
+            return String(localized: .httpResponseError)
         case .networkError:
-            return "Network Error"
+            return String(localized: .networkError)
         case .decodingError:
-            return "Decoding Error"
+            return String(localized: .decodingError)
         case .encodingError:
-            return "Encoding Error"
+            return String(localized: .encodingError)
         case .imageCompressionFailed:
-            return "Image Compression Failed"
+            return String(localized: .imageCompressionFailed)
         case .invalidURL:
-            return "Invalid URL"
+            return String(localized: .invalidURL)
         case .notHTTPResponse:
-            return "Not a HTTP response"
+            return String(localized: .notHTTPResponse)
         case .wrongParameters:
-            return "Wrong Parameters"
+            return String(localized: .wrongParameters)
         case .other:
-            return "Error"
+            return String(localized: .otherError)
         case .sessionEnded:
-            return "Session Ended"
+            return String(localized: .sessionEnded)
         }
     }
 
@@ -56,7 +56,7 @@ public enum APIClientError: Error, Sendable {
         case .jhipsterError(let error):
             return error.description
         case let .httpURLResponseError(statusCode, artemisError):
-            return "\(artemisError?.description ?? localizedDescription) (Status Code: \(statusCode?.rawValue.description ?? ""))"
+            return String(localized: .messageWithStatusCode(artemisError?.description ?? localizedDescription, statusCode?.rawValue.description ?? ""))
         case .networkError(let error):
             return error.localizedDescription
         case .decodingError(let error, _):

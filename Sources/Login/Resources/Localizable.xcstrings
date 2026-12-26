@@ -331,7 +331,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Angemeldet bleiben"
+            "value" : "Automatische Anmeldung"
           }
         },
         "en" : {
@@ -440,6 +440,142 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your Username"
+          }
+        }
+      }
+    },
+    "loginBaseURLMissing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Basis-URL fehlt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Base URL is missing"
+          }
+        }
+      }
+    },
+    "loginOIDCDeactivated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Artemis-Konto ist deaktiviert. Bitte wende dich an den Support."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Artemis account is deactivated. Please contact support."
+          }
+        }
+      }
+    },
+    "loginOIDCFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anmeldung ist fehlgeschlagen (%@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authentication failed (%@)."
+          }
+        }
+      }
+    },
+    "loginOIDCInvalidRequest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ungültige Anmeldeanfrage. Bitte versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid authentication request. Please try again."
+          }
+        }
+      }
+    },
+    "loginOIDCServerError" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server konnte keinen Autorisierungscode erstellen. Bitte versuche es später erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server failed to generate an authorization code. Please try again later."
+          }
+        }
+      }
+    },
+    "loginPasskeyFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anmeldung mit Passkey ist fehlgeschlagen: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passkey authorization failed: %@"
+          }
+        }
+      }
+    },
+    "loginUsernameEmpty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benutzername oder E-Mail-Adresse darf nicht leer sein"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Username or email cannot be empty"
+          }
+        }
+      }
+    },
+    "loginWrongCredentials" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benutzername oder Passwort falsch.\nBitte versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Username or password incorrect.\nPlease try again."
           }
         }
       }

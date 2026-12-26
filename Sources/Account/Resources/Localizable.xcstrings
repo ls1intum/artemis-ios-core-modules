@@ -879,6 +879,23 @@
         }
       }
     },
+    "passkeyRegistrationFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Passkey konnte nicht registriert werden: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed to register passkey: %@"
+          }
+        }
+      }
+    },
     "passkeys" : {
       "extractionState" : "manual",
       "localizations" : {
