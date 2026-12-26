@@ -29,7 +29,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Someone added you to a chennel."
+            "value" : "Someone added you to a channel."
           }
         }
       }
@@ -667,7 +667,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An attachement of a lecture or exercise has changed."
+            "value" : "An attachment of a lecture or exercise has changed."
           }
         }
       }
@@ -1129,7 +1129,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Push notifications are end-to-end encrypted. Additonal preferences can be activated or deactivated in your profile settings later."
+            "value" : "Push notifications are end-to-end encrypted. Additional preferences can be activated or deactivated in your profile settings later."
           }
         }
       }
