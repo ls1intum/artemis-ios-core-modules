@@ -28,44 +28,43 @@ final class GeneralNotificationTests: XCTestCase {
 
     func testPlagiarismCaseVerdict() throws {
         let shown = try displayed(decode("plagiarismCaseVerdictNotification", "{\(exercise), \"verdict\": \"WARNING\"}"))
-        XCTAssertEqual(shown.title, "Verdict for your plagiarism case")
-        XCTAssertEqual(shown.body, "Your plagiarism case concerning the text exercise \"Sorting\" has a verdict.")
+        XCTAssertEqual(shown.title, String(localized: .plagiarismCaseVerdictTitle))
+        XCTAssertEqual(shown.body, String(localized: .plagiarismCaseVerdictBody("text", "Sorting")))
         XCTAssertEqual(shown.path, "courses/3/exercises/7")
     }
 
     func testNewPlagiarismCase() throws {
         let shown = try displayed(decode("newPlagiarismCaseNotification", "{\(exercise), \"postMarkdownContent\": \"x\"}"))
-        XCTAssertEqual(shown.title, "New plagiarism case")
-        XCTAssertEqual(shown.body, "New plagiarism case concerning the text exercise \"Sorting\".")
+        XCTAssertEqual(shown.title, String(localized: .newPlagiarismCaseTitle))
+        XCTAssertEqual(shown.body, String(localized: .newPlagiarismCaseBody("text", "Sorting")))
         XCTAssertEqual(shown.path, "courses/3/exercises/7")
     }
 
     func testNewCpcPlagiarismCase() throws {
         let shown = try displayed(decode("newCpcPlagiarismCaseNotification", "{\(exercise), \"postMarkdownContent\": \"x\"}"))
-        XCTAssertEqual(shown.title, "New similarity")
-        XCTAssertEqual(shown.body, "New similarity concerning the text exercise \"Sorting\".")
+        XCTAssertEqual(shown.title, String(localized: .newCpcPlagiarismCaseTitle))
+        XCTAssertEqual(shown.body, String(localized: .newCpcPlagiarismCaseBody("text", "Sorting")))
         XCTAssertEqual(shown.path, "courses/3/exercises/7")
     }
 
     func testProgrammingBuildRunUpdate() throws {
         let shown = try displayed(decode("programmingBuildRunUpdateNotification", #"{"exerciseId": 7, "exerciseTitle": "Sorting"}"#))
-        XCTAssertEqual(shown.title, "Build update")
-        XCTAssertEqual(shown.body, "There is a new update in a build in Sorting.")
+        XCTAssertEqual(shown.title, String(localized: .programmingBuildRunUpdateTitle))
+        XCTAssertEqual(shown.body, String(localized: .programmingBuildRunUpdateBody("Sorting")))
         XCTAssertEqual(shown.path, "courses/3/exercises/7")
     }
 
     func testProgrammingTestCasesChangedNamesCourseAndExercise() throws {
         let shown = try displayed(decode("programmingTestCasesChangedNotification", #"{"exerciseId": 7, "exerciseTitle": "Sorting"}"#))
-        XCTAssertEqual(shown.title, "Test cases for programming exercise changed")
-        XCTAssertEqual(shown.body, "The test cases of the programming exercise \"Sorting\" in the course \"Course A\" were updated. "
-                       + "The students' submissions should be rebuilt and tested in order to create new results.")
+        XCTAssertEqual(shown.title, String(localized: .artemisAppGroupNotificationTitleProgrammingTestCasesChanged))
+        XCTAssertEqual(shown.body, String(localized: .artemisAppGroupNotificationTextProgrammingTestCasesChanged("Course A", "Sorting")))
         XCTAssertEqual(shown.path, "courses/3/exercises/7")
     }
 
     func testDuplicateTestCase() throws {
         let shown = try displayed(decode("duplicateTestCaseNotification", #"{"exerciseId": 7, "exerciseTitle": "Sorting"}"#))
-        XCTAssertEqual(shown.title, "Duplicate test case was found.")
-        XCTAssertEqual(shown.body, "There is a duplicate test in Sorting.")
+        XCTAssertEqual(shown.title, String(localized: .artemisAppGroupNotificationTitleDuplicateTestCase))
+        XCTAssertEqual(shown.body, String(localized: .duplicateTestCaseBody("Sorting")))
         XCTAssertEqual(shown.path, "courses/3/exercises/7")
     }
 
@@ -106,7 +105,7 @@ final class GeneralNotificationTests: XCTestCase {
         """
         let notification = try XCTUnwrap(JSONDecoder().decode(PushNotification.self, from: Data(body.utf8)).courseNotificationDTO)
         let shown = try displayed(notification)
-        XCTAssertEqual(shown.body, "New similarity concerning the modeling exercise \"Sorting\".")
+        XCTAssertEqual(shown.body, String(localized: .newCpcPlagiarismCaseBody("modeling", "Sorting")))
         XCTAssertEqual(shown.path, "courses/3")
     }
 
@@ -156,8 +155,8 @@ final class GeneralNotificationTests: XCTestCase {
         """
         let notification = try JSONDecoder().decode(PushNotification.self, from: Data(body.utf8))
         let content = await PushNotificationHandler.prepareNotification(notification, sessionID: nil)
-        XCTAssertEqual(content?.title, "Verdict for your plagiarism case")
-        XCTAssertEqual(content?.body, "Your plagiarism case concerning the text exercise \"Sorting\" has a verdict.")
+        XCTAssertEqual(content?.title, String(localized: .plagiarismCaseVerdictTitle))
+        XCTAssertEqual(content?.body, String(localized: .plagiarismCaseVerdictBody("text", "Sorting")))
         XCTAssertEqual(content?.userInfo[PushNotificationUserInfoKeys.target] as? String, "courses/3/exercises/7")
         XCTAssertEqual(content?.sound, .default, "A notification without a sound arrives with neither a tone nor a vibration")
     }
