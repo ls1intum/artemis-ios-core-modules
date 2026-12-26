@@ -75,7 +75,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Aufgabe %1$@ ist jetzt offen zum Üben."
+            "value" : "Die Aufgabe %1$@ ist jetzt zum Üben freigegeben."
           }
         },
         "en" : {
@@ -211,7 +211,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufgabe offen zum Üben"
+            "value" : "Aufgabe zum Üben freigegeben"
           }
         },
         "en" : {
@@ -1214,7 +1214,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufgabe offen zum Üben"
+            "value" : "Aufgabe zum Üben freigegeben"
           }
         },
         "en" : {

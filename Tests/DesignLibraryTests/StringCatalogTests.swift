@@ -23,7 +23,7 @@ private struct CatalogLocalization: Decodable {
     /// The text, or the text of every plural form.
     var units: [CatalogUnit] {
         if let stringUnit { return [stringUnit] }
-        return variations?.plural.values.compactMap { $0["stringUnit"] } ?? []
+        return variations?.plural.values.map(\.stringUnit) ?? []
     }
 }
 
@@ -33,7 +33,12 @@ private struct CatalogUnit: Decodable {
 }
 
 private struct CatalogVariations: Decodable {
-    let plural: [String: [String: CatalogUnit]]
+    let plural: [String: CatalogPluralForm]
+}
+
+/// A form without a text does not decode, so the test names it instead of skipping it.
+private struct CatalogPluralForm: Decodable {
+    let stringUnit: CatalogUnit
 }
 
 /// The String Catalogs of all modules are complete in English and German. The test reads the files, so it covers the modules without a test target too.

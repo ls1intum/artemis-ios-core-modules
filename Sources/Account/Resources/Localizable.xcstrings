@@ -171,7 +171,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neuen Schlüssel hinzufügen"
+            "value" : "Neuen Passkey hinzufügen"
           }
         },
         "en" : {
@@ -851,7 +851,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passkeys sind eine gute Möglichkeit, die Sicherheit deines Kontos zu verbessern. Dein Gerät erstellt und speichert auf sichere Weise einen Schlüssel, mit dem du dich bei deinem Artemis-Konto anmeldest.\n\nAnders als ein Passwort können Passkeys nicht leicht erraten oder durch Social-Engineering-Angriffe gestohlen werden."
+            "value" : "Passkeys sind eine gute Möglichkeit, die Sicherheit deines Kontos zu verbessern. Dein Gerät erstellt und speichert auf sichere Weise einen Schlüssel, mit dem du dich bei deinem Artemis-Konto anmeldest.\n\nAnders als Passwörter können Passkeys nicht leicht erraten oder durch Social-Engineering-Angriffe gestohlen werden."
           }
         },
         "en" : {
