@@ -56,7 +56,7 @@ enum RegexReplacementVisitors {
         regex: #/\[attachment\](?<name>.*?)\((?<path>lecture/\d+/.*?)\)\[/attachment\]/#,
         delimiters: [.tag("attachment")]
     ) { match in
-        "![Attachment](local://fa-file) [\(match.name)](mention://attachment/\(match.path))"
+        "![\(String(localized: .markdownAttachment))](local://fa-file) [\(match.name)](mention://attachment/\(match.path))"
     }
 
     // (?<ATTACHMENT_UNITS>\[lecture-unit].*?\[\/lecture-unit])
@@ -64,7 +64,7 @@ enum RegexReplacementVisitors {
         regex: #/\[lecture-unit\](?<name>.*?)\((?<path>attachment-unit/\d+/.*?)\)\[/lecture-unit\]/#,
         delimiters: [.tag("lecture-unit")]
     ) { match in
-        "![Lecture unit](local://fa-file) [\(match.name)](mention://lecture-unit/\(match.path))"
+        "![\(String(localized: .markdownLectureUnit))](local://fa-file) [\(match.name)](mention://lecture-unit/\(match.path))"
     }
 
     // (?<CHANNEL>\[channel].*?\[\/channel])
@@ -109,7 +109,7 @@ enum RegexReplacementVisitors {
               let url = URL(string: String(match.path), relativeTo: baseURL) else {
             return String(match.0)
         }
-        return "![Lecture](local://fa-chalkboard-user) [\(match.name)](mention://lecture/\(url.lastPathComponent))"
+        return "![\(String(localized: .markdownLecture))](local://fa-chalkboard-user) [\(match.name)](mention://lecture/\(url.lastPathComponent))"
     }
 
     // (?<USER>\[user].*?\[\/user])
@@ -123,7 +123,7 @@ enum RegexReplacementVisitors {
     // (?<POST>#\d+). Markdown shows a backslash-escaped `\#` as written, so it stays.
     static let messages = RegexReplacementVisitor(regex: #/(?<escape>\\?)\#(?<id>\d+)/#) { match in
         guard match.escape.isEmpty else { return String(match.output.0) }
-        return "![Message](local://fa-message) [#\(match.id)](mention://message/\(match.id))"
+        return "![\(String(localized: .markdownMessage))](local://fa-message) [#\(match.id)](mention://message/\(match.id))"
     }
 
     // (?<FAQ>\[faq].*?\[\/faq]
@@ -135,7 +135,7 @@ enum RegexReplacementVisitors {
               let url = URL(string: String(match.path), relativeTo: baseURL) else {
             return String(match.0)
         }
-        return "![FAQ](local://fa-question) [\(match.name)](mention://faq/\(url.query() ?? ""))"
+        return "![\(String(localized: .markdownFAQ))](local://fa-question) [\(match.name)](mention://faq/\(url.query() ?? ""))"
     }
 
     // (?<SLIDE>\[slide].*?\[\/slide])
@@ -143,7 +143,7 @@ enum RegexReplacementVisitors {
         regex: #/\[slide\](?<name>.*?)\((?<path>attachment-unit/\d+/slide/\d+)\)\[/slide\]/#,
         delimiters: [.tag("slide")]
     ) { match in
-        "![Slide](local://fa-file) [\(match.name)](mention://slide/\(match.path))"
+        "![\(String(localized: .markdownSlide))](local://fa-file) [\(match.name)](mention://slide/\(match.path))"
     }
 
     static let slides = RegexReplacementVisitor(
@@ -184,15 +184,15 @@ private enum Exercise: String, CaseIterable {
     var title: String {
         switch self {
         case .programming:
-            return "Programming"
+            return String(localized: .markdownProgrammingExercise)
         case .quiz:
-            return "Quiz"
+            return String(localized: .markdownQuizExercise)
         case .text:
-            return "Text"
+            return String(localized: .markdownTextExercise)
         case .fileUpload:
-            return "File Upload"
+            return String(localized: .markdownFileUploadExercise)
         case .modeling:
-            return "Modeling"
+            return String(localized: .markdownModelingExercise)
         }
     }
 

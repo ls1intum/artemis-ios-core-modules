@@ -167,7 +167,7 @@ open class LoginViewModel: NSObject {
                 }
             } else if let apiClientError = error as? APIClientError {
                 if case let .httpURLResponseError(statusCode, _) = apiClientError, statusCode == .unauthorized {
-                    self.error = UserFacingError(title: "Username or password incorrect.\nPlease try again.")
+                    self.error = UserFacingError(title: String(localized: .loginWrongCredentials))
                 } else {
                     self.error = UserFacingError(error: apiClientError)
                 }
@@ -185,7 +185,7 @@ open class LoginViewModel: NSObject {
 
     public func loginWithOIDC() async {
         guard let baseURL = UserSessionFactory.shared.institution?.baseURL else {
-            self.error = UserFacingError(title: "Base URL is missing")
+            self.error = UserFacingError(title: String(localized: .loginBaseURLMissing))
             return
         }
 
