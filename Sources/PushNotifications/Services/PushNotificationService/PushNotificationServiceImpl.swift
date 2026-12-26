@@ -18,15 +18,20 @@ final class PushNotificationServiceImpl: PushNotificationService {
     private let session: UserSession
     private let registrationQueue: PushRegistrationQueue
     private let sendRegisterRequest: @Sendable (RegisterRequest) async -> Result<(RegisterResponse, Int), APIClientError>
+    private let sendUnregisterRequest: @Sendable (UnregisterRequest) async -> Result<(RawResponse, Int), APIClientError>
 
     init(session: UserSession = UserSessionFactory.shared,
          registrationQueue: PushRegistrationQueue = .shared,
          sendRegisterRequest: @escaping @Sendable (RegisterRequest) async -> Result<(RegisterResponse, Int), APIClientError> = {
              await APIClient().sendRequest($0)
+         },
+         sendUnregisterRequest: @escaping @Sendable (UnregisterRequest) async -> Result<(RawResponse, Int), APIClientError> = {
+             await APIClient().sendRequest($0)
          }) {
         self.session = session
         self.registrationQueue = registrationQueue
         self.sendRegisterRequest = sendRegisterRequest
+        self.sendUnregisterRequest = sendUnregisterRequest
     }
 
     struct UnregisterRequest: APIRequest {
@@ -62,9 +67,11 @@ final class PushNotificationServiceImpl: PushNotificationService {
             return .success
         }
         guard let deviceToken = notificationConfiguration.apnsDeviceToken else { return .failure(error: APIClientError.wrongParameters)}
-        let result = await client.sendRequest(UnregisterRequest(token: deviceToken))
+        return await sendUnregister(deviceToken: deviceToken)
+    }
 
-        switch result {
+    private func sendUnregister(deviceToken: String) async -> NetworkResponse {
+        switch await sendUnregisterRequest(UnregisterRequest(token: deviceToken)) {
         case .success:
             return .success
         case .failure(let error):
@@ -104,22 +111,32 @@ final class PushNotificationServiceImpl: PushNotificationService {
         guard let sessionID = UserSession.sessionOfNewRequest(in: session)?.sessionID else {
             return .failure(error: APIClientError.sessionEnded)
         }
-        return await registrationQueue.run(.register(deviceToken: deviceToken, sessionID: sessionID)) {
-            let result = await UserSession.withRequiredSession(sessionID) {
-                await self.sendRegisterRequest(RegisterRequest(token: deviceToken))
+        let withdrawals = registrationQueue.withdrawals
+        return await registrationQueue.run(.register(deviceToken: deviceToken, sessionID: sessionID, withdrawals: withdrawals)) {
+            await UserSession.withRequiredSession(sessionID) {
+                let result = await self.sendRegisterRequest(RegisterRequest(token: deviceToken))
+                let response = self.store(result, of: deviceToken, for: sessionID, withdrawals: withdrawals)
+                if case .success = result, case .failure(is CancellationError) = response {
+                    // The server has registered the device by now. A later attempt waits in the queue until it has not.
+                    _ = await self.sendUnregister(deviceToken: deviceToken)
+                }
+                return response
             }
-            return self.store(result, of: deviceToken, for: sessionID)
         }
     }
 
     /// Keeps the key or the error of a registration, but only for the session that asked for it, never for one that
     /// began while the request was running. No session begins or ends between the check and the update, and observers
     /// learn of the update afterwards. Runs on the queue, so the keychain write keeps the order of the registrations
-    /// and does not block the main actor.
+    /// and does not block the main actor. A registration that the user withdrew meanwhile changes nothing.
     func store(_ result: Result<(RegisterResponse, Int), APIClientError>,
                of deviceToken: String,
-               for sessionID: UUID) -> NetworkResponse {
+               for sessionID: UUID,
+               withdrawals: Int) -> NetworkResponse {
         let stored = session.performIfCurrent(sessionID) { () -> NetworkResponse in
+            guard withdrawals == registrationQueue.withdrawals else {
+                return .failure(error: CancellationError())
+            }
             switch result {
             case .success(let registration):
                 session.saveNotificationDeviceConfiguration(token: deviceToken,

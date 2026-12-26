@@ -36,6 +36,7 @@ class PushNotificationSetupViewModel {
     private let registerForRemoteNotifications: () -> Void
     private let unregisterForRemoteNotifications: () -> Void
     private let waitForTimeout: () async throws -> Void
+    private let registrationQueue: PushRegistrationQueue
 
     init(
         requestAuthorization: @escaping () async throws -> Bool = {
@@ -49,12 +50,14 @@ class PushNotificationSetupViewModel {
         },
         waitForTimeout: @escaping () async throws -> Void = {
             try await Task.sleep(for: .seconds(20))
-        }
+        },
+        registrationQueue: PushRegistrationQueue = .shared
     ) {
         self.requestAuthorization = requestAuthorization
         self.registerForRemoteNotifications = registerForRemoteNotifications
         self.unregisterForRemoteNotifications = unregisterForRemoteNotifications
         self.waitForTimeout = waitForTimeout
+        self.registrationQueue = registrationQueue
         updateFromUserSession()
         let updates = Observations { UserSessionFactory.shared.notificationSetupError }
         sessionTask = Task { [weak self] in
@@ -134,7 +137,8 @@ class PushNotificationSetupViewModel {
         UserSessionFactory.shared.notificationSetupError = nil
     }
 
-    /// Withdraws a registration that is still unanswered, or a late device token would undo the choice of the user.
+    /// Withdraws a registration that is still unanswered by the system or by the server, or its late answer would undo
+    /// the choice of the user.
     func skip() {
         registrationTimeout?.cancel()
         if hasUnansweredRegistration {
@@ -142,6 +146,11 @@ class PushNotificationSetupViewModel {
             unregisterForRemoteNotifications()
         }
         dismissError()
-        UserSessionFactory.shared.saveNotificationDeviceConfiguration(token: nil, encryptionKey: nil, skippedNotifications: true)
+        let session = UserSessionFactory.shared
+        // The answer is stored in the same way, so it comes either before both changes or after them.
+        session.performIfCurrent(session.sessionID) {
+            registrationQueue.withdrawRegistrations()
+            session.saveNotificationDeviceConfiguration(token: nil, encryptionKey: nil, skippedNotifications: true)
+        }
     }
 }
