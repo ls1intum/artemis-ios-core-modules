@@ -36,6 +36,7 @@ public struct ArtemisButton: ButtonStyle {
             .lineLimit(1)
             .font(.headline)
             .minimumScaleFactor(0.5)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, verticalInlinePadding)
             .padding(.horizontal, horizontalInlinePadding)
             .background(buttonBackgroundColorWrapper.opacity(isEnabled ? 1 : 0.5))
