@@ -15,12 +15,14 @@ final class PushNotificationSetupViewModelTests: XCTestCase {
         try await super.setUp()
         originalKeychain = KeychainHelper.shared
         KeychainHelper.shared = InMemoryKeychainHelper()
+        UserSessionFactory.shared.notificationDeviceConfigurations = []
         UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
         UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: true)
     }
 
     override func tearDown() async throws {
         UserSessionFactory.shared.notificationSetupError = nil
+        UserSessionFactory.shared.notificationDeviceConfigurations = []
         UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
         KeychainHelper.shared = originalKeychain
         try await super.tearDown()
@@ -108,6 +110,99 @@ final class PushNotificationSetupViewModelTests: XCTestCase {
 
         await model.register()
 
+        XCTAssertNil(UserSessionFactory.shared.notificationSetupError)
+    }
+
+    func testUnansweredRegistrationShowsAnErrorAndEndsLoading() async {
+        let model = PushNotificationSetupViewModel(requestAuthorization: { true },
+                                                   registerForRemoteNotifications: {},
+                                                   waitForTimeout: {})
+        model.isLoading = true
+
+        await model.register()
+        await wait(until: { model.showError })
+
+        XCTAssertEqual(model.error?.title, String(localized: .notificationSetupTimedOut))
+        XCTAssertFalse(model.isLoading, "Register and Skip must be usable again")
+    }
+
+    func testTimeoutAfterTheSessionEndedDoesNotReachTheNextLogin() async {
+        let model = PushNotificationSetupViewModel(requestAuthorization: { true }, registerForRemoteNotifications: {}, waitForTimeout: {
+            await MainActor.run {
+                UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
+                UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: true)
+            }
+        })
+        model.isLoading = true
+
+        await model.register()
+        await wait(until: { !model.isLoading })
+
+        XCTAssertNil(UserSessionFactory.shared.notificationSetupError)
+    }
+
+    func testTimeoutAfterTheDeviceWasRegisteredShowsNoError() async {
+        let model = PushNotificationSetupViewModel(requestAuthorization: { true }, registerForRemoteNotifications: {
+            UserSessionFactory.shared.saveNotificationDeviceConfiguration(token: "token", encryptionKey: "key", skippedNotifications: false)
+        }, waitForTimeout: {})
+        model.isLoading = true
+
+        await model.register()
+        await wait(until: { !model.isLoading })
+
+        XCTAssertNil(UserSessionFactory.shared.notificationSetupError)
+    }
+
+    func testRepeatedRegistrationReplacesTheEarlierTimeout() async throws {
+        let first = AsyncStream<Void>.makeStream()
+        let second = AsyncStream<Void>.makeStream()
+        var timeouts = [second.stream, first.stream]
+        let model = PushNotificationSetupViewModel(requestAuthorization: { true }, registerForRemoteNotifications: {}, waitForTimeout: {
+            for await _ in timeouts.removeLast() {}
+        })
+        model.isLoading = true
+        await model.register()
+        let firstTimeout = try XCTUnwrap(model.registrationTimeout)
+        await model.register()
+
+        first.continuation.finish()
+        await firstTimeout.value
+        XCTAssertTrue(model.isLoading, "The second registration still has time")
+
+        second.continuation.finish()
+        await wait(until: { model.showError })
+        XCTAssertFalse(model.isLoading)
+    }
+
+    func testTimeoutDoesNotReplaceTheErrorOfTheRegistration() async {
+        let timeout = AsyncStream<Void>.makeStream()
+        let model = PushNotificationSetupViewModel(requestAuthorization: { true }, registerForRemoteNotifications: {}, waitForTimeout: {
+            for await _ in timeout.stream {}
+        })
+        await model.register()
+        UserSessionFactory.shared.notificationSetupError = UserFacingError(title: "Registration failed")
+        await wait(until: { model.showError })
+
+        timeout.continuation.finish()
+        await model.registrationTimeout?.value
+
+        XCTAssertEqual(UserSessionFactory.shared.notificationSetupError?.title, "Registration failed")
+    }
+
+    func testSkippingWithdrawsOnlyAnUnansweredRegistration() async {
+        var withdrawals = 0
+        let model = PushNotificationSetupViewModel(requestAuthorization: { true },
+                                                   registerForRemoteNotifications: {},
+                                                   unregisterForRemoteNotifications: { withdrawals += 1 },
+                                                   waitForTimeout: {})
+        model.skip()
+        XCTAssertEqual(withdrawals, 0)
+
+        await model.register()
+        await wait(until: { model.showError })
+        model.skip()
+
+        XCTAssertEqual(withdrawals, 1)
         XCTAssertNil(UserSessionFactory.shared.notificationSetupError)
     }
 

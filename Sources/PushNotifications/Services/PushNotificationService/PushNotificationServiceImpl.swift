@@ -125,6 +125,8 @@ final class PushNotificationServiceImpl: PushNotificationService {
                 session.saveNotificationDeviceConfiguration(token: deviceToken,
                                                             encryptionKey: registration.0.secretKey,
                                                             skippedNotifications: false)
+                // An earlier attempt may have failed, or the setup screen may have stopped waiting for this one.
+                session.notificationSetupError = nil
                 return .success
             case .failure(let error):
                 session.notificationSetupError = UserFacingError(error: error)

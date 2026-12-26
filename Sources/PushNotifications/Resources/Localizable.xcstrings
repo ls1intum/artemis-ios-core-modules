@@ -1090,6 +1090,17 @@
         }
       }
     },
+    "notificationSetupTimedOut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setting up notifications is taking too long. Try again, or tap Skip to continue without them."
+          }
+        }
+      }
+    },
     "plagiarismCaseVerdictBody" : {
       "extractionState" : "manual",
       "localizations" : {

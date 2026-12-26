@@ -21,6 +21,7 @@ class PushNotificationSetupViewModel {
         didSet {
             showError = error != nil
             if showError {
+                registrationTimeout?.cancel()
                 isLoading = false
             }
         }
@@ -28,8 +29,13 @@ class PushNotificationSetupViewModel {
     var showError = false
 
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
+    /// Ends the wait for the device token. The system may answer a registration late or never.
+    @ObservationIgnored private(set) var registrationTimeout: Task<Void, Never>?
+    @ObservationIgnored private var hasUnansweredRegistration = false
     private let requestAuthorization: () async throws -> Bool
     private let registerForRemoteNotifications: () -> Void
+    private let unregisterForRemoteNotifications: () -> Void
+    private let waitForTimeout: () async throws -> Void
 
     init(
         requestAuthorization: @escaping () async throws -> Bool = {
@@ -37,10 +43,18 @@ class PushNotificationSetupViewModel {
         },
         registerForRemoteNotifications: @escaping () -> Void = {
             UIApplication.shared.registerForRemoteNotifications()
+        },
+        unregisterForRemoteNotifications: @escaping () -> Void = {
+            UIApplication.shared.unregisterForRemoteNotifications()
+        },
+        waitForTimeout: @escaping () async throws -> Void = {
+            try await Task.sleep(for: .seconds(20))
         }
     ) {
         self.requestAuthorization = requestAuthorization
         self.registerForRemoteNotifications = registerForRemoteNotifications
+        self.unregisterForRemoteNotifications = unregisterForRemoteNotifications
+        self.waitForTimeout = waitForTimeout
         updateFromUserSession()
         let updates = Observations { UserSessionFactory.shared.notificationSetupError }
         sessionTask = Task { [weak self] in
@@ -55,6 +69,7 @@ class PushNotificationSetupViewModel {
 
     deinit {
         sessionTask?.cancel()
+        registrationTimeout?.cancel()
     }
 
     private func updateFromUserSession() {
@@ -71,10 +86,38 @@ class PushNotificationSetupViewModel {
                 return
             }
             registerForRemoteNotifications()
+            startTimeout(in: sessionID)
         } catch {
             log.error("Error registering for remote notification: \(error.localizedDescription)")
             report(String(localized: .notificationSetupFailed), in: sessionID)
         }
+    }
+
+    private func startTimeout(in sessionID: UUID?) {
+        registrationTimeout?.cancel()
+        registrationTimeout = Task { [weak self, waitForTimeout] in
+            do {
+                try await waitForTimeout()
+            } catch {
+                // The wait only ends early when it is cancelled, because the registration was answered or repeated.
+                return
+            }
+            guard !Task.isCancelled else {
+                return
+            }
+            self?.registrationTimedOut(in: sessionID)
+        }
+    }
+
+    private func registrationTimedOut(in sessionID: UUID?) {
+        isLoading = false
+        let isRegistered = UserSessionFactory.shared.getCurrentNotificationDeviceConfiguration()?.skippedNotifications == false
+        guard !isRegistered else {
+            return
+        }
+        log.error("The system did not answer the registration for remote notifications in time")
+        hasUnansweredRegistration = true
+        report(String(localized: .notificationSetupTimedOut), in: sessionID)
     }
 
     /// Goes through the user session like the errors of the registration itself, whose observer ends the loading state.
@@ -91,7 +134,13 @@ class PushNotificationSetupViewModel {
         UserSessionFactory.shared.notificationSetupError = nil
     }
 
+    /// Withdraws a registration that is still unanswered, or a late device token would undo the choice of the user.
     func skip() {
+        registrationTimeout?.cancel()
+        if hasUnansweredRegistration {
+            hasUnansweredRegistration = false
+            unregisterForRemoteNotifications()
+        }
         dismissError()
         UserSessionFactory.shared.saveNotificationDeviceConfiguration(token: nil, encryptionKey: nil, skippedNotifications: true)
     }
