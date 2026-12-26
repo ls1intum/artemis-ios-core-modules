@@ -43,6 +43,7 @@ public struct AiExperienceSettingsView: View {
                         row(for: option)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(viewModel.isSelected(option) ? .isSelected : [])
                     .disabled(viewModel.isLoading)
                 }
             } header: {
@@ -96,6 +97,7 @@ public struct AiExperienceSettingsView: View {
                 .font(.title3)
                 .frame(width: 28)
                 .foregroundStyle(option == .noAI ? Color.secondary : Color.accentColor)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: .xs) {
                 HStack(spacing: .s) {
@@ -116,7 +118,8 @@ public struct AiExperienceSettingsView: View {
             // constant width and does not reflow when the selection changes.
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.green)
-                .opacity(viewModel.selection == option ? 1 : 0)
+                .opacity(viewModel.isSelected(option) ? 1 : 0)
+                .accessibilityHidden(true)
         }
         .contentShape(.rect)
     }
@@ -201,6 +204,7 @@ public struct AiExperienceSettingsView: View {
                     Image(systemName: feature.systemName)
                         .font(.caption.weight(.bold))
                         .foregroundStyle(feature.color)
+                        .accessibilityHidden(true)
                     Text(feature.text)
                         .font(.subheadline.weight(.medium))
                 }
