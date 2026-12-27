@@ -81,13 +81,13 @@ class OIDCAuthenticationService: NSObject {
     private func mapErrorMessage(_ errorCode: String) -> String {
         switch errorCode {
         case "deactivated":
-            return "Your Artemis account is deactivated. Please contact support."
+            return String(localized: .loginOIDCDeactivated)
         case "invalid_request":
-            return "Invalid authentication request. Please try again."
+            return String(localized: .loginOIDCInvalidRequest)
         case "server_error":
-            return "Server failed to generate an authorization code. Please try again later."
+            return String(localized: .loginOIDCServerError)
         default:
-            return "Authentication failed (\(errorCode))."
+            return String(localized: .loginOIDCFailed(errorCode))
         }
     }
 }

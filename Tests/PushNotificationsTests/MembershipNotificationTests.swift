@@ -26,27 +26,34 @@ final class MembershipNotificationTests: XCTestCase {
     func testAddedToChannel() throws {
         let shown = try displayed(decode("addedToChannelNotification",
                                          #"{"channelName": "random", "channelModerator": "Mod", "channelId": 9}"#))
-        XCTAssertEqual(shown.title, "You have been added to a channel")
-        XCTAssertEqual(shown.body, "You have been added to channel random by Mod.")
+        assertText(shown.title, .artemisAppSingleUserNotificationTitleAddUserChannel, english: "You have been added to a channel")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextAddUserChannel("random", "Mod"), english: "You have been added to channel random by Mod.")
         XCTAssertEqual(shown.path, "courses/3/communication?conversationId=9")
+    }
+
+    func testGermanTextsNameTheArgumentsInTheirOwnOrder() {
+        assertText(.artemisAppSingleUserNotificationTextAddUserChannel("random", "Mod"), in: "de",
+                   equals: "Du wurdest von Mod zum Kanal random hinzugefügt.")
+        assertText(.artemisAppSingleUserNotificationTextDeleteGroupChat("Course", "Mod"), in: "de",
+                   equals: "Ein Gruppenchat im Kurs Course wurde von Mod gelöscht.")
     }
 
     func testAddedToChannelWithoutModerator() throws {
         let shown = try displayed(decode("addedToChannelNotification", #"{"channelName": "random", "channelId": 9}"#))
-        XCTAssertEqual(shown.body, "You have been added to channel random.")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextAddUserChannelWithoutActor("random"), english: "You have been added to channel random.")
     }
 
     func testAddedToUnnamedGroupChat() throws {
         let shown = try displayed(decode("addedToChannelNotification",
                                          #"{"channelName": "Group Chat", "channelModerator": "Mod", "channelId": 9}"#))
-        XCTAssertEqual(shown.title, "You have been added to a group chat")
-        XCTAssertEqual(shown.body, "You have been added to a group chat by Mod in course Course.")
+        assertText(shown.title, .artemisAppSingleUserNotificationTitleAddUserGroupChat, english: "You have been added to a group chat")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextAddUserGroupChat("Course", "Mod"), english: "You have been added to a group chat by Mod in course Course.")
     }
 
     func testAddedToGroupChatWithoutDetails() throws {
         let shown = try displayed(decode("addedToChannelNotification", #"{"channelName": "", "channelId": 9}"#))
-        XCTAssertEqual(shown.title, "You have been added to a group chat")
-        XCTAssertEqual(shown.body, "You have been added to a group chat.")
+        assertText(shown.title, .artemisAppSingleUserNotificationTitleAddUserGroupChat, english: "You have been added to a group chat")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextAddUserGroupChatWithoutDetails, english: "You have been added to a group chat.")
     }
 
     // MARK: - Removed
@@ -54,52 +61,52 @@ final class MembershipNotificationTests: XCTestCase {
     func testRemovedFromChannelOpensCourseConversations() throws {
         let shown = try displayed(decode("removedFromChannelNotification",
                                          #"{"channelName": "random", "channelModerator": "Mod", "channelId": 9}"#))
-        XCTAssertEqual(shown.title, "You have been removed from a channel")
-        XCTAssertEqual(shown.body, "You have been removed from channel random by Mod.")
+        assertText(shown.title, .artemisAppSingleUserNotificationTitleRemoveUserChannel, english: "You have been removed from a channel")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextRemoveUserChannel("random", "Mod"), english: "You have been removed from channel random by Mod.")
         XCTAssertEqual(shown.path, "courses/3/communication")
     }
 
     func testRemovedFromChannelWithoutModerator() throws {
         let shown = try displayed(decode("removedFromChannelNotification", #"{"channelName": "random", "channelId": 9}"#))
-        XCTAssertEqual(shown.body, "You have been removed from channel random.")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextRemoveUserChannelWithoutActor("random"), english: "You have been removed from channel random.")
     }
 
     func testRemovedFromGroupChat() throws {
         let shown = try displayed(decode("removedFromChannelNotification",
                                          #"{"channelName": "Group Chat", "channelModerator": "Mod", "channelId": 9}"#))
-        XCTAssertEqual(shown.title, "You have been removed from a group chat")
-        XCTAssertEqual(shown.body, "You have been removed from a group chat by Mod in course Course.")
+        assertText(shown.title, .artemisAppSingleUserNotificationTitleRemoveUserGroupChat, english: "You have been removed from a group chat")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextRemoveUserGroupChat("Course", "Mod"), english: "You have been removed from a group chat by Mod in course Course.")
         XCTAssertEqual(shown.path, "courses/3/communication")
     }
 
     func testRemovedFromGroupChatWithoutModerator() throws {
         let shown = try displayed(decode("removedFromChannelNotification", #"{"channelName": "Group Chat", "channelId": 9}"#))
-        XCTAssertEqual(shown.body, "You have been removed from a group chat.")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextRemoveUserGroupChatWithoutDetails, english: "You have been removed from a group chat.")
     }
 
     // MARK: - Deleted
 
     func testChannelDeletedOpensCourseConversations() throws {
         let shown = try displayed(decode("channelDeletedNotification", #"{"channelName": "random", "deletingUser": "Mod"}"#))
-        XCTAssertEqual(shown.title, "Channel deleted")
-        XCTAssertEqual(shown.body, "random channel has been deleted by Mod.")
+        assertText(shown.title, .artemisAppSingleUserNotificationTitleDeleteChannel, english: "Channel deleted")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextDeleteChannel("random", "Mod"), english: "random channel has been deleted by Mod.")
         XCTAssertEqual(shown.path, "courses/3/communication")
     }
 
     func testChannelDeletedWithoutDeletingUser() throws {
         let shown = try displayed(decode("channelDeletedNotification", #"{"channelName": "random"}"#))
-        XCTAssertEqual(shown.body, "random channel has been deleted.")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextDeleteChannelWithoutActor("random"), english: "random channel has been deleted.")
     }
 
     func testGroupChatDeleted() throws {
         let shown = try displayed(decode("channelDeletedNotification", #"{"channelName": "Group Chat", "deletingUser": "Mod"}"#))
-        XCTAssertEqual(shown.title, "Group chat deleted")
-        XCTAssertEqual(shown.body, "A group chat has been deleted by Mod in course Course.")
+        assertText(shown.title, .artemisAppSingleUserNotificationTitleDeleteGroupChat, english: "Group chat deleted")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextDeleteGroupChat("Course", "Mod"), english: "A group chat has been deleted by Mod in course Course.")
     }
 
     func testGroupChatDeletedWithoutDetails() throws {
         let shown = try displayed(decode("channelDeletedNotification", #"{"channelName": "Group Chat"}"#, courseTitle: ""))
-        XCTAssertEqual(shown.body, "A group chat you were part of has been deleted.")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextDeleteGroupChatWithoutDetails, english: "A group chat you were part of has been deleted.")
     }
 
     // MARK: - Missing details
@@ -108,19 +115,19 @@ final class MembershipNotificationTests: XCTestCase {
         let shown = try displayed(decode("addedToChannelNotification",
                                          #"{"channelName": "Group Chat", "channelModerator": "Mod", "channelId": 9}"#,
                                          courseTitle: ""))
-        XCTAssertEqual(shown.body, "You have been added to a group chat.")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextAddUserGroupChatWithoutDetails, english: "You have been added to a group chat.")
     }
 
     func testAbsentOrBlankNameIsAGroupChat() throws {
         for name in [#""channelId": 9"#, #""channelName": "   ", "channelId": 9"#] {
             let shown = try displayed(decode("removedFromChannelNotification", "{\(name), \"channelModerator\": \"Mod\"}"))
-            XCTAssertEqual(shown.title, "You have been removed from a group chat", name)
+            XCTAssertEqual(shown.title, String(localized: .artemisAppSingleUserNotificationTitleRemoveUserGroupChat), name)
         }
     }
 
     func testBlankActorCountsAsMissing() throws {
         let shown = try displayed(decode("channelDeletedNotification", #"{"channelName": "random", "deletingUser": "  "}"#))
-        XCTAssertEqual(shown.body, "random channel has been deleted.")
+        assertText(shown.body, .artemisAppSingleUserNotificationTextDeleteChannelWithoutActor("random"), english: "random channel has been deleted.")
     }
 
     func testMissingCourseIdHasNoTarget() throws {

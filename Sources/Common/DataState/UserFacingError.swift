@@ -29,10 +29,10 @@ extension UserFacingError: LocalizedError {
     public var errorDescription: String? {
         var description = title
         if let message {
-            description += "\nMessage: \(message)"
+            description += "\n" + String(localized: .errorMessage(message))
         }
         if let detail {
-            description += "\nDetail: \(detail)"
+            description += "\n" + String(localized: .errorDetail(detail))
         }
         return description
     }

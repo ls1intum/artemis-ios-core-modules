@@ -49,7 +49,7 @@ class PasskeySettingsViewModel: NSObject, ASAuthorizationControllerDelegate {
             Passkey registration handling failed. \
             Caught an error during passkey registration: \(error.localizedDescription).
             """)
-            self.error = .init(title: "Failed to register passkey: \(error.localizedDescription)")
+            self.error = .init(title: String(localized: .passkeyRegistrationFailed(error.localizedDescription)))
         }
     }
 
@@ -82,7 +82,7 @@ class PasskeySettingsViewModel: NSObject, ASAuthorizationControllerDelegate {
         let response = await service.registerPasskey(credential: credential)
         switch response {
         case .failure(let error):
-            self.error = .init(title: "Failed to register passkey: \(error.localizedDescription)")
+            self.error = .init(title: String(localized: .passkeyRegistrationFailed(error.localizedDescription)))
         default:
             await loadPasskeys()
         }

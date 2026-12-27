@@ -3,6 +3,7 @@ import XCTest
 
 /// Notifications are read at a glance, so they show what a message says rather than its Markdown source.
 final class NotificationPreviewTextTests: XCTestCase {
+    private let placeholder = String(localized: .notificationPreviewImage)
 
     private func preview(_ source: String) -> String {
         source.notificationPreviewText()
@@ -96,11 +97,11 @@ final class NotificationPreviewTextTests: XCTestCase {
     }
 
     func testImageFollowedByParenthesesKeepsThem() {
-        XCTAssertEqual(preview("![a](https://example.org/a.png)(caption)"), "[image 🏞️](caption)")
+        XCTAssertEqual(preview("![a](https://example.org/a.png)(caption)"), "\(placeholder)(caption)")
     }
 
     func testImageBecomesPlaceholder() {
-        XCTAssertEqual(preview("Bild ![check](https://example.org/a.png) da"), "Bild [image 🏞️] da")
+        XCTAssertEqual(preview("Bild ![check](https://example.org/a.png) da"), "Bild \(placeholder) da")
     }
 
     // MARK: - Blocks
@@ -177,32 +178,32 @@ final class NotificationPreviewTextTests: XCTestCase {
 
     func testRepeatedImagesWithSameUrlEachGetAPlaceholder() {
         let image = "![a](https://example.org/a.png)"
-        XCTAssertEqual(preview("\(image)\n\n\(image)"), "[image 🏞️]\n[image 🏞️]")
-        XCTAssertEqual(preview(image + image), "[image 🏞️][image 🏞️]")
+        XCTAssertEqual(preview("\(image)\n\n\(image)"), "\(placeholder)\n\(placeholder)")
+        XCTAssertEqual(preview(image + image), "\(placeholder)\(placeholder)")
     }
 
     func testImageWithParenthesesInUrl() {
         let image = "![a](https://example.org/Screenshot_(1).png)"
-        XCTAssertEqual(preview(image + image), "[image 🏞️][image 🏞️]")
+        XCTAssertEqual(preview(image + image), "\(placeholder)\(placeholder)")
     }
 
     func testImageWithEscapedParenthesisInUrl() {
-        XCTAssertEqual(preview(#"![a](https://example.org/a\).png) x"#), "[image 🏞️] x")
+        XCTAssertEqual(preview(#"![a](https://example.org/a\).png) x"#), "\(placeholder) x")
     }
 
     func testImageWithNestedBracketsInAltText() {
-        XCTAssertEqual(preview("![a [b] c](https://example.org/a.png) x"), "[image 🏞️] x")
+        XCTAssertEqual(preview("![a [b] c](https://example.org/a.png) x"), "\(placeholder) x")
     }
 
     func testImageWithAngleBracketDestinationAndTitle() {
-        XCTAssertEqual(preview(#"![a](<https://example.org/a b.png> "Title") x"#), "[image 🏞️] x")
+        XCTAssertEqual(preview(#"![a](<https://example.org/a b.png> "Title") x"#), "\(placeholder) x")
     }
 
     func testParenthesesInImageTitleDoNotAffectDestination() {
-        XCTAssertEqual(preview(#"![a](https://example.org/a.png "Title (") Important)"#), "[image 🏞️] Important)")
-        XCTAssertEqual(preview(#"![a](https://example.org/a.png "Title )") x"#), "[image 🏞️] x")
-        XCTAssertEqual(preview("![a](https://example.org/a.png 'T') x"), "[image 🏞️] x")
-        XCTAssertEqual(preview("![a](https://example.org/a.png (T)) x"), "[image 🏞️] x")
+        XCTAssertEqual(preview(#"![a](https://example.org/a.png "Title (") Important)"#), "\(placeholder) Important)")
+        XCTAssertEqual(preview(#"![a](https://example.org/a.png "Title )") x"#), "\(placeholder) x")
+        XCTAssertEqual(preview("![a](https://example.org/a.png 'T') x"), "\(placeholder) x")
+        XCTAssertEqual(preview("![a](https://example.org/a.png (T)) x"), "\(placeholder) x")
     }
 
     func testEncodedMarkerCharactersAreNotMistakenForMarkers() {
