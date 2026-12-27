@@ -845,6 +845,23 @@
         }
       }
     },
+    "passkeyDeletionFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Passkey konnte nicht gelöscht werden. Bitte versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The passkey could not be deleted. Please try again."
+          }
+        }
+      }
+    },
     "passkeyRecommendationBody" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -885,13 +902,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Passkey konnte nicht registriert werden: %@"
+            "value" : "Der Passkey konnte nicht registriert werden. Bitte versuche es erneut."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Failed to register passkey: %@"
+            "value" : "The passkey could not be registered. Please try again."
           }
         }
       }
