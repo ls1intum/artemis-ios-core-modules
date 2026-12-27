@@ -51,7 +51,7 @@ final class LoginServiceImpl: LoginService {
 
     func getLoginOptions(usernameOrEmail: String) async -> Result<LoginOptionsDTO, APIClientError> {
         guard !usernameOrEmail.isEmpty else {
-            return .failure(.other(message: "Username or email cannot be empty"))
+            return .failure(.other(message: String(localized: .loginUsernameEmpty)))
         }
 
         let request = GetLoginOptionsRequest(usernameOrEmail: usernameOrEmail)
