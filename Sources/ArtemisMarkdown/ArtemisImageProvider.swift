@@ -62,7 +62,7 @@ private struct ImagePreview: View {
                                     shareControl(image, url)
                                 } else {
                                     ShareLink(item: Image(uiImage: image),
-                                              preview: SharePreview("Image", image: Image(uiImage: image)))
+                                              preview: SharePreview(String(localized: .markdownSharedImage), image: Image(uiImage: image)))
                                 }
                             }
                         }
