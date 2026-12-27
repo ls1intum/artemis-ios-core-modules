@@ -52,7 +52,7 @@ final class ArtemisMarkdownTests: XCTestCase {
     func testEscapedNumberSignIsNoMessageReference() {
         var rendered = "[Lecture \\#1](iris-source://reference/0) and #13"
         RegexReplacementVisitors.visitAll(input: &rendered)
-        XCTAssertEqual(rendered, "[Lecture \\#1](iris-source://reference/0) and ![Message](local://fa-message) [#13](mention://message/13)")
+        XCTAssertEqual(rendered, "[Lecture \\#1](iris-source://reference/0) and ![\(String(localized: .markdownMessage))](local://fa-message) [#13](mention://message/13)")
     }
 
     func testSlidesRegex() throws {
@@ -72,7 +72,7 @@ final class ArtemisMarkdownTests: XCTestCase {
         XCTAssertEqual(match.path, "attachment-unit/10/slide/1")
         var rendered = inputString
         RegexReplacementVisitors.visitAll(input: &rendered)
-        XCTAssertEqual(rendered, "![Slide](local://fa-file) [Polymorphism Slide 1](mention://slide/attachment-unit/10/slide/1)")
+        XCTAssertEqual(rendered, "![\(String(localized: .markdownSlide))](local://fa-file) [Polymorphism Slide 1](mention://slide/attachment-unit/10/slide/1)")
     }
 
     func testValidReferencesOnSeveralLinesRender() {
@@ -81,9 +81,9 @@ final class ArtemisMarkdownTests: XCTestCase {
             + "[attachment]uml(lecture/3/a.png)[/attachment] [lecture-unit]Part (1)(attachment-unit/7/b.pdf)[/lecture-unit]"
         RegexReplacementVisitors.visitAll(input: &rendered)
         XCTAssertEqual(rendered, "[@Full Name](mention://member/login) in [#general](mention://channel/12) and [@B](mention://member/b)\r\n"
-            + "new see ![Message](local://fa-message) [#13](mention://message/13)\n"
-            + "![Attachment](local://fa-file) [uml](mention://attachment/lecture/3/a.png) "
-            + "![Lecture unit](local://fa-file) [Part (1)](mention://lecture-unit/attachment-unit/7/b.pdf)")
+            + "new see ![\(String(localized: .markdownMessage))](local://fa-message) [#13](mention://message/13)\n"
+            + "![\(String(localized: .markdownAttachment))](local://fa-file) [uml](mention://attachment/lecture/3/a.png) "
+            + "![\(String(localized: .markdownLectureUnit))](local://fa-file) [Part (1)](mention://lecture-unit/attachment-unit/7/b.pdf)")
     }
 
     func testCourseReferencesRender() {
@@ -91,9 +91,9 @@ final class ArtemisMarkdownTests: XCTestCase {
         RegexReplacementVisitors.$baseURLOverride.withValue(URL(string: "https://artemis.example.org")) {
             RegexReplacementVisitors.visitAll(input: &rendered)
         }
-        XCTAssertEqual(rendered, "![Quiz](local://fa-check-double) [Q](mention://exercise/3) "
-            + "![Lecture](local://fa-chalkboard-user) [L](mention://lecture/2) "
-            + "![FAQ](local://fa-question) [F](mention://faq/faqId=5)")
+        XCTAssertEqual(rendered, "![\(String(localized: .markdownQuizExercise))](local://fa-check-double) [Q](mention://exercise/3) "
+            + "![\(String(localized: .markdownLecture))](local://fa-chalkboard-user) [L](mention://lecture/2) "
+            + "![\(String(localized: .markdownFAQ))](local://fa-question) [F](mention://faq/faqId=5)")
     }
 
     func testExerciseReferenceAfterMarkdownLinkRenders() {
@@ -101,7 +101,7 @@ final class ArtemisMarkdownTests: XCTestCase {
         RegexReplacementVisitors.$baseURLOverride.withValue(URL(string: "https://artemis.example.org")) {
             RegexReplacementVisitors.visitAll(input: &rendered)
         }
-        XCTAssertEqual(rendered, "See [docs](https://example.org) and ![Programming](local://fa-keyboard) [Sorting](mention://exercise/2)")
+        XCTAssertEqual(rendered, "See [docs](https://example.org) and ![\(String(localized: .markdownProgrammingExercise))](local://fa-keyboard) [Sorting](mention://exercise/2)")
     }
 
     func testSlideAfterMalformedSlideOnSameLineRenders() {
@@ -113,6 +113,6 @@ final class ArtemisMarkdownTests: XCTestCase {
     func testAttachmentAfterMalformedAttachmentOnSameLineRenders() {
         var rendered = "[attachment]a(b)[/attachment] [attachment]uml(lecture/3/a.png)[/attachment]"
         RegexReplacementVisitors.visitAll(input: &rendered)
-        XCTAssertEqual(rendered, "[attachment]a(b)[/attachment] ![Attachment](local://fa-file) [uml](mention://attachment/lecture/3/a.png)")
+        XCTAssertEqual(rendered, "[attachment]a(b)[/attachment] ![\(String(localized: .markdownAttachment))](local://fa-file) [uml](mention://attachment/lecture/3/a.png)")
     }
 }
