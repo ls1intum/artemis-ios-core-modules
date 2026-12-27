@@ -13,7 +13,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You entered your password incorrectly. Solve the capture to continue."
+            "value" : "You entered your password incorrectly. Solve the CAPTCHA to continue."
           }
         }
       }
@@ -440,6 +440,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your Username"
+          }
+        }
+      }
+    },
+    "loginSamlPageFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anmeldeseite konnte nicht geöffnet werden. Bitte versuche es später erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sign-in page could not be opened. Please try again later."
           }
         }
       }

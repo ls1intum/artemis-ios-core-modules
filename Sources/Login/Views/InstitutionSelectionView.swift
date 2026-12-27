@@ -13,6 +13,7 @@ import UserStore
 
 public struct InstitutionSelectionView: View {
     @Binding var institution: InstitutionIdentifier
+    @State private var viewModel = InstitutionSelectionViewModel()
 
     var handleProfileInfoCompletion: @MainActor (ProfileInfo?) -> Void
 
@@ -29,11 +30,13 @@ public struct InstitutionSelectionView: View {
             Group {
                 if case .custom = institutionIdentifier {
                     CustomInstanceCell(
+                        viewModel: viewModel,
                         currentInstitution: $institution,
                         institution: institutionIdentifier,
                         handleProfileInfoCompletion: handleProfileInfoCompletion)
                 } else {
                     InstanceCell(
+                        viewModel: viewModel,
                         currentInstitution: $institution,
                         institution: institutionIdentifier,
                         handleProfileInfoCompletion: handleProfileInfoCompletion)
@@ -42,17 +45,19 @@ public struct InstitutionSelectionView: View {
             .listRowSeparator(.hidden)
         }
         .listStyle(.plain)
+        .disabled(viewModel.isSelecting)
+        .alert(.accountSelectArtemisInstanceError, isPresented: $viewModel.showError, actions: { })
+        .onDisappear(perform: viewModel.cancel)
     }
 }
 
 private struct CustomInstanceCell: View {
     @Environment(\.dismiss) var dismiss
 
+    let viewModel: InstitutionSelectionViewModel
     @Binding var currentInstitution: InstitutionIdentifier
 
     @State private var customUrl = ""
-    @State private var showErrorAlert = false
-    @State private var isLoading = false
 
     var institution: InstitutionIdentifier
     var handleProfileInfoCompletion: @MainActor (ProfileInfo?) -> Void
@@ -77,17 +82,11 @@ private struct CustomInstanceCell: View {
                 .background(Color.gray.opacity(0.2))
             Button(.select, action: select)
                 .buttonStyle(ArtemisButton())
-                .loadingIndicator(isLoading: $isLoading)
-                .alert(.accountSelectArtemisInstanceError, isPresented: $showErrorAlert, actions: { })
+                .loadingIndicator(isLoading: .constant(viewModel.isSelecting(institution)))
         }
         .frame(maxWidth: .infinity)
         .padding(.l)
         .cardModifier()
-        .onChange(of: currentInstitution) {
-            if case .custom(let url) = institution {
-                customUrl = url?.absoluteString ?? ""
-            }
-        }
         .onAppear {
             if case .custom(let url) = currentInstitution {
                 customUrl = url?.absoluteString ?? ""
@@ -98,24 +97,12 @@ private struct CustomInstanceCell: View {
     @MainActor
     func select() {
         guard let url = CustomInstanceURL.normalized(customUrl) else {
-            showErrorAlert = true
+            viewModel.showError = true
             return
         }
-        UserSessionFactory.shared.saveInstitution(identifier: .custom(url))
-
-        isLoading = true
-
         Task {
-            let result = await ProfileInfoServiceFactory.shared.getProfileInfo()
-            isLoading = false
-            switch result {
-            case .loading:
-                isLoading = true
-            case .failure:
-                showErrorAlert = true
-                UserSessionFactory.shared.saveInstitution(identifier: .tum)
-            case .done(let response):
-                handleProfileInfoCompletion(response)
+            if let profileInfo = await viewModel.select(.custom(url)) {
+                handleProfileInfoCompletion(profileInfo)
                 dismiss()
             }
         }
@@ -125,10 +112,8 @@ private struct CustomInstanceCell: View {
 private struct InstanceCell: View {
     @Environment(\.dismiss) var dismiss
 
+    let viewModel: InstitutionSelectionViewModel
     @Binding var currentInstitution: InstitutionIdentifier
-
-    @State private var showErrorAlert = false
-    @State private var isLoading = false
 
     var institution: InstitutionIdentifier
     var handleProfileInfoCompletion: @MainActor (ProfileInfo?) -> Void
@@ -148,25 +133,15 @@ private struct InstanceCell: View {
         .frame(maxWidth: .infinity)
         .padding(.l)
         .cardModifier()
-        .loadingIndicator(isLoading: $isLoading)
-        .alert(.accountSelectArtemisInstanceError, isPresented: $showErrorAlert, actions: { })
+        .loadingIndicator(isLoading: .constant(viewModel.isSelecting(institution)))
         .onTapGesture(perform: select)
     }
 
     @MainActor
     func select() {
-        UserSessionFactory.shared.saveInstitution(identifier: institution)
         Task {
-            let result = await ProfileInfoServiceFactory.shared.getProfileInfo()
-            isLoading = false
-            switch result {
-            case .loading:
-                isLoading = true
-            case .failure:
-                showErrorAlert = true
-                UserSessionFactory.shared.saveInstitution(identifier: .tum)
-            case .done(let response):
-                handleProfileInfoCompletion(response)
+            if let profileInfo = await viewModel.select(institution) {
+                handleProfileInfoCompletion(profileInfo)
                 dismiss()
             }
         }
@@ -206,6 +181,6 @@ private struct InstitutionLogo: View {
 
 extension InstitutionIdentifier {
     var logo: URL? {
-        URL(string: "public/images/logo.png", relativeTo: self.baseURL)
+        baseURL.flatMap { URL(string: "public/images/logo.png", relativeTo: $0) }
     }
 }

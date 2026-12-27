@@ -63,7 +63,7 @@ public struct LoginView: View {
                                     Button(.loginPerformLoginButtonText) {
                                         Task { await viewModel.login() }
                                     }
-                                    .disabled(viewModel.password.count < 8)
+                                    .disabled(!viewModel.canSubmitPassword)
                                     .buttonStyle(ArtemisButton())
 
                                     // note: this case is only possible if university artemis instance does not have /login-options ednpoint yet
@@ -140,6 +140,11 @@ public struct LoginView: View {
                     await viewModel.fetchLoginOptions()
                 }
             } else if focusedField == .password {
+                guard viewModel.canSubmitPassword else {
+                    // The return key ends the editing otherwise.
+                    focusedField = .password
+                    return
+                }
                 focusedField = nil
                 Task {
                     await viewModel.login()
