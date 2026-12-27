@@ -1650,6 +1650,57 @@
         }
       }
     },
+    "notificationSetupDenied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benachrichtigungen sind für Artemis deaktiviert. Erlaube sie in der App „Einstellungen“ oder tippe auf „Überspringen“, um ohne sie fortzufahren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications are turned off for Artemis. Allow them in the Settings app, or tap Skip to continue without them."
+          }
+        }
+      }
+    },
+    "notificationSetupFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benachrichtigungen konnten nicht eingerichtet werden. Versuche es erneut oder tippe auf „Überspringen“, um ohne sie fortzufahren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications could not be set up. Try again, or tap Skip to continue without them."
+          }
+        }
+      }
+    },
+    "notificationSetupTimedOut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Einrichten der Benachrichtigungen dauert zu lange. Versuche es erneut oder tippe auf „Überspringen“, um ohne sie fortzufahren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setting up notifications is taking too long. Try again, or tap Skip to continue without them."
+          }
+        }
+      }
+    },
     "plagiarismCaseVerdictBody" : {
       "extractionState" : "manual",
       "localizations" : {

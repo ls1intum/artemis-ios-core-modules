@@ -6,6 +6,7 @@
 import APIClient
 import Common
 import Foundation
+import Synchronization
 import UserStore
 
 /// Runs the push registration requests of this device one after another.
@@ -19,12 +20,12 @@ actor PushRegistrationQueue {
     /// An operation of the login session it was made for. The device token stays the same across logins, so a request
     /// is only the same request, and its result only valid, for the session it was made for.
     enum Operation: Equatable {
-        case register(deviceToken: String, sessionID: UUID)
+        case register(deviceToken: String, sessionID: UUID, withdrawals: Int = 0)
         case unregister(sessionID: UUID)
 
         var sessionID: UUID {
             switch self {
-            case .register(_, let sessionID):
+            case .register(_, let sessionID, _):
                 sessionID
             case .unregister(let sessionID):
                 sessionID
@@ -39,6 +40,14 @@ actor PushRegistrationQueue {
 
     private let currentSessionID: @Sendable () -> UUID?
 
+    /// How often the user withdrew the registration by skipping the setup. A registration keeps the number it was made
+    /// with, so a request that is already on its way is recognised as withdrawn, while a later attempt is a new one.
+    private let withdrawalCount = Mutex(0)
+
+    nonisolated var withdrawals: Int {
+        withdrawalCount.withLock { $0 }
+    }
+
     /// The session whose device was unregistered. The logout ends that session right after, so a registration that was
     /// still waiting must not put the device back for the user who is leaving.
     private var unregisteredSessionID: UUID?
@@ -48,6 +57,10 @@ actor PushRegistrationQueue {
 
     init(currentSessionID: @escaping @Sendable () -> UUID? = { UserSessionFactory.shared.sessionID }) {
         self.currentSessionID = currentSessionID
+    }
+
+    nonisolated func withdrawRegistrations() {
+        withdrawalCount.withLock { $0 += 1 }
     }
 
     func run(_ operation: Operation, _ body: @escaping Body) async -> NetworkResponse {

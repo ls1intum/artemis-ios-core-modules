@@ -132,6 +132,15 @@ final class PushNotificationServiceRegistrationTests: XCTestCase {
         XCTAssertEqual(session.getCurrentNotificationDeviceConfiguration()?.notificationsEncryptionKey, "key")
     }
 
+    func testLateKeyReplacesTheErrorOfTheSetup() async {
+        _ = await registerAcrossSessionChange(response: keyResponse) { [session] in
+            session?.notificationSetupError = UserFacingError(title: "Taking too long")
+        }
+
+        XCTAssertEqual(session.getCurrentNotificationDeviceConfiguration()?.notificationsEncryptionKey, "key")
+        XCTAssertNil(session.notificationSetupError)
+    }
+
     func testErrorOfTheCurrentSessionIsShown() async {
         _ = await registerAcrossSessionChange(response: errorResponse) {}
 
