@@ -34,7 +34,7 @@ extension LoginViewModel: ASAuthorizationControllerDelegate {
             Logger.authorization.log("The user cancelled passkey authorization.")
         } catch {
             Logger.authorization.error("Passkey authorization failed: \(error.localizedDescription)")
-            self.error = .init(title: "Passkey authorization failed: \(error.localizedDescription)")
+            self.error = .init(title: String(localized: .loginPasskeyFailed(error.localizedDescription)))
         }
     }
 
