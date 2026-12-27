@@ -51,7 +51,7 @@ enum NotificationPreviewText {
         var text: String
     }
 
-    static let imagePlaceholder = "[image 🏞️]"
+    static var imagePlaceholder: String { String(localized: .notificationPreviewImage) }
 
     /// Reference tags whose content has the form `label(payload)`, with the prefix shown before the label.
     private static let referencePrefixes: [String: String] = [
