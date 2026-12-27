@@ -1,189 +1,189 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "decodingError" : {
+    "errorContentNotFound" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fehler beim Lesen der Antwort"
+            "value" : "Dieser Inhalt wurde nicht gefunden. Möglicherweise wurde er entfernt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Decoding Error"
+            "value" : "This content was not found. It may have been removed."
           }
         }
       }
     },
-    "encodingError" : {
+    "errorImageUnusable" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fehler beim Erstellen der Anfrage"
+            "value" : "Das Bild konnte nicht verarbeitet werden. Bitte wähle ein anderes aus."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encoding Error"
+            "value" : "The image could not be processed. Please choose another one."
           }
         }
       }
     },
-    "httpResponseError" : {
+    "errorNoConnection" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fehler in der HTTP-Antwort"
+            "value" : "Der Server ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HTTP Response Error"
+            "value" : "The server could not be reached. Check your internet connection and try again."
           }
         }
       }
     },
-    "imageCompressionFailed" : {
+    "errorNotAllowed" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Bild konnte nicht komprimiert werden"
+            "value" : "Dazu hast du keine Berechtigung."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Image Compression Failed"
+            "value" : "You are not allowed to do this."
           }
         }
       }
     },
-    "invalidURL" : {
+    "errorServerProblem" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ungültige URL"
+            "value" : "Der Server hat gerade ein Problem. Bitte versuche es später erneut."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Invalid URL"
+            "value" : "The server has a problem right now. Please try again later."
           }
         }
       }
     },
-    "messageWithStatusCode" : {
+    "errorSessionEnded" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (Statuscode: %@)"
+            "value" : "Deine Sitzung ist beendet. Bitte melde dich erneut an."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (Status Code: %@)"
+            "value" : "Your session has ended. Please sign in again."
           }
         }
       }
     },
-    "networkError" : {
+    "errorSignInRejected" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Netzwerkfehler"
+            "value" : "Deine Anmeldung wurde nicht akzeptiert. Bitte melde dich erneut an."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Network Error"
+            "value" : "Your sign-in was not accepted. Please sign in again."
           }
         }
       }
     },
-    "notHTTPResponse" : {
+    "errorTitle" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine HTTP-Antwort"
+            "value" : "Etwas ist schiefgelaufen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not a HTTP response"
+            "value" : "Something went wrong"
           }
         }
       }
     },
-    "otherError" : {
+    "errorTitleConnection" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fehler"
+            "value" : "Keine Verbindung"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Error"
+            "value" : "No connection"
           }
         }
       }
     },
-    "sessionEnded" : {
+    "errorUnexpected" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sitzung beendet"
+            "value" : "Deine Anfrage konnte nicht ausgeführt werden. Bitte versuche es erneut."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Session Ended"
+            "value" : "Your request could not be completed. Please try again."
           }
         }
       }
     },
-    "wrongParameters" : {
+    "errorUnreadableResponse" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Falsche Parameter"
+            "value" : "Die Antwort des Servers konnte nicht gelesen werden. Bitte aktualisiere die App oder versuche es später erneut."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wrong Parameters"
+            "value" : "The answer of the server could not be read. Please update the app or try again later."
           }
         }
       }

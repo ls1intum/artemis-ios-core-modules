@@ -25,6 +25,17 @@ public final class APIClient: Sendable {
         await sendRequest(request, currentTry: currentTry, loginSession: UserSession.sessionOfNewRequest(in: UserSessionFactory.shared))
     }
 
+    /// The error for a refused request. The user reads a general text, so the cause is logged here.
+    private func refusal(of request: URLRequest, response: HTTPURLResponse, data: Data) -> APIClientError {
+        let artemisError = response.value(forHTTPHeaderField: "X-artemisApp-error")
+        let error = try? JSONDecoder().decode(UserFacingError.self, from: data)
+        log.error("request \(request) failed: \(response.statusCode), \(artemisError ?? "no header"), \(error?.message ?? "no message"), \(error?.detail ?? "no detail")")
+        if let error {
+            return .jhipsterError(error: error)
+        }
+        return .httpURLResponseError(statusCode: HTTPStatusCode(rawValue: response.statusCode), artemisError: artemisError)
+    }
+
     private func sendRequest<T: Decodable>(_ request: MultipartFormDataRequest,
                                            currentTry: Int,
                                            loginSession: RequiredLoginSession?) async -> Result<(T, Int), APIClientError> {
@@ -50,16 +61,7 @@ public final class APIClient: Sendable {
             }
 
             if case 400..<600 = response.statusCode {
-                do {
-                    let decoder = JSONDecoder()
-                    let error = try decoder.decode(UserFacingError.self, from: data)
-                    return .failure(.jhipsterError(error: error))
-                } catch {
-                    let httpStatusCode = HTTPStatusCode(rawValue: response.statusCode)
-                    log.error("request \(urlRequest) failed: \(httpStatusCode ?? .unknown)")
-                    return .failure(.httpURLResponseError(statusCode: httpStatusCode,
-                                                          artemisError: response.value(forHTTPHeaderField: "X-artemisApp-error")))
-                }
+                return .failure(refusal(of: urlRequest, response: response, data: data))
             }
 
             /*
@@ -139,15 +141,7 @@ public final class APIClient: Sendable {
             }
 
             if case 400..<600 = response.statusCode {
-                do {
-                    let decoder = JSONDecoder()
-                    let error = try decoder.decode(UserFacingError.self, from: data)
-                    return .failure(.jhipsterError(error: error))
-                } catch {
-                    let httpStatusCode = HTTPStatusCode(rawValue: response.statusCode)
-                    log.error("request \(urlRequest) failed: \(httpStatusCode ?? .unknown)")
-                    return .failure(.httpURLResponseError(statusCode: httpStatusCode, artemisError: response.value(forHTTPHeaderField: "X-artemisApp-error")))
-                }
+                return .failure(refusal(of: urlRequest, response: response, data: data))
             }
 
             /*
