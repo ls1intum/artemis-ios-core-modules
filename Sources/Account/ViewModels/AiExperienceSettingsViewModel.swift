@@ -33,6 +33,10 @@ class AiExperienceSettingsViewModel {
         selectionTimestamp = user?.selectedLLMUsageTimestamp
     }
 
+    func isSelected(_ option: AiSelectionDecision) -> Bool {
+        option == selection
+    }
+
     /// Refreshes the account from the server so a change made elsewhere (e.g. the web client)
     /// is reflected instead of the possibly stale cached value.
     func load() async {
