@@ -14,7 +14,7 @@ import UserStore
 public enum SignOutResult: Sendable {
     /// The login ended on this device, or had ended already.
     case signedOut
-    /// The device could not be deregistered, so the login was kept. The error says why, if there is one to show.
+    /// The deregistration of the device ended without a result, so the login was kept. The error says why, if there is one to show.
     case failed(UserFacingError?)
 }
 
@@ -76,10 +76,9 @@ public final class SignOutService {
         case .success:
             removeEncryptionKey(of: sessionID)
         case .failure(let error):
-            log.error(error.localizedDescription)
-            guard Self.allowsLocalSignOut(after: error) else {
-                return .failed(UserFacingError(title: error.localizedDescription))
-            }
+            // Neither a refusal of the server nor a missing connection may keep the user signed in. The end of the
+            // session removes the key of the notifications. Retry limitations are documented in docs/known-limitations.md.
+            log.error("Device deregistration failed: \(error)")
         case nil:
             // The deregistration did not answer in time, which counts like a deregistration while offline.
             log.error("Device deregistration did not answer in time")
@@ -89,17 +88,6 @@ public final class SignOutService {
         _ = await Self.value(of: endServerSession, in: sessionID, within: serverLogoutTimeLimit)
         APIClient().performLogout(ifCurrent: sessionID)
         return .signedOut
-    }
-
-    /// Keeps the local sign-out available when the server cannot deregister the device or cannot be reached. Retry
-    /// limitations are documented in docs/known-limitations.md. A session that ended meanwhile has nothing left to keep.
-    private static func allowsLocalSignOut(after error: Error) -> Bool {
-        switch error as? APIClientError {
-        case .httpURLResponseError(statusCode: .methodNotAllowed, _), .networkError, .sessionEnded:
-            true
-        default:
-            false
-        }
     }
 
     private func removeEncryptionKey(of sessionID: UUID) {
