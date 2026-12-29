@@ -40,6 +40,18 @@ final class NotificationCategoryTests: XCTestCase {
         ])
     }
 
+    func testCourseUpdatesOfferTheirActionsOnlyToAnAppThatHandlesThem() {
+        let category = PushNotificationHandler.courseUpdateCategory(includingActions: true)
+
+        XCTAssertEqual(category.actions.map(\.identifier), [
+            PushNotificationActionIdentifiers.openCourse,
+            PushNotificationActionIdentifiers.markAsRead
+        ])
+        XCTAssertEqual(category.actions.map(\.title), ["Open course", "Mark as read"])
+        XCTAssertEqual(category.actions.first?.options, .foreground)
+        XCTAssertTrue(PushNotificationHandler.courseUpdateCategory(includingActions: false).actions.isEmpty)
+    }
+
     // MARK: - Hidden previews
 
     func testHiddenPreviewOfAMessageShowsSenderAndConversation() {
@@ -50,7 +62,7 @@ final class NotificationCategoryTests: XCTestCase {
     }
 
     func testHiddenPreviewOfACourseUpdateShowsOnlyItsTitle() {
-        let category = PushNotificationHandler.courseUpdateCategory()
+        let category = PushNotificationHandler.courseUpdateCategory(includingActions: false)
 
         XCTAssertEqual(category.options, .hiddenPreviewsShowTitle)
         XCTAssertEqual(category.hiddenPreviewsBodyPlaceholder, "Course update")
@@ -67,6 +79,6 @@ final class NotificationCategoryTests: XCTestCase {
         let notification = try JSONDecoder().decode(PushNotification.self, from: Data(body.utf8))
         let content = await PushNotificationHandler.prepareNotification(notification, sessionID: nil)
 
-        XCTAssertEqual(content?.categoryIdentifier, PushNotificationHandler.courseUpdateCategory().identifier)
+        XCTAssertEqual(content?.categoryIdentifier, PushNotificationHandler.courseUpdateCategory(includingActions: false).identifier)
     }
 }

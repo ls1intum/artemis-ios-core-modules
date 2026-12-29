@@ -102,11 +102,13 @@ public class PushNotificationHandler {
                 ? PushNotificationActionIdentifiers.announcement
                 : PushNotificationActionIdentifiers.communication
             content.userInfo[PushNotificationUserInfoKeys.priority] = notificationDto.priorityClass.relevanceScore
-        } else if let courseUpdate = displayable as? CourseBaseNotification, let courseId = courseUpdate.courseId {
+        } else if let courseUpdate = displayable as? CourseBaseNotification,
+                  let courseUpdateInfo = PushNotificationCourseUpdateInfo(courseUpdate) {
             // The updates of a course share a stack, apart from the stacks of its conversations.
-            content.threadIdentifier = "course-\(courseId)"
+            content.threadIdentifier = "course-\(courseUpdateInfo.courseId)"
             content.categoryIdentifier = PushNotificationActionIdentifiers.courseUpdate
             content.userInfo[PushNotificationUserInfoKeys.courseIcon] = courseUpdate.courseIconUrl
+            content.userInfo[PushNotificationUserInfoKeys.courseUpdateInfo] = try? JSONEncoder().encode(courseUpdateInfo)
         }
 
         return content
@@ -114,8 +116,13 @@ public class PushNotificationHandler {
 
     /// Registers supported notification actions to iOS.
     /// Call this upon application launch.
-    public static func registerNotificationCategories() {
-        UNUserNotificationCenter.current().setNotificationCategories([communicationCategory(), announcementCategory(), courseUpdateCategory()])
+    /// - Parameter includingCourseActions: Whether the app handles `openCourse` and `markAsRead` for course updates.
+    public static func registerNotificationCategories(includingCourseActions: Bool = false) {
+        UNUserNotificationCenter.current().setNotificationCategories([
+            communicationCategory(),
+            announcementCategory(),
+            courseUpdateCategory(includingActions: includingCourseActions)
+        ])
     }
 
     /// The category of message notifications with the actions the user can choose from the notification. While previews
@@ -138,10 +145,6 @@ public class PushNotificationHandler {
 
     /// The actions that every message notification offers.
     private static func messageActions() -> [UNNotificationAction] {
-        let markAsReadAction = UNNotificationAction(
-            identifier: PushNotificationActionIdentifiers.markAsRead,
-            title: String(localized: .markAsRead),
-            icon: .init(systemImageName: "checkmark.message"))
 
         let saveMessageAction = UNNotificationAction(
             identifier: PushNotificationActionIdentifiers.saveMessage,
@@ -153,7 +156,14 @@ public class PushNotificationHandler {
             title: String(localized: .muteChannel),
             icon: .init(systemImageName: "speaker.slash"))
 
-        return [markAsReadAction, saveMessageAction, muteChannelAction]
+        return [markAsReadAction(), saveMessageAction, muteChannelAction]
+    }
+
+    private static func markAsReadAction() -> UNNotificationAction {
+        UNNotificationAction(
+            identifier: PushNotificationActionIdentifiers.markAsRead,
+            title: String(localized: .markAsRead),
+            icon: .init(systemImageName: "checkmark.message"))
     }
 
     private static func messageCategory(_ identifier: String, actions: [UNNotificationAction]) -> UNNotificationCategory {
@@ -167,10 +177,16 @@ public class PushNotificationHandler {
 
     /// The category of the updates of a course. While previews are hidden, only the title is shown, such as
     /// "Exercise released", and not which exercise it is.
-    static func courseUpdateCategory() -> UNNotificationCategory {
-        UNNotificationCategory(
+    static func courseUpdateCategory(includingActions: Bool) -> UNNotificationCategory {
+        let openCourseAction = UNNotificationAction(
+            identifier: PushNotificationActionIdentifiers.openCourse,
+            title: String(localized: .openCourse),
+            options: .foreground,
+            icon: .init(systemImageName: "book"))
+
+        return UNNotificationCategory(
             identifier: PushNotificationActionIdentifiers.courseUpdate,
-            actions: [],
+            actions: includingActions ? [openCourseAction, markAsReadAction()] : [],
             intentIdentifiers: [],
             hiddenPreviewsBodyPlaceholder: String(localized: .courseUpdate),
             options: .hiddenPreviewsShowTitle)
@@ -220,6 +236,7 @@ public class PushNotificationActionIdentifiers {
     public static let markAsRead = "markAsRead"
     public static let saveMessage = "saveMessage"
     public static let muteChannel = "muteChannel"
+    public static let openCourse = "openCourse"
     static let communication = "communication"
     static let announcement = "announcement"
     static let courseUpdate = "courseUpdate"
@@ -232,6 +249,7 @@ public class PushNotificationUserInfoKeys {
     static let priority = "priority"
     static let isSilent = "isSilent"
     static let courseIcon = "courseIcon"
+    static let courseUpdateInfo = "courseUpdateInfo"
 }
 
 public class LocalNotificationIdentifiers {

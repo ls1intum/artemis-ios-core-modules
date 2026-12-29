@@ -1108,6 +1108,23 @@
         }
       }
     },
+    "openCourse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurs öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open course"
+          }
+        }
+      }
+    },
     "plagiarismCaseVerdictBody" : {
       "extractionState" : "manual",
       "localizations" : {
