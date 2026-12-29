@@ -239,13 +239,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modernste LLMs wie GPT-5"
+            "value" : "Neueste LLMs wie GPT-6"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "State-of-the-art LLMs like GPT-5"
+            "value" : "State-of-the-art LLMs like GPT-6"
           }
         }
       }
@@ -426,13 +426,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ideal für höchsten Datenschutz, aber mit einigen Einschränkungen"
+            "value" : "Ideal für höchsten Datenschutz, bei etwas geringerer Qualität. Die KI läuft im universitären Rechenzentrum, nicht auf diesem Gerät."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ideal for highest privacy, but with some limitations"
+            "value" : "Ideal for highest privacy, with slightly lower quality. The AI runs in the university datacenter, not on this device."
           }
         }
       }
@@ -460,13 +460,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neueste Open-Source-LLMs wie GPT-OSS"
+            "value" : "Neueste Open-Source-LLMs wie Qwen 4"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Latest open-source LLMs like GPT-OSS"
+            "value" : "Latest open-source LLMs like Qwen 4"
           }
         }
       }
@@ -494,13 +494,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geringere Antwortqualität"
+            "value" : "Etwas geringere Antwortqualität"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lower response quality"
+            "value" : "Slightly lower response quality"
           }
         }
       }
@@ -511,13 +511,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Langsamere Antwortzeiten"
+            "value" : "Etwas langsamere Antwortzeiten"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slower response times"
+            "value" : "Slightly slower response times"
           }
         }
       }
@@ -528,13 +528,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lokal"
+            "value" : "Lokale KI"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On-premise"
+            "value" : "On-premise AI"
           }
         }
       }
