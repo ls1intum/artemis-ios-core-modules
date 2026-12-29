@@ -1786,19 +1786,36 @@
         }
       }
     },
+    "push_notification_settings_course_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche Benachrichtigungen du erhältst, kannst du später für jeden Kurs einzeln einstellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can choose for each course later which notifications you receive."
+          }
+        }
+      }
+    },
     "push_notification_settings_receive_information" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Push-Benachrichtigungen sind Ende-zu-Ende-verschlüsselt. Weitere Einstellungen kannst du später in deinen Profileinstellungen aktivieren oder deaktivieren."
+            "value" : "Push-Benachrichtigungen erreichen dein Gerät über einen Dienst von Apple. Sie sind Ende-zu-Ende-verschlüsselt, Apple kann ihren Inhalt also nicht lesen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Push notifications are end-to-end encrypted. Additional preferences can be activated or deactivated in your profile settings later."
+            "value" : "Push notifications reach your device through a service of Apple. They are end-to-end encrypted, so Apple cannot read their content."
           }
         }
       }

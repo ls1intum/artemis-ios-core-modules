@@ -30,7 +30,10 @@ public struct PushNotificationSetupView: View {
                 }
             Text(.pushNotificationSettingsReceiveLabel)
                 .bold()
-            Text(.pushNotificationSettingsReceiveInformation)
+            VStack(spacing: .m) {
+                Text(.pushNotificationSettingsReceiveInformation)
+                Text(.pushNotificationSettingsCourseHint)
+            }
                 .font(.caption)
                 .padding(.l)
             Button(.register) {

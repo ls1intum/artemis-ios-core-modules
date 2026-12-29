@@ -12,6 +12,23 @@
       },
       "shouldTranslate" : false
     },
+    "loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird geladen…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading…"
+          }
+        }
+      }
+    },
     "retryButton" : {
       "extractionState" : "manual",
       "localizations" : {

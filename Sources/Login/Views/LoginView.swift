@@ -31,9 +31,17 @@ public struct LoginView: View {
                         header
                         // first, always ask for username
                         if viewModel.authenticationPhase == .username {
-                            Text(.loginEnterUsernameToContinue(viewModel.institution.shortName))
-                                .font(.customBody)
-                                .multilineTextAlignment(.center)
+                            VStack(spacing: .s) {
+                                Text(viewModel.usernamePrompt)
+                                    .font(.customBody)
+                                if let serverAddress = viewModel.serverAddress {
+                                    Text(.loginServerAddress(serverAddress))
+                                        .font(.callout)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 520)
                             VStack(spacing: .l) {
                                 usernameInput
                             }.frame(maxWidth: 520)
