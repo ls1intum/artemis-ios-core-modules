@@ -711,6 +711,23 @@
         }
       }
     },
+    "courseUpdate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kursaktualisierung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Course update"
+          }
+        }
+      }
+    },
     "deleteChannelSettingsName" : {
       "extractionState" : "manual",
       "localizations" : {

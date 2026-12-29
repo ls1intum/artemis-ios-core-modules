@@ -96,6 +96,7 @@ public class PushNotificationHandler {
         } else if let courseUpdate = displayable as? CourseBaseNotification, let courseId = courseUpdate.courseId {
             // The updates of a course share a stack, apart from the stacks of its conversations.
             content.threadIdentifier = "course-\(courseId)"
+            content.categoryIdentifier = PushNotificationActionIdentifiers.courseUpdate
         }
 
         return content
@@ -104,10 +105,11 @@ public class PushNotificationHandler {
     /// Registers supported notification actions to iOS.
     /// Call this upon application launch.
     public static func registerNotificationCategories() {
-        UNUserNotificationCenter.current().setNotificationCategories([communicationCategory()])
+        UNUserNotificationCenter.current().setNotificationCategories([communicationCategory(), courseUpdateCategory()])
     }
 
-    /// The category of message notifications with the actions the user can choose from the notification.
+    /// The category of message notifications with the actions the user can choose from the notification. While previews
+    /// are hidden, for example on a locked device, the sender and the conversation are shown without the message.
     static func communicationCategory() -> UNNotificationCategory {
         let replyAction = UNTextInputNotificationAction(
             identifier: PushNotificationActionIdentifiers.reply,
@@ -135,7 +137,19 @@ public class PushNotificationHandler {
             identifier: PushNotificationActionIdentifiers.communication,
             actions: [replyAction, markAsReadAction, saveMessageAction, muteChannelAction],
             intentIdentifiers: [],
-            options: [])
+            hiddenPreviewsBodyPlaceholder: String(localized: .artemisAppConversationNotificationTitleNewMessage),
+            options: [.hiddenPreviewsShowTitle, .hiddenPreviewsShowSubtitle])
+    }
+
+    /// The category of the updates of a course. While previews are hidden, only the title is shown, such as
+    /// "Exercise released", and not which exercise it is.
+    static func courseUpdateCategory() -> UNNotificationCategory {
+        UNNotificationCategory(
+            identifier: PushNotificationActionIdentifiers.courseUpdate,
+            actions: [],
+            intentIdentifiers: [],
+            hiddenPreviewsBodyPlaceholder: String(localized: .courseUpdate),
+            options: .hiddenPreviewsShowTitle)
     }
 
     /// Schedules a local notification that will be sent to the user when the current
@@ -183,6 +197,7 @@ public class PushNotificationActionIdentifiers {
     public static let saveMessage = "saveMessage"
     public static let muteChannel = "muteChannel"
     static let communication = "communication"
+    static let courseUpdate = "courseUpdate"
 }
 
 public class PushNotificationUserInfoKeys {
