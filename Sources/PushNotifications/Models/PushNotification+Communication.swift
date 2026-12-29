@@ -13,8 +13,9 @@ extension CoursePushNotification {
         switch self {
         case .newAnnouncement(let notification):
             return PushNotificationCommunicationInfo(author: notification.authorName ?? "",
-                                                     channel: String(localized: .artemisAppGroupNotificationTitleNewAnnouncementPost),
+                                                     channel: String(localized: .announcement),
                                                      course: notification.courseTitle ?? "",
+                                                     kind: .announcement,
                                                      userId: notification.authorId ?? 0,
                                                      courseId: notification.courseId ?? 0,
                                                      channelId: notification.channelId ?? 0,
@@ -51,8 +52,9 @@ extension CoursePushNotification {
                                                      isReply: isReply)
         case .newPost(let notification):
             return PushNotificationCommunicationInfo(author: notification.authorName ?? "",
-                                                     channel: notification.channelName ?? "",
+                                                     channel: notification.conversationTitle,
                                                      course: notification.courseTitle ?? "",
+                                                     kind: notification.channelType.flatMap(PushNotificationConversationKind.init(rawValue:)),
                                                      userId: notification.authorId ?? 0,
                                                      courseId: notification.courseId ?? 0,
                                                      channelId: notification.channelId ?? 0,
@@ -67,10 +69,30 @@ extension CoursePushNotification {
     }
 }
 
+/// What a message was posted in, as far as the push tells.
+enum PushNotificationConversationKind: String, Codable {
+    case announcement
+    case channel
+    case groupChat
+    case oneToOneChat
+
+    /// The same symbols as in the conversation list. A one-to-one chat shows the picture of its author instead.
+    var systemImage: String? {
+        switch self {
+        case .announcement: "megaphone.fill"
+        case .channel: "number"
+        case .groupChat: "person.3.fill"
+        case .oneToOneChat: nil
+        }
+    }
+}
+
 public struct PushNotificationCommunicationInfo: Codable, Sendable {
     let author: String
     let channel: String
     let course: String
+    /// `nil` for answers and mentions, whose push does not say it, and for notifications delivered by older versions.
+    var kind: PushNotificationConversationKind?
     let userId: Int
     public let courseId: Int
     public let channelId: Int
@@ -90,6 +112,20 @@ public extension PushNotificationCommunicationInfo {
 
     init(with data: Data) throws {
         self = try JSONDecoder().decode(Self.self, from: data)
+    }
+
+    /// Whether the message is from a chat with only its author. A push without a kind names such a chat after its author.
+    internal var isOneToOne: Bool {
+        kind == .oneToOneChat || (kind == nil && channel == author)
+    }
+
+    /// The name of the conversation for a notification, or `nil` for a one-to-one chat, which the author stands for.
+    /// It carries the course, because iOS has no line of its own for it.
+    internal var groupName: String? {
+        if isOneToOne {
+            return nil
+        }
+        return course.isEmpty ? channel : "\(channel) (\(course))"
     }
 
     /// Groups answers by the thread they belong to and other messages by their conversation.

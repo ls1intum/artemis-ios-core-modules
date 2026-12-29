@@ -93,6 +93,9 @@ public class PushNotificationHandler {
             content.userInfo[PushNotificationUserInfoKeys.communicationInfo] = communicationInfo.asData
             content.threadIdentifier = communicationInfo.threadIdentifier
             content.categoryIdentifier = PushNotificationActionIdentifiers.communication
+        } else if let courseUpdate = displayable as? CourseBaseNotification, let courseId = courseUpdate.courseId {
+            // The updates of a course share a stack, apart from the stacks of its conversations.
+            content.threadIdentifier = "course-\(courseId)"
         }
 
         return content

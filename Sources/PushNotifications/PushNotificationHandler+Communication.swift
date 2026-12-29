@@ -31,7 +31,7 @@ public extension PushNotificationHandler {
 
         // Will be read out by Siri, subtitle shown on Apple Watch in Notification Center
         content.title = info.author
-        content.subtitle = intent.speakableGroupName?.spokenPhrase ?? info.channel
+        content.subtitle = info.groupName ?? info.course
         content.body = info.messageContent
 
         content.threadIdentifier = info.threadIdentifier
@@ -39,32 +39,58 @@ public extension PushNotificationHandler {
         return intent
     }
 
-    private static func createIntent(info: PushNotificationCommunicationInfo) async -> INSendMessageIntent {
-        let image = try? await getUserImage(for: info.author, with: "\(info.userId)", from: info.profilePicUrl)
-        let person = INPerson(personHandle: .init(value: "\(info.userId)", type: .unknown),
+    static func createIntent(info: PushNotificationCommunicationInfo) async -> INSendMessageIntent {
+        let senderImage = try? await getUserImage(for: info.author, with: "\(info.userId)", from: info.profilePicUrl)
+        let sender = INPerson(personHandle: .init(value: "\(info.userId)", type: .unknown),
                               nameComponents: try? .init(info.author),
                               displayName: info.author,
-                              image: image,
+                              image: senderImage,
                               contactIdentifier: "\(info.userId)",
                               customIdentifier: "\(info.userId)")
 
-        let channelTitle: String
-        if info.channel == info.author {
-            channelTitle = info.course
-        } else {
-            channelTitle = "\(info.channel) (\(info.course))"
+        guard let groupName = info.groupName else {
+            // Without recipients and a group name iOS shows a direct message of its sender. It adds the user itself.
+            return sendMessageIntent(info: info, sender: sender, recipients: nil, groupName: nil)
         }
 
-        let intent = INSendMessageIntent(recipients: [person],
-                                         outgoingMessageType: .outgoingMessageText,
-                                         content: info.messageContent,
-                                         speakableGroupName: .init(spokenPhrase: channelTitle),
-                                         conversationIdentifier: "\(info.channelId)",
-                                         serviceName: nil,
-                                         sender: person,
-                                         attachments: nil)
-        intent.setImage(image, forParameterNamed: \.speakableGroupName)
+        // iOS shows the picture of a group only if the group has at least two recipients.
+        let user = INPerson(personHandle: .init(value: nil, type: .unknown),
+                            nameComponents: nil,
+                            displayName: nil,
+                            image: nil,
+                            contactIdentifier: nil,
+                            customIdentifier: nil,
+                            isMe: true,
+                            suggestionType: .none)
+        let intent = sendMessageIntent(info: info, sender: sender, recipients: [sender, user], groupName: .init(spokenPhrase: groupName))
+        let groupImage = await conversationSymbol(for: info.kind).map(INImage.init(imageData:)) ?? senderImage
+        intent.setImage(groupImage, forParameterNamed: \.speakableGroupName)
         return intent
+    }
+
+    private static func sendMessageIntent(info: PushNotificationCommunicationInfo,
+                                          sender: INPerson,
+                                          recipients: [INPerson]?,
+                                          groupName: INSpeakableString?) -> INSendMessageIntent {
+        INSendMessageIntent(recipients: recipients,
+                            outgoingMessageType: .outgoingMessageText,
+                            content: info.messageContent,
+                            speakableGroupName: groupName,
+                            conversationIdentifier: "\(info.channelId)",
+                            serviceName: nil,
+                            sender: sender,
+                            attachments: nil)
+    }
+
+    /// The symbol of a conversation, which tells an announcement, a channel and a group chat apart at a glance.
+    /// `nil` if the push does not say what the conversation is.
+    @MainActor
+    private static func conversationSymbol(for kind: PushNotificationConversationKind?) -> Data? {
+        guard let systemImage = kind?.systemImage else {
+            return nil
+        }
+        let symbol = ConversationSymbolView(systemImage: systemImage, size: 100)
+        return ImageRenderer(content: symbol).uiImage?.pngData()
     }
 
     private static func getUserImage(for user: String,
