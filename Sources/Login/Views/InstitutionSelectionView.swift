@@ -76,6 +76,11 @@ private struct CustomInstanceCell: View {
     var institution: InstitutionIdentifier
     var handleProfileInfoCompletion: @MainActor (ProfileInfo?) -> Void
 
+    /// The entry in the list has no address, unlike the server that the user entered.
+    private var isSelected: Bool {
+        if case .custom = currentInstitution { true } else { false }
+    }
+
     var body: some View {
         VStack {
             HStack {
@@ -83,12 +88,15 @@ private struct CustomInstanceCell: View {
                     .frame(width: .mediumImage)
                 Text(institution.name)
                 Spacer()
-                if currentInstitution == institution {
+                if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .frame(width: .smallImage)
                         .foregroundColor(Color.Artemis.artemisBlue)
                 }
             }
+            .accessibilityElement()
+            .accessibilityLabel(institution.name)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
 
             TextField(.accountSelectArtemisInstanceCustomInstance, text: $customUrl)
                 .textFieldStyle(ArtemisTextField())
@@ -133,22 +141,28 @@ private struct InstanceCell: View {
     var handleProfileInfoCompletion: @MainActor (ProfileInfo?) -> Void
 
     var body: some View {
-        HStack {
-            InstitutionLogo(institution: institution)
-                .frame(width: .mediumImage)
-            Text(institution.name)
-            Spacer()
-            if currentInstitution == institution {
-                Image(systemName: "checkmark.circle.fill")
-                    .frame(width: .smallImage)
-                    .foregroundColor(Color.Artemis.artemisBlue)
+        Button(action: select) {
+            HStack {
+                InstitutionLogo(institution: institution)
+                    .frame(width: .mediumImage)
+                    .accessibilityHidden(true)
+                Text(institution.name)
+                Spacer()
+                if currentInstitution == institution {
+                    Image(systemName: "checkmark.circle.fill")
+                        .frame(width: .smallImage)
+                        .foregroundColor(Color.Artemis.artemisBlue)
+                        .accessibilityHidden(true)
+                }
             }
+            .frame(maxWidth: .infinity)
+            .padding(.l)
+            .cardModifier()
+            .contentShape(.rect)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.l)
-        .cardModifier()
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(currentInstitution == institution ? .isSelected : [])
         .loadingIndicator(isLoading: .constant(viewModel.isSelecting(institution)))
-        .onTapGesture(perform: select)
     }
 
     @MainActor

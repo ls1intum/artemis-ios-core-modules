@@ -29,6 +29,8 @@ public struct FilterBarPicker<Filter: FilterPicker>: View {
                             .id(filter)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(filter.displayName)
+                    .accessibilityAddTraits(filter == selectedFilter ? .isSelected : [])
                 }
             }
         }
@@ -50,7 +52,6 @@ public struct FilterBarPicker<Filter: FilterPicker>: View {
                     .font(.headline)
             }
         }
-        .accessibilityLabel(filter.displayName)
         .padding(.horizontal, .l + .s)
         .frame(maxWidth: filter == selectedFilter ? .infinity : nil, maxHeight: .infinity)
         .background(
