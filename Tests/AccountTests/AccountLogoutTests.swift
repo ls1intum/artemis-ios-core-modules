@@ -53,9 +53,10 @@ final class AccountLogoutTests: XCTestCase {
                                                                          serverLogoutTimeLimit: timeLimit))
     }
 
-    /// Waits for the sign-out, which the view model runs in a task of its own, without a fixed delay.
-    private func waitForSignOut() async {
-        for _ in 0..<500 where UserSessionFactory.shared.sessionID != nil {
+    /// Waits until the view model has finished the sign-out, which it runs in a task of its own, without a fixed delay.
+    /// The session ends slightly earlier than `isLoading`, so waiting for the session is not enough.
+    private func waitForSignOut(of viewModel: AccountNavigationBarMenuViewModel) async {
+        for _ in 0..<500 where viewModel.isLoading {
             try? await Task.sleep(for: .milliseconds(10))
         }
     }
@@ -67,7 +68,7 @@ final class AccountLogoutTests: XCTestCase {
         }
 
         viewModel.logout()
-        await waitForSignOut()
+        await waitForSignOut(of: viewModel)
 
         XCTAssertEqual(recorder.entries, ["server logout, logged in: true, token: token-a"])
         XCTAssertNil(UserSessionFactory.shared.sessionID)
@@ -81,9 +82,7 @@ final class AccountLogoutTests: XCTestCase {
         UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
         UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: true)
         let nextSession = UserSessionFactory.shared.sessionID
-        for _ in 0..<500 where viewModel.isLoading {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        await waitForSignOut(of: viewModel)
 
         XCTAssertFalse(viewModel.isLoading)
         XCTAssertNotNil(nextSession)
@@ -98,7 +97,7 @@ final class AccountLogoutTests: XCTestCase {
         }
 
         viewModel.logout()
-        await waitForSignOut()
+        await waitForSignOut(of: viewModel)
 
         XCTAssertEqual(recorder.entries, ["started"])
         XCTAssertNil(UserSessionFactory.shared.sessionID, "The sign-out must not wait for the server")
