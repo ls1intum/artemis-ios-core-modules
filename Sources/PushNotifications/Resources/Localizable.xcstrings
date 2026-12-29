@@ -1111,6 +1111,12 @@
     "openCourse" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurs öffnen"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
