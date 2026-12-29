@@ -53,10 +53,16 @@ public class PushNotificationHandler {
                 return
             }
 
-            let request = UNNotificationRequest(identifier: UUID().uuidString, content: notification, trigger: nil)
+            let center = UNUserNotificationCenter.current()
+            let identifier = UUID().uuidString
+            let merged = await NotificationDuplicates.shared.merge(notification, identifier: identifier, waits: false) {
+                await center.deliveredNotifications().map(\.request)
+            }
+            center.removeDeliveredNotifications(withIdentifiers: Array(merged.replacedIdentifiers))
+            let request = UNNotificationRequest(identifier: identifier, content: merged.content, trigger: nil)
 
             do {
-                try await UNUserNotificationCenter.current().add(request)
+                try await center.add(request)
             } catch {
                 log.error(error.localizedDescription)
             }
@@ -92,7 +98,10 @@ public class PushNotificationHandler {
         if let communicationInfo = notificationDto.communicationInfo {
             content.userInfo[PushNotificationUserInfoKeys.communicationInfo] = communicationInfo.asData
             content.threadIdentifier = communicationInfo.threadIdentifier
-            content.categoryIdentifier = PushNotificationActionIdentifiers.communication
+            content.categoryIdentifier = communicationInfo.kind == .announcement
+                ? PushNotificationActionIdentifiers.announcement
+                : PushNotificationActionIdentifiers.communication
+            content.userInfo[PushNotificationUserInfoKeys.priority] = notificationDto.priorityClass.relevanceScore
         } else if let courseUpdate = displayable as? CourseBaseNotification, let courseId = courseUpdate.courseId {
             // The updates of a course share a stack, apart from the stacks of its conversations.
             content.threadIdentifier = "course-\(courseId)"
@@ -105,7 +114,7 @@ public class PushNotificationHandler {
     /// Registers supported notification actions to iOS.
     /// Call this upon application launch.
     public static func registerNotificationCategories() {
-        UNUserNotificationCenter.current().setNotificationCategories([communicationCategory(), courseUpdateCategory()])
+        UNUserNotificationCenter.current().setNotificationCategories([communicationCategory(), announcementCategory(), courseUpdateCategory()])
     }
 
     /// The category of message notifications with the actions the user can choose from the notification. While previews
@@ -118,6 +127,16 @@ public class PushNotificationHandler {
             textInputButtonTitle: String(localized: .send),
             textInputPlaceholder: String(localized: .reply))
 
+        return messageCategory(PushNotificationActionIdentifiers.communication, actions: [replyAction] + messageActions())
+    }
+
+    /// The category of announcements. It offers no reply, because announcements do not allow one.
+    static func announcementCategory() -> UNNotificationCategory {
+        messageCategory(PushNotificationActionIdentifiers.announcement, actions: messageActions())
+    }
+
+    /// The actions that every message notification offers.
+    private static func messageActions() -> [UNNotificationAction] {
         let markAsReadAction = UNNotificationAction(
             identifier: PushNotificationActionIdentifiers.markAsRead,
             title: String(localized: .markAsRead),
@@ -133,9 +152,13 @@ public class PushNotificationHandler {
             title: String(localized: .muteChannel),
             icon: .init(systemImageName: "speaker.slash"))
 
-        return UNNotificationCategory(
-            identifier: PushNotificationActionIdentifiers.communication,
-            actions: [replyAction, markAsReadAction, saveMessageAction, muteChannelAction],
+        return [markAsReadAction, saveMessageAction, muteChannelAction]
+    }
+
+    private static func messageCategory(_ identifier: String, actions: [UNNotificationAction]) -> UNNotificationCategory {
+        UNNotificationCategory(
+            identifier: identifier,
+            actions: actions,
             intentIdentifiers: [],
             hiddenPreviewsBodyPlaceholder: String(localized: .artemisAppConversationNotificationTitleNewMessage),
             options: [.hiddenPreviewsShowTitle, .hiddenPreviewsShowSubtitle])
@@ -197,6 +220,7 @@ public class PushNotificationActionIdentifiers {
     public static let saveMessage = "saveMessage"
     public static let muteChannel = "muteChannel"
     static let communication = "communication"
+    static let announcement = "announcement"
     static let courseUpdate = "courseUpdate"
 }
 
@@ -204,6 +228,8 @@ public class PushNotificationUserInfoKeys {
     static let target = "target"
     static let communicationInfo = "communicationInfo"
     static let sessionID = "sessionID"
+    static let priority = "priority"
+    static let isSilent = "isSilent"
 }
 
 public class LocalNotificationIdentifiers {
