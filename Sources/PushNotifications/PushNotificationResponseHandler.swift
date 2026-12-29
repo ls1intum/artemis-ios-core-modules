@@ -36,6 +36,18 @@ public class PushNotificationResponseHandler {
         return sessionID == currentSessionID
     }
 
+    /// Whether a notification belongs to the login session that is stored as current. Unlike `belongsToCurrentSession`,
+    /// this also notices a logout in the app while the notification extension prepares the notification.
+    public static func belongsToStoredSession(userInfo: [AnyHashable: Any]) -> Bool {
+        guard let value = userInfo[PushNotificationUserInfoKeys.sessionID] else {
+            return true
+        }
+        guard let string = value as? String, let sessionID = UUID(uuidString: string) else {
+            return false
+        }
+        return UserSessionFactory.shared.isStoredAsCurrent(sessionID)
+    }
+
     public static func getTarget(userInfo: [AnyHashable: Any]) -> String? {
         return userInfo[PushNotificationUserInfoKeys.target] as? String
     }

@@ -106,6 +106,7 @@ public class PushNotificationHandler {
             // The updates of a course share a stack, apart from the stacks of its conversations.
             content.threadIdentifier = "course-\(courseId)"
             content.categoryIdentifier = PushNotificationActionIdentifiers.courseUpdate
+            content.userInfo[PushNotificationUserInfoKeys.courseIcon] = courseUpdate.courseIconUrl
         }
 
         return content
@@ -230,6 +231,7 @@ public class PushNotificationUserInfoKeys {
     static let sessionID = "sessionID"
     static let priority = "priority"
     static let isSilent = "isSilent"
+    static let courseIcon = "courseIcon"
 }
 
 public class LocalNotificationIdentifiers {

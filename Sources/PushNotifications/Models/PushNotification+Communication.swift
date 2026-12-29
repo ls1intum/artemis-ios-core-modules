@@ -23,6 +23,7 @@ extension CoursePushNotification {
                                                      postId: notification.postId,
                                                      profilePicUrl: notification.authorImageUrl,
                                                      messageContent: notification.previewText,
+                                                     attachment: NotificationAttachment(markdown: notification.postMarkdownContent),
                                                      isReply: false)
         case .newAnswer(let notification):
             return PushNotificationCommunicationInfo(author: notification.replyAuthorName ?? "",
@@ -35,10 +36,12 @@ extension CoursePushNotification {
                                                      postId: notification.postId,
                                                      profilePicUrl: notification.replyImageUrl,
                                                      messageContent: notification.replyMarkdownContent?.notificationPreviewText() ?? "",
+                                                     attachment: NotificationAttachment(markdown: notification.replyMarkdownContent),
                                                      isReply: true)
         case .newMention(let notification):
             let isReply = notification.isInAnswer
             let authorName = notification.replyAuthorName ?? notification.postAuthorName
+            let markdownContent = notification.replyMarkdownContent ?? notification.postMarkdownContent
             return PushNotificationCommunicationInfo(author: authorName ?? "",
                                                      channel: notification.channelName ?? "",
                                                      course: notification.courseTitle ?? "",
@@ -48,7 +51,8 @@ extension CoursePushNotification {
                                                      messageId: (isReply ? notification.replyId : notification.postId) ?? 0,
                                                      postId: notification.postId,
                                                      profilePicUrl: notification.replyImageUrl,
-                                                     messageContent: (notification.replyMarkdownContent ?? notification.postMarkdownContent)?.notificationPreviewText() ?? "",
+                                                     messageContent: markdownContent?.notificationPreviewText() ?? "",
+                                                     attachment: NotificationAttachment(markdown: markdownContent),
                                                      isReply: isReply)
         case .newPost(let notification):
             return PushNotificationCommunicationInfo(author: notification.authorName ?? "",
@@ -62,6 +66,7 @@ extension CoursePushNotification {
                                                      postId: notification.postId,
                                                      profilePicUrl: notification.authorImageUrl,
                                                      messageContent: notification.postMarkdownContent?.notificationPreviewText() ?? "",
+                                                     attachment: NotificationAttachment(markdown: notification.postMarkdownContent),
                                                      isReply: false)
         default:
             return nil
@@ -102,6 +107,8 @@ public struct PushNotificationCommunicationInfo: Codable, Sendable {
     public let postId: Int?
     let profilePicUrl: String?
     let messageContent: String
+    /// `nil` if the message has no file to show, and for notifications delivered by older versions.
+    var attachment: NotificationAttachment?
     public let isReply: Bool
 }
 

@@ -5,14 +5,11 @@
 //  Created by Anian Schleyer on 12.12.24.
 //
 
-import Common
-import CryptoKit
 import DesignLibrary
 import Foundation
 import Intents
 import SwiftUI
 import UserNotifications
-import UserStore
 
 public extension PushNotificationHandler {
     /// Prepares an intent for showing a communication notification
@@ -24,7 +21,8 @@ public extension PushNotificationHandler {
             return nil
         }
 
-        let intent = await createIntent(info: info)
+        let sessionID = (content.userInfo[PushNotificationUserInfoKeys.sessionID] as? String).flatMap(UUID.init(uuidString:))
+        let intent = await createIntent(info: info, loader: NotificationFileLoader(sessionID: sessionID))
         let interaction = INInteraction(intent: intent, response: nil)
         interaction.direction = .incoming
         try? await interaction.donate()
@@ -39,8 +37,8 @@ public extension PushNotificationHandler {
         return intent
     }
 
-    static func createIntent(info: PushNotificationCommunicationInfo) async -> INSendMessageIntent {
-        let senderImage = try? await getUserImage(for: info.author, with: "\(info.userId)", from: info.profilePicUrl)
+    internal static func createIntent(info: PushNotificationCommunicationInfo, loader: NotificationFileLoader) async -> INSendMessageIntent {
+        let senderImage = await userImage(for: info, loader: loader)
         let sender = INPerson(personHandle: .init(value: "\(info.userId)", type: .unknown),
                               nameComponents: try? .init(info.author),
                               displayName: info.author,
@@ -93,83 +91,18 @@ public extension PushNotificationHandler {
         return ImageRenderer(content: symbol).uiImage?.pngData()
     }
 
-    private static func getUserImage(for user: String,
-                                     with id: String,
-                                     from urlString: String?) async throws -> INImage? {
-        let baseUrl = UserSessionFactory.shared.institution?.baseURL?.appending(path: "api/core/files")
-        guard let urlString, let url = baseUrl?.appending(path: urlString) else {
-            // Default profile picture fallback
-            let imageData = await MainActor.run {
-                let pictureView = ProfilePictureInitialsView(name: user, userId: id, size: 100)
-                return ImageRenderer(content: pictureView).uiImage?.pngData()
-            }
-            if let imageData {
-                return INImage(imageData: imageData)
-            }
-            return nil
+    /// The profile picture of the author of a message, or a picture of the initials if there is none.
+    private static func userImage(for info: PushNotificationCommunicationInfo, loader: NotificationFileLoader) async -> INImage? {
+        if let path = info.profilePicUrl,
+           let file = await loader.picture(path),
+           let picture = await NotificationPicture.image(in: file.url, maximumLength: NotificationPicture.maximumIconLength),
+           let data = NotificationPicture.pngData(of: picture) {
+            return INImage(imageData: data)
         }
-
-        var request = URLRequest(url: url, timeoutInterval: 15)
-        let session = URLSession(configuration: URLSession.shared.configuration,
-                                 delegate: URLImageCacheDelegate(),
-                                 delegateQueue: URLSession.shared.delegateQueue)
-        if let token = UserSessionFactory.shared.getToken() {
-            let properties: [HTTPCookiePropertyKey: Any] = [
-                .name: "jwt",
-                .value: token,
-                .secure: true,
-                .domain: UserSessionFactory.shared.institution?.baseURL?.host() ?? "",
-                .path: "/",
-                .version: 0
-            ]
-            if let cookie = HTTPCookie(properties: properties) {
-                request.allHTTPHeaderFields = HTTPCookie.requestHeaderFields(with: [cookie])
-            }
+        let initials = await MainActor.run {
+            let pictureView = ProfilePictureInitialsView(name: info.author, userId: "\(info.userId)", size: 100)
+            return ImageRenderer(content: pictureView).uiImage?.pngData()
         }
-
-        let (data, _) = try await session.data(for: request)
-
-        return INImage(imageData: data)
-    }
-}
-
-// MARK: Custom Cache
-// https://stackoverflow.com/a/46158561
-private extension CachedURLResponse {
-    func response(withExpirationDuration duration: Int) -> CachedURLResponse {
-        var cachedResponse = self
-        if let httpResponse = cachedResponse.response as? HTTPURLResponse,
-           var headers = httpResponse.allHeaderFields as? [String: String],
-           let url = httpResponse.url {
-            if httpResponse.statusCode == 401 {
-                return cachedResponse
-            }
-
-            headers["Cache-Control"] = "max-age=\(duration)"
-            headers.removeValue(forKey: "Expires")
-            headers.removeValue(forKey: "s-maxage")
-
-            if let newResponse = HTTPURLResponse(url: url,
-                                                 statusCode: httpResponse.statusCode,
-                                                 httpVersion: "HTTP/1.1",
-                                                 headerFields: headers) {
-                cachedResponse = CachedURLResponse(response: newResponse,
-                                                   data: cachedResponse.data,
-                                                   userInfo: headers,
-                                                   storagePolicy: cachedResponse.storagePolicy)
-            }
-        }
-        return cachedResponse
-    }
-}
-
-private final class URLImageCacheDelegate: NSObject, URLSessionDataDelegate {
-    func urlSession(_ session: URLSession,
-                    dataTask: URLSessionDataTask,
-                    willCacheResponse proposedResponse: CachedURLResponse,
-                    completionHandler: @escaping (CachedURLResponse?) -> Void) {
-        // Store images for 24 hours in cache
-        let newResponse = proposedResponse.response(withExpirationDuration: 60 * 60 * 24)
-        completionHandler(newResponse)
+        return initials.map(INImage.init(imageData:))
     }
 }
