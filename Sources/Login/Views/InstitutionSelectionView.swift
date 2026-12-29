@@ -26,6 +26,15 @@ public struct InstitutionSelectionView: View {
     }
 
     public var body: some View {
+        ScrollViewReader { scrollView in
+            institutions(scrollView: scrollView)
+        }
+        .disabled(viewModel.isSelecting)
+        .alert(.accountSelectArtemisInstanceError, isPresented: $viewModel.showError, actions: { })
+        .onDisappear(perform: viewModel.cancel)
+    }
+
+    private func institutions(scrollView: ScrollViewProxy) -> some View {
         List(InstitutionIdentifier.allCases) { institutionIdentifier in
             Group {
                 if case .custom = institutionIdentifier {
@@ -34,6 +43,14 @@ public struct InstitutionSelectionView: View {
                         currentInstitution: $institution,
                         institution: institutionIdentifier,
                         handleProfileInfoCompletion: handleProfileInfoCompletion)
+                    // The list only keeps the focused text field above the keyboard, not the button below it.
+                    .task {
+                        for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardDidShowNotification) {
+                            withAnimation {
+                                scrollView.scrollTo(institutionIdentifier.id, anchor: .bottom)
+                            }
+                        }
+                    }
                 } else {
                     InstanceCell(
                         viewModel: viewModel,
@@ -45,9 +62,6 @@ public struct InstitutionSelectionView: View {
             .listRowSeparator(.hidden)
         }
         .listStyle(.plain)
-        .disabled(viewModel.isSelecting)
-        .alert(.accountSelectArtemisInstanceError, isPresented: $viewModel.showError, actions: { })
-        .onDisappear(perform: viewModel.cancel)
     }
 }
 
@@ -148,31 +162,15 @@ private struct InstanceCell: View {
     }
 }
 
-private struct InstitutionLogo: View {
+/// Shows the logo of Artemis until the logo of the university is loaded, as its server can answer late or never.
+struct InstitutionLogo: View {
     var institution: InstitutionIdentifier
 
     var body: some View {
-        if institution.logo == nil {
-            Image("Artemis-Logo", bundle: .module)
+        AsyncImage(url: institution.logo) { phase in
+            (phase.image ?? Image("Artemis-Logo", bundle: .module))
                 .resizable()
                 .scaledToFit()
-        } else {
-            AsyncImage(url: institution.logo) { phase in
-                switch phase {
-                case .empty:
-                    ProgressView()
-                case .success(let image):
-                    image
-                        .resizable()
-                        .scaledToFit()
-                case .failure:
-                    Image("Artemis-Logo", bundle: .module)
-                        .resizable()
-                        .scaledToFit()
-                @unknown default:
-                    EmptyView()
-                }
-            }
         }
     }
 }
