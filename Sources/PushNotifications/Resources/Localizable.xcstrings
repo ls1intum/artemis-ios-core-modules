@@ -714,6 +714,12 @@
     "courseUpdate" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kursaktualisierung"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
