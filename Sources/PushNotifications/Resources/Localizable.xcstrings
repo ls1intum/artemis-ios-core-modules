@@ -37,6 +37,12 @@
     "announcement" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ankündigung"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -873,6 +879,12 @@
     "groupChat" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppenchat"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
