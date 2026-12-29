@@ -8,13 +8,24 @@ import SwiftUI
 import UserStore
 
 /// The legal documents of the server, the version of the app, where to report a bug and the licenses of the libraries.
-struct AboutView: View {
+public struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
 
-    let information: AboutInformation
-    let details = AboutDetails(serverURL: UserSessionFactory.shared.institution?.baseURL, bundleInfo: Bundle.main.infoDictionary ?? [:])
+    private let information: AboutInformation?
+    private let details: AboutDetails
 
-    var body: some View {
+    init(information: AboutInformation) {
+        self.information = information
+        details = AboutDetails(serverURL: UserSessionFactory.shared.institution?.baseURL, bundleInfo: Bundle.main.infoDictionary ?? [:])
+    }
+
+    /// Before the login, only the server that the user selected and the version of the app are known.
+    public init(serverURL: URL?) {
+        information = nil
+        details = AboutDetails(serverURL: serverURL, bundleInfo: Bundle.main.infoDictionary ?? [:])
+    }
+
+    public var body: some View {
         List {
             legalSection
             Section {
@@ -22,15 +33,19 @@ struct AboutView: View {
                     LabeledContent(.aboutVersion, value: version)
                         .textSelection(.enabled)
                 }
-                Link(destination: information.bugReportURL) {
-                    Label(.aboutReportBug, systemImage: "ladybug")
+                if let information {
+                    Link(destination: information.bugReportURL) {
+                        Label(.aboutReportBug, systemImage: "ladybug")
+                    }
                 }
             }
-            Section {
-                NavigationLink {
-                    OpenSourceLicensesView(libraries: information.libraries)
-                } label: {
-                    Label(.aboutLicenses, systemImage: "doc.text")
+            if let information {
+                Section {
+                    NavigationLink {
+                        OpenSourceLicensesView(libraries: information.libraries)
+                    } label: {
+                        Label(.aboutLicenses, systemImage: "doc.text")
+                    }
                 }
             }
         }

@@ -171,6 +171,23 @@
         }
       }
     },
+    "login_about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version, Datenschutz und Impressum"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version, privacy and imprint"
+          }
+        }
+      }
+    },
     "login_back_button_text" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -257,6 +274,23 @@
         }
       }
     },
+    "login_hide_password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort verbergen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide password"
+          }
+        }
+      }
+    },
     "login_or_divider" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -338,6 +372,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remember me"
+          }
+        }
+      }
+    },
+    "login_show_password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort anzeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show password"
           }
         }
       }
