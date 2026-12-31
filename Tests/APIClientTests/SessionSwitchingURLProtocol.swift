@@ -6,6 +6,8 @@ import os
 final class SessionSwitchingURLProtocol: URLProtocol {
     struct Stub {
         var statusCode: Int
+        /// The status codes of requests with these methods, instead of `statusCode`.
+        var statusCodeOfMethod: [String: Int] = [:]
         var body: Data
         var headers: [String: String]?
         /// If set, the first request is redirected there.
@@ -74,7 +76,8 @@ final class SessionSwitchingURLProtocol: URLProtocol {
             return
         }
         guard let stub, let url = request.url,
-              let response = HTTPURLResponse(url: url, statusCode: stub.statusCode, httpVersion: nil, headerFields: stub.headers) else {
+              let response = HTTPURLResponse(url: url, statusCode: stub.statusCodeOfMethod[request.httpMethod ?? ""] ?? stub.statusCode,
+                                             httpVersion: nil, headerFields: stub.headers) else {
             client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
             return
         }

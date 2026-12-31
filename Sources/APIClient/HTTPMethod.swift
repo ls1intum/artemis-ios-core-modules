@@ -16,6 +16,8 @@ public enum HTTPMethod: String, CustomStringConvertible, Sendable {
     case patch
     case post
     case put
+    /// Reads data with a body. `APIClient` sends POST instead to servers that do not know this method.
+    case query
 
     public var description: String {
         return rawValue.uppercased()
