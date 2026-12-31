@@ -117,7 +117,8 @@ final class QueryMethodTests: XCTestCase {
 
         XCTAssertEqual(sentMethods, ["QUERY"], "The request must not be sent with the next login's credentials")
         guard case .failure(.sessionEnded) = result else {
-            return XCTFail("Expected an ended session, got \(result)")
+            XCTFail("Expected an ended session, got \(result)")
+            return
         }
     }
 
