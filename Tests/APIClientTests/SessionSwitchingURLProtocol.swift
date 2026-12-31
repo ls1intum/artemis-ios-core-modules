@@ -6,6 +6,8 @@ import os
 final class SessionSwitchingURLProtocol: URLProtocol {
     struct Stub {
         var statusCode: Int
+        /// The status codes of requests with these methods, instead of `statusCode`.
+        var statusCodeOfMethod: [String: Int] = [:]
         var body: Data
         var headers: [String: String]?
         /// If set, the first request is redirected there.
@@ -24,6 +26,7 @@ final class SessionSwitchingURLProtocol: URLProtocol {
     private struct State {
         var stub: Stub?
         var cookies: [String?] = []
+        var bodies: [Data?] = []
         var requests: [RecordedRequest] = []
     }
 
@@ -36,6 +39,11 @@ final class SessionSwitchingURLProtocol: URLProtocol {
     /// The `Cookie` header of every request, in order.
     static var cookieHeaders: [String?] {
         state.withLockUnchecked { $0.cookies }
+    }
+
+    /// The body of every request, in order.
+    static var bodies: [Data?] {
+        state.withLockUnchecked { $0.bodies }
     }
 
     /// The method, URL and timeout of every request, in order.
@@ -63,8 +71,10 @@ final class SessionSwitchingURLProtocol: URLProtocol {
 
     override func startLoading() {
         let cookie = request.value(forHTTPHeaderField: "Cookie")
+        let body = Self.body(of: request)
         let stub = Self.state.withLockUnchecked { state -> Stub? in
             state.cookies.append(cookie)
+            state.bodies.append(body)
             state.requests.append(RecordedRequest(method: request.httpMethod, url: request.url, timeout: request.timeoutInterval))
             return state.stub
         }
@@ -74,7 +84,8 @@ final class SessionSwitchingURLProtocol: URLProtocol {
             return
         }
         guard let stub, let url = request.url,
-              let response = HTTPURLResponse(url: url, statusCode: stub.statusCode, httpVersion: nil, headerFields: stub.headers) else {
+              let response = HTTPURLResponse(url: url, statusCode: stub.statusCodeOfMethod[request.httpMethod ?? ""] ?? stub.statusCode,
+                                             httpVersion: nil, headerFields: stub.headers) else {
             client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
             return
         }
@@ -95,4 +106,19 @@ final class SessionSwitchingURLProtocol: URLProtocol {
     }
 
     override func stopLoading() {}
+
+    /// `URLSession` hands the body to a protocol as a stream, whatever the request was created with.
+    private static func body(of request: URLRequest) -> Data? {
+        guard let stream = request.httpBodyStream else {
+            return request.httpBody
+        }
+        stream.open()
+        defer { stream.close() }
+        var body = Data()
+        var buffer = [UInt8](repeating: 0, count: 1024)
+        while case let count = stream.read(&buffer, maxLength: buffer.count), count > 0 {
+            body.append(contentsOf: buffer[..<count])
+        }
+        return body
+    }
 }

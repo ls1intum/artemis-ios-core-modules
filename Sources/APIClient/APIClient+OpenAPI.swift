@@ -24,7 +24,7 @@ extension APIClient {
         return Client(serverURL: URL(string: baseUrlString)!,
                       configuration: Configuration(dateTranscoder: CustomDateTranscoder()),
                       transport: URLSessionTransport(configuration: .init(session: Self.openAPISession)),
-                      middlewares: [LoginSessionMiddleware(loginSession: loginSession)])
+                      middlewares: [QueryMethodMiddleware(), LoginSessionMiddleware(loginSession: loginSession)])
     }
 
     public func call<T>(caller name: String = #function,

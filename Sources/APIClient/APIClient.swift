@@ -118,7 +118,7 @@ public final class APIClient: Sendable {
         printRequest(urlRequest: urlRequest)
 
         do {
-            guard case let (data, response)? = try await send(urlRequest, for: loginSession) else { return .failure(.sessionEnded) }
+            guard case let (data, response)? = try await send(urlRequest, method: request.method, for: loginSession) else { return .failure(.sessionEnded) }
             self.printResponse(for: urlRequest, data: data, response: response, error: nil)
 
             guard let response = response as? HTTPURLResponse else {
@@ -175,6 +175,18 @@ public final class APIClient: Sendable {
     }
 
     // MARK: - Helpers
+
+    /// Sends `urlRequest`, and sends it as POST if its method is QUERY and the server does not know that.
+    private func send(_ urlRequest: URLRequest, method: HTTPMethod, for loginSession: RequiredLoginSession?) async throws -> (Data, URLResponse)? {
+        guard method == .query, let url = urlRequest.url else {
+            return try await send(urlRequest, for: loginSession)
+        }
+        return try await QueryMethod.send(to: url, statusCode: { ($0?.1 as? HTTPURLResponse)?.statusCode }, attempt: { method in
+            var urlRequest = urlRequest
+            urlRequest.httpMethod = method.description
+            return try await send(urlRequest, for: loginSession)
+        })
+    }
 
     /// Create finalURL
     private func endpoint<T: APIRequest>(for request: T) -> URL {
