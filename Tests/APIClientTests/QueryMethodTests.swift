@@ -13,6 +13,8 @@ final class QueryMethodTests: XCTestCase {
     private struct SearchRequest: APIRequest {
         typealias Response = RawResponse
 
+        var term = "graph"
+
         var method: HTTPMethod { .query }
         var resourceName: String { "api/core/search" }
     }
@@ -44,16 +46,18 @@ final class QueryMethodTests: XCTestCase {
 
     override func tearDown() {
         SessionSwitchingURLProtocol.uninstall()
+        UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
         QueryMethod.serversWithoutQuery.withLock { $0 = [] }
         KeychainHelper.shared = originalKeychain
         APIClient.openAPISession = originalOpenAPISession
         super.tearDown()
     }
 
-    private func install(query: Int, post: Int) {
+    private func install(query: Int, post: Int, beforeResponse: @escaping () -> Void = {}) {
         SessionSwitchingURLProtocol.install(.init(statusCode: 500, statusCodeOfMethod: ["QUERY": query, "POST": post],
                                                   body: Data("[]".utf8),
-                                                  headers: ["Content-Type": "application/json", "X-Has-Next": "false"]))
+                                                  headers: ["Content-Type": "application/json", "X-Has-Next": "false"],
+                                                  beforeResponse: beforeResponse))
     }
 
     private func loadTrainingQuestions() async -> DataState<Int> {
@@ -94,6 +98,29 @@ final class QueryMethodTests: XCTestCase {
         XCTAssertEqual(sentMethods, ["QUERY", "POST", "QUERY", "POST"])
     }
 
+    func testOlderServerGetsTheSameBodyAsPost() async throws {
+        install(query: 400, post: 200)
+
+        _ = try await APIClient().sendRequest(SearchRequest()).get()
+
+        XCTAssertEqual(SessionSwitchingURLProtocol.bodies, Array(repeating: Data(#"{"term":"graph"}"#.utf8), count: 2))
+    }
+
+    func testNothingIsSentAgainAfterTheLoginChanged() async {
+        UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: true)
+        install(query: 400, post: 200) {
+            UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: false)
+            UserSessionFactory.shared.setUserLoggedIn(isLoggedIn: true)
+        }
+
+        let result = await APIClient().sendRequest(SearchRequest())
+
+        XCTAssertEqual(sentMethods, ["QUERY"], "The request must not be sent with the next login's credentials")
+        guard case .failure(.sessionEnded) = result else {
+            return XCTFail("Expected an ended session, got \(result)")
+        }
+    }
+
     func testInvalidRequestDoesNotCountAsAnOlderServer() async {
         install(query: 400, post: 400)
 
@@ -120,14 +147,16 @@ final class QueryMethodTests: XCTestCase {
         XCTAssertEqual(sentMethods, ["QUERY"])
     }
 
-    func testTrainingQuestionsAreLoadedWithPostFromAnOlderServer() async {
-        install(query: 405, post: 200)
+    func testTrainingQuestionsAreLoadedWithPostFromAnOlderServer() async throws {
+        install(query: 400, post: 200)
 
         let first = await loadTrainingQuestions()
         let second = await loadTrainingQuestions()
 
         XCTAssertEqual([first.value, second.value], [0, 0])
         XCTAssertEqual(sentMethods, ["QUERY", "POST", "POST"])
+        let bodies = try SessionSwitchingURLProtocol.bodies.map { try JSONDecoder().decode([Int].self, from: XCTUnwrap($0)) }
+        XCTAssertEqual(bodies, [[5], [5], [5]])
     }
 
     func testOtherGeneratedOperationsKeepTheirMethod() async {
