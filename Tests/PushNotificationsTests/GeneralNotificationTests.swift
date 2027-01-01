@@ -140,10 +140,54 @@ final class GeneralNotificationTests: XCTestCase {
     func testTutorialGroupNotificationsOpenTheCourse() throws {
         let types = ["registeredToTutorialGroupNotification", "deregisteredFromTutorialGroupNotification",
                      "tutorialGroupAssignedNotification", "tutorialGroupUnassignedNotification",
-                     "tutorialGroupDeletedNotification"]
+                     "tutorialGroupDeletedNotification", "tutorialGroupSessionCancelledNotification",
+                     "tutorialGroupSessionReactivatedNotification"]
         for type in types {
             let shown = try displayed(decode(type, #"{"groupTitle": "G1", "groupId": 2, "moderatorName": "Mod"}"#))
             XCTAssertEqual(shown.path, "courses/3", type)
+        }
+    }
+
+    func testTutorialSessionCancelled() throws {
+        let shown = try displayed(decode("tutorialGroupSessionCancelledNotification",
+                                         #"{"groupTitle": "G1", "groupId": 2, "sessionDates": "24.12.2027 10:00 CET"}"#))
+        assertText(shown.title, .artemisAppTutorialGroupNotificationTitleTutorialGroupSessionCancelled, english: "Tutorial session cancelled")
+        assertText(shown.body, .artemisAppTutorialGroupNotificationTextTutorialGroupSessionCancelled("G1", "24.12.2027 10:00 CET"),
+                   english: "Tutorial group G1 does not take place on 24.12.2027 10:00 CET.")
+    }
+
+    func testTutorialSessionsCancelledWithReason() throws {
+        let dates = "24.12.2027 10:00 CET, 31.12.2027 10:00 CET"
+        let shown = try displayed(decode("tutorialGroupSessionCancelledNotification",
+                                         "{\"groupTitle\": \"G1\", \"groupId\": 2, \"sessionDates\": \"\(dates)\", \"notificationText\": \"Holidays\"}"))
+        assertText(shown.body, .artemisAppTutorialGroupNotificationTextTutorialGroupSessionCancelledWithReason("G1", dates, "Holidays"),
+                   english: "Tutorial group G1 does not take place on 24.12.2027 10:00 CET, 31.12.2027 10:00 CET: Holidays")
+    }
+
+    func testTutorialSessionReactivated() throws {
+        let shown = try displayed(decode("tutorialGroupSessionReactivatedNotification",
+                                         #"{"groupTitle": "G1", "groupId": 2, "sessionDates": "24.12.2027 10:00 CET"}"#))
+        assertText(shown.title, .artemisAppTutorialGroupNotificationTitleTutorialGroupSessionReactivated, english: "Tutorial session takes place")
+        assertText(shown.body, .artemisAppTutorialGroupNotificationTextTutorialGroupSessionReactivated("G1", "24.12.2027 10:00 CET"),
+                   english: "Tutorial group G1 takes place after all on 24.12.2027 10:00 CET.")
+    }
+
+    func testGermanTutorialSessionTexts() {
+        assertText(.artemisAppTutorialGroupNotificationTitleTutorialGroupSessionCancelled, in: "de", equals: "Übungstermin abgesagt")
+        assertText(.artemisAppTutorialGroupNotificationTextTutorialGroupSessionCancelled("G1", "24.12.2027 10:00 CET"), in: "de",
+                   equals: "Die Übungsgruppe G1 findet am 24.12.2027 10:00 CET nicht statt.")
+        assertText(.artemisAppTutorialGroupNotificationTextTutorialGroupSessionCancelledWithReason("G1", "24.12.2027 10:00 CET", "Ferien"), in: "de",
+                   equals: "Die Übungsgruppe G1 findet am 24.12.2027 10:00 CET nicht statt: Ferien")
+        assertText(.artemisAppTutorialGroupNotificationTitleTutorialGroupSessionReactivated, in: "de", equals: "Übungstermin findet statt")
+        assertText(.artemisAppTutorialGroupNotificationTextTutorialGroupSessionReactivated("G1", "24.12.2027 10:00 CET"), in: "de",
+                   equals: "Die Übungsgruppe G1 findet am 24.12.2027 10:00 CET doch statt.")
+    }
+
+    func testTutorialSessionWithoutDetailsShowsOnlyTheTitle() throws {
+        for type in ["tutorialGroupSessionCancelledNotification", "tutorialGroupSessionReactivatedNotification"] {
+            let shown = try displayed(decode(type, "{}"))
+            XCTAssertFalse(shown.title.isEmpty, type)
+            XCTAssertNil(shown.body, type)
         }
     }
 

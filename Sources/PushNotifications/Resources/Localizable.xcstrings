@@ -953,6 +953,57 @@
         }
       }
     },
+    "artemisApp.tutorialGroupNotification.text.tutorialGroupSessionCancelled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Übungsgruppe %1$@ findet am %2$@ nicht statt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial group %1$@ does not take place on %2$@."
+          }
+        }
+      }
+    },
+    "artemisApp.tutorialGroupNotification.text.tutorialGroupSessionCancelledWithReason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Übungsgruppe %1$@ findet am %2$@ nicht statt: %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial group %1$@ does not take place on %2$@: %3$@"
+          }
+        }
+      }
+    },
+    "artemisApp.tutorialGroupNotification.text.tutorialGroupSessionReactivated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Übungsgruppe %1$@ findet am %2$@ doch statt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial group %1$@ takes place after all on %2$@."
+          }
+        }
+      }
+    },
     "artemisApp.tutorialGroupNotification.text.tutorialGroupUpdated" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -983,6 +1034,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tutorial Group deleted"
+          }
+        }
+      }
+    },
+    "artemisApp.tutorialGroupNotification.title.tutorialGroupSessionCancelled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übungstermin abgesagt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial session cancelled"
+          }
+        }
+      }
+    },
+    "artemisApp.tutorialGroupNotification.title.tutorialGroupSessionReactivated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übungstermin findet statt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial session takes place"
           }
         }
       }
@@ -2326,6 +2411,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You were registered to participate in a tutorial group."
+          }
+        }
+      }
+    },
+    "tutorialSessionCancelledSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übungstermin abgesagt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial session cancelled"
+          }
+        }
+      }
+    },
+    "tutorialSessionReactivatedSettingsName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übungstermin findet statt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutorial session takes place"
           }
         }
       }
