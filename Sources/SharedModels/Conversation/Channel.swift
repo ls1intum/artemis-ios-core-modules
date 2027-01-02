@@ -88,9 +88,11 @@ public extension Channel {
     }
 }
 
-public enum ChannelSubType: String, RawRepresentable, Codable, Sendable {
+public enum ChannelSubType: String, ConstantsEnum, Sendable {
     case general
     case exercise
     case lecture
     case exam
+    case feedbackDiscussion
+    case unknown
 }
