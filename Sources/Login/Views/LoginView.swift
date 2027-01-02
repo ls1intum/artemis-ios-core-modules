@@ -1,3 +1,4 @@
+import Account
 import AuthenticationServices
 import Common
 import DesignLibrary
@@ -16,6 +17,7 @@ public struct LoginView: View {
 
     @State private var isSAML2Presented = false
     @State private var isInstitutionSelectionPresented = false
+    @State private var isAboutPresented = false
     @FocusState private var focusedField: FocusField?
 
     public init() {}
@@ -227,6 +229,15 @@ private extension LoginView {
                     .navigationBarTitleDisplayMode(.inline)
                 }
             }
+
+            Button(.loginAbout) {
+                isAboutPresented = true
+            }
+            .sheet(isPresented: $isAboutPresented) {
+                NavigationStack {
+                    AboutView(serverURL: viewModel.institution.baseURL)
+                }
+            }
         }
     }
 
@@ -250,12 +261,7 @@ private extension LoginView {
     var passwordInput: some View {
         VStack(alignment: .leading, spacing: .xxs) {
             Text(.loginPasswordLabel)
-            SecureField(.loginYourPasswordLabel, text: $viewModel.password)
-                .textContentType(.password)
-                .textInputAutocapitalization(.never)
-                .textFieldStyle(.roundedBorder)
-                .focused($focusedField, equals: .password)
-                .submitLabel(.continue)
+            PasswordField(password: $viewModel.password, focusedField: $focusedField)
         }
     }
 
