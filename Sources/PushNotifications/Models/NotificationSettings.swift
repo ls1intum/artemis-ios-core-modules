@@ -77,6 +77,10 @@ extension CourseNotificationType {
             String(localized: .tutorialAssignedSettingsName)
         case .tutorialGroupDeletedNotification:
             String(localized: .tutorialDeletedSettingsName)
+        case .tutorialGroupSessionCancelledNotification:
+            String(localized: .tutorialSessionCancelledSettingsName)
+        case .tutorialGroupSessionReactivatedNotification:
+            String(localized: .tutorialSessionReactivatedSettingsName)
         case .tutorialGroupUnassignedNotification:
             String(localized: .tutorialUnassignedSettingsName)
         case .irisResponseNotification:

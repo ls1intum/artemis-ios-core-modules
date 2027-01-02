@@ -46,6 +46,8 @@ public enum CoursePushNotification: Codable, Sendable {
     case registeredToTutorial(RegisteredToTutorialGroupNotification)
     case tutorialAssigned(TutorialGroupAssignedNotification)
     case tutorialDeleted(TutorialGroupDeletedNotification)
+    case tutorialSessionCancelled(TutorialSessionCancelledNotification)
+    case tutorialSessionReactivated(TutorialSessionReactivatedNotification)
     case tutorialUnassigned(TutorialGroupUnassignedNotification)
     case irisResponse(IrisResponseNotification)
     case irisNeedsReview(IrisResponseNeedsReviewNotification)
@@ -90,6 +92,8 @@ public enum CoursePushNotification: Codable, Sendable {
         case .registeredToTutorialGroupNotification: .registeredToTutorial(try decodeNotification())
         case .tutorialGroupAssignedNotification: .tutorialAssigned(try decodeNotification())
         case .tutorialGroupDeletedNotification: .tutorialDeleted(try decodeNotification())
+        case .tutorialGroupSessionCancelledNotification: .tutorialSessionCancelled(try decodeNotification())
+        case .tutorialGroupSessionReactivatedNotification: .tutorialSessionReactivated(try decodeNotification())
         case .tutorialGroupUnassignedNotification: .tutorialUnassigned(try decodeNotification())
         case .irisResponseNotification: .irisResponse(try decodeNotification())
         case .irisResponseNeedsReviewNotification: .irisNeedsReview(try decodeNotification())
@@ -122,6 +126,8 @@ public enum CoursePushNotification: Codable, Sendable {
         case .registeredToTutorial(let notification): notification
         case .tutorialAssigned(let notification): notification
         case .tutorialDeleted(let notification): notification
+        case .tutorialSessionCancelled(let notification): notification
+        case .tutorialSessionReactivated(let notification): notification
         case .tutorialUnassigned(let notification): notification
         case .irisResponse(let notification): notification
         case .duplicateTestCase(let notification): notification
@@ -199,6 +205,8 @@ public enum CourseNotificationType: String, Codable, CodingKeyRepresentable, Con
     case registeredToTutorialGroupNotification
     case tutorialGroupAssignedNotification
     case tutorialGroupDeletedNotification
+    case tutorialGroupSessionCancelledNotification
+    case tutorialGroupSessionReactivatedNotification
     case tutorialGroupUnassignedNotification
     case irisResponseNotification
     case irisResponseNeedsReviewNotification
