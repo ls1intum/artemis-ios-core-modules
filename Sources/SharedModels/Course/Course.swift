@@ -55,16 +55,23 @@ public struct Course: Codable, Identifiable, Sendable {
                 }
                 return dueDate > Date.now
             }
-            .sorted(by: { exerciseA, exerciseB in
-                if let dueDateA = exerciseA.baseExercise.dueDate,
-                   let dueDateB = exerciseB.baseExercise.dueDate {
-                    return dueDateA < dueDateB
-                } else if exerciseA.baseExercise.dueDate == nil {
-                    return false
-                } else {
-                    return true
-                }
-            })
+            .sorted(by: Self.isDueBefore)
+    }
+
+    /// The nearest due date comes first and no due date last. The server returns the exercises in any order, so exercises
+    /// with the same due date need an order of their own to stay in their place.
+    private static func isDueBefore(_ lhs: Exercise, _ rhs: Exercise) -> Bool {
+        let lhsDue = lhs.baseExercise.dueDate ?? .distantFuture
+        let rhsDue = rhs.baseExercise.dueDate ?? .distantFuture
+        if lhsDue != rhsDue {
+            return lhsDue < rhsDue
+        }
+        let lhsTitle = lhs.baseExercise.title?.lowercased() ?? ""
+        let rhsTitle = rhs.baseExercise.title?.lowercased() ?? ""
+        if lhsTitle != rhsTitle {
+            return lhsTitle < rhsTitle
+        }
+        return lhs.id < rhs.id
     }
 
     /**

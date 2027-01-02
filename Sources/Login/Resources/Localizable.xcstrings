@@ -240,6 +240,23 @@
         }
       }
     },
+    "login_enter_username_to_continue_custom_instance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib deinen Benutzernamen ein, um fortzufahren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter your username to continue"
+          }
+        }
+      }
+    },
     "login_forgot_password_label" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -338,6 +355,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remember me"
+          }
+        }
+      }
+    },
+    "login_server_address" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server: %@"
           }
         }
       }

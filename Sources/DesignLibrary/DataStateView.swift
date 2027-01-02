@@ -27,7 +27,7 @@ public struct DataStateView<T, Content: View>: View {
             case .loading:
                 VStack {
                     Spacer()
-                    ProgressView()
+                    ProgressView(.loading)
                     Spacer()
                 }
             case .failure(let error):

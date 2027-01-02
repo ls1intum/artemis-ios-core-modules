@@ -68,6 +68,23 @@ open class LoginViewModel: NSObject {
     }
 
     public var institution: InstitutionIdentifier = .tum
+
+    /// A custom instance has no name besides its address, which would read like a link in the middle of the sentence.
+    var usernamePrompt: LocalizedStringResource {
+        if case .custom = institution {
+            return .loginEnterUsernameToContinueCustomInstance
+        }
+        return .loginEnterUsernameToContinue(institution.shortName)
+    }
+
+    /// The host of the server that receives the credentials, with the port if the address has one.
+    var serverAddress: String? {
+        guard let baseURL = institution.baseURL, let host = baseURL.host() else {
+            return nil
+        }
+        return baseURL.port.map { "\(host):\($0)" } ?? host
+    }
+
     public enum AuthenticationPhase {
         case username
         case credentials

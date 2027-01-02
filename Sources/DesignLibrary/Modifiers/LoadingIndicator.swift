@@ -15,7 +15,9 @@ struct LoadingIndicator: ViewModifier {
                 .disabled(isLoading)
                 .blur(radius: isLoading ? 3 : 0)
             if isLoading {
-                ProgressView()
+                // Also covers single buttons and rows, which have no room for the text. VoiceOver reads it.
+                ProgressView(.loading)
+                    .labelsHidden()
             }
         }
     }
