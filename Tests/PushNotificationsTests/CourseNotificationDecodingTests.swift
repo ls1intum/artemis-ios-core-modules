@@ -1,3 +1,4 @@
+import APIClient
 import XCTest
 @testable import PushNotifications
 
@@ -133,5 +134,67 @@ final class CourseNotificationDecodingTests: XCTestCase {
             XCTFail("Expected the unknown case, decoded \(notification)")
             return
         }
+    }
+
+    // MARK: - Iris response that needs a review
+
+    private func irisNeedsReview(_ notification: CoursePushNotification,
+                                 file: StaticString = #filePath,
+                                 line: UInt = #line) throws -> IrisResponseNeedsReviewNotification {
+        guard case .irisNeedsReview(let value) = notification else {
+            XCTFail("Expected an irisResponseNeedsReviewNotification, decoded \(notification)", file: file, line: line)
+            throw Failure.unexpectedNotificationType
+        }
+        return value
+    }
+
+    /// The server writes the two dates with `ZonedDateTime.toString()`, which can end with the name of the time zone.
+    private let irisNeedsReviewValues = """
+        "postMarkdownContent": "When is the exam review?", "postCreationDate": "2026-12-18T09:15:30.123Z",
+        "postAuthorName": "Alex Example", "postId": 90037,
+        "replyMarkdownContent": "The review is in January.",
+        "replyCreationDate": "2026-12-18T10:15:42.518204+01:00[Europe/Berlin]", "replyId": 4711, "replyConfidence": 0.62,
+        "channelName": "organization", "channelId": 12
+        """
+
+    private func assertIrisNeedsReviewValues(_ notification: IrisResponseNeedsReviewNotification,
+                                             file: StaticString = #filePath,
+                                             line: UInt = #line) {
+        XCTAssertEqual(notification.channelId, 12, file: file, line: line)
+        XCTAssertEqual(notification.channelName, "organization", file: file, line: line)
+        XCTAssertEqual(notification.postId, 90_037, file: file, line: line)
+        XCTAssertEqual(notification.postCreationDate, "2026-12-18T09:15:30.123Z", file: file, line: line)
+        XCTAssertEqual(notification.replyId, 4711, file: file, line: line)
+        XCTAssertEqual(notification.replyCreationDate, "2026-12-18T10:15:42.518204+01:00[Europe/Berlin]", file: file, line: line)
+        XCTAssertEqual(notification.replyConfidence, 0.62, file: file, line: line)
+        XCTAssertEqual(notification.courseId, 42, file: file, line: line)
+        XCTAssertEqual(notification.courseTitle, "Course Title", file: file, line: line)
+    }
+
+    func testReadsAnIrisResponseThatNeedsReviewFromAPushMessage() throws {
+        let notification = try irisNeedsReview(decode("""
+        {"version": 1, "courseNotificationDTO": {
+          "notificationType": "irisResponseNeedsReviewNotification", "notificationId": 1, "courseId": 42,
+          "creationDate": "2026-12-18T10:15:43.001+01:00[Europe/Berlin]", "category": "IRIS_REVIEW", "status": "UNSEEN",
+          "parameters": {\(irisNeedsReviewValues), "courseTitle": "Course Title", "courseIconUrl": "icon.url"}}}
+        """))
+
+        assertIrisNeedsReviewValues(notification)
+    }
+
+    func testReadsAnIrisResponseThatNeedsReviewFromTheNotificationList() throws {
+        // The list is decoded with a strategy for dates, which the two creation dates do not follow.
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .customISO8601
+        let notifications = try decoder.decode([CoursePushNotification].self, from: Data("""
+        [{"notificationType": "irisResponseNeedsReviewNotification", "notificationId": 1, "courseId": 42,
+          "creationDate": "2026-12-18T09:15:43.001Z", "category": "IRIS_REVIEW", "status": "UNSEEN",
+          "courseTitle": "Course Title", "courseIconUrl": "icon.url",
+          "payload": {\(irisNeedsReviewValues)},
+          "parameters": {\(irisNeedsReviewValues), "courseTitle": "Course Title", "courseIconUrl": "icon.url"},
+          "relativeWebAppUrl": "/courses/42/communication?conversationId=12&focusPostId=90037&openThreadOnFocus=1&messageId=90037&focusReplyId=4711"}]
+        """.utf8))
+
+        assertIrisNeedsReviewValues(try irisNeedsReview(XCTUnwrap(notifications.first)))
     }
 }
